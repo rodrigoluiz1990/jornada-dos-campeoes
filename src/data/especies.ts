@@ -1,0 +1,98 @@
+import { POKEDEX } from './pokedex'
+import type { Tipo } from './tipos'
+
+export interface StatsBase {
+  hp: number
+  atk: number
+  def: number
+  atkEsp: number
+  defEsp: number
+  vel: number
+}
+
+export interface Especie {
+  dex: number
+  nome: string
+  tipos: Tipo[]
+  /** Stats base oficiais dos jogos. */
+  base: StatsBase
+  /** Força para montar equipes geradas: 1 = básico, 2 = intermediário, 3 = forte. */
+  tier: 1 | 2 | 3
+  /** Lendários e míticos não aparecem em equipes sorteadas. */
+  lendario: boolean
+}
+
+export const ESPECIES: Especie[] = POKEDEX.map(([dex, nome, tipos, hp, atk, def, atkEsp, defEsp, vel, tier, lendario]) => ({
+  dex,
+  nome,
+  tipos: tipos.split('/') as Tipo[],
+  base: { hp, atk, def, atkEsp, defEsp, vel },
+  tier,
+  lendario: lendario === 1,
+}))
+
+/** Maior stat base de cada atributo entre todas as espécies (ex.: HP 255 do Blissey, Velocidade 200 do Regieleki). */
+export const BASE_MAXIMA: StatsBase = {
+  hp: Math.max(...ESPECIES.map((e) => e.base.hp)),
+  atk: Math.max(...ESPECIES.map((e) => e.base.atk)),
+  def: Math.max(...ESPECIES.map((e) => e.base.def)),
+  atkEsp: Math.max(...ESPECIES.map((e) => e.base.atkEsp)),
+  defEsp: Math.max(...ESPECIES.map((e) => e.base.defEsp)),
+  vel: Math.max(...ESPECIES.map((e) => e.base.vel)),
+}
+
+export const totalBase = (b: StatsBase) => b.hp + b.atk + b.def + b.atkEsp + b.defEsp + b.vel
+
+/** Maior soma de stats base (720, do Arceus). */
+export const TOTAL_BASE_MAXIMO = Math.max(...ESPECIES.map((e) => totalBase(e.base)))
+
+/** Espécies que podem aparecer em equipes sorteadas e capturas. */
+export const ESPECIES_COMUNS = ESPECIES.filter((e) => !e.lendario)
+
+/** Faixa da Pokédex Nacional de cada região (Hisui conta como Sinnoh). */
+const DEX_DA_REGIAO: Record<string, [number, number][]> = {
+  Kanto: [[1, 151]],
+  Johto: [[152, 251]],
+  Hoenn: [[252, 386]],
+  Sinnoh: [[387, 493], [899, 905]],
+  Unova: [[494, 649]],
+  Kalos: [[650, 721]],
+  Alola: [[722, 809]],
+  Galar: [[810, 898]],
+  Paldea: [[906, 1025]],
+}
+
+/** Espécies nativas da região que aparecem na natureza (sem lendários). */
+export function especiesDaRegiao(regiao: string): Especie[] {
+  const faixas = DEX_DA_REGIAO[regiao] ?? []
+  return ESPECIES_COMUNS.filter((e) => faixas.some(([a, b]) => e.dex >= a && e.dex <= b))
+}
+
+const POR_DEX = new Map(ESPECIES.map((s) => [s.dex, s]))
+const POR_NOME = new Map(ESPECIES.map((s) => [s.nome.toLowerCase(), s]))
+
+export function especie(dex: number): Especie {
+  const s = POR_DEX.get(dex)
+  if (!s) throw new Error(`Espécie desconhecida: #${dex}`)
+  return s
+}
+
+export function dexPorNome(nome: string): number {
+  const s = POR_NOME.get(nome.toLowerCase())
+  if (!s) throw new Error(`Espécie desconhecida: ${nome}`)
+  return s.dex
+}
+
+export const INICIAIS_DEX = [25, 1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912]
+
+export function spriteUrl(dex: number): string {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`
+}
+
+export function spriteHdUrl(dex: number): string {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${dex}.png`
+}
+
+export function artworkUrl(dex: number): string {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png`
+}

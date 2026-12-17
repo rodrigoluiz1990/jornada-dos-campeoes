@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pokémon: Jornada dos Campeões &amp; Ginásio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+      color: #f8fafc;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.75);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.85);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-rose-500 selection:text-white">
+
+  <!-- ==================== TELA INICIAL ==================== -->
+  <section id="start-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <!-- Painel Principal -->
+    <div id="start-main-panel" class="w-full max-w-lg glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-700/80 text-center space-y-6">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-extrabold uppercase tracking-wider">
+        🏆 Série Mundial de Coroação (WCS)
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white">
+          Pokémon <span class="text-rose-500">Jornada</span>
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-2">
+          Gerencie seu elenco, conquiste o ranking mundial e construa seu próprio Ginásio Pokémon.
+        </p>
+      </div>
+
+      <div class="space-y-3 pt-2">
+        <button id="btn-start-new-game" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-orange-600 hover:from-rose-500 hover:to-orange-500 text-white font-extrabold text-sm shadow-lg shadow-rose-950/50 transition flex items-center justify-center gap-2">
+          ✨ Novo Jogo
+        </button>
+
+        <button id="btn-start-continue-local" type="button" class="hidden w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-950/50 transition flex items-center justify-center gap-2">
+          ▶️ Continuar Progresso Salvo
+        </button>
+
+        <button id="btn-start-load-json" type="button" class="w-full py-3 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm border border-slate-700 transition flex items-center justify-center gap-2">
+          📂 Carregar Jogo (JSON)
+        </button>
+
+        <button id="btn-start-edit-trainers" type="button" class="w-full py-3 px-5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-sky-300 font-bold text-sm border border-sky-500/30 transition flex items-center justify-center gap-2">
+          🛠️ Editar Treinadores
+        </button>
+      </div>
+      <input id="start-json-input" type="file" accept=".json" class="hidden" />
+    </div>
+
+    <!-- Painel Novo Jogo -->
+    <div id="start-newgame-panel" class="hidden w-full max-w-2xl glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-700/80 space-y-6">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-black text-white">Criar Novo Treinador</h2>
+          <p class="text-xs text-slate-400">Defina seu perfil e escolha 1 Pokémon inicial para iniciar sua jornada.</p>
+        </div>
+        <button id="btn-newgame-back" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+          ← Voltar
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 items-start">
+        <!-- Foto de Perfil Clicável -->
+        <div class="flex flex-col items-center space-y-2">
+          <button id="btn-open-avatar-picker" type="button" class="group relative w-28 h-28 rounded-2xl bg-slate-900 border-2 border-slate-700 hover:border-rose-500 overflow-hidden shadow-lg transition">
+            <img id="newgame-avatar-preview" src="https://play.pokemonshowdown.com/sprites/trainers/ash.png" alt="Avatar" class="w-full h-full object-contain p-1" />
+            <div class="absolute inset-x-0 bottom-0 bg-slate-950/85 py-1 text-[10px] font-bold text-rose-300 group-hover:bg-rose-600 group-hover:text-white transition">
+              Trocar Foto
+            </div>
+          </button>
+          <span class="text-[11px] text-slate-400 text-center">Clique na foto para escolher</span>
+        </div>
+
+        <!-- Dados do Treinador -->
+        <div class="sm:col-span-2 space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Nome do Treinador</label>
+            <input id="newgame-name" type="text" value="Ash Ketchum" placeholder="Digite seu nome..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Data de Nascimento</label>
+              <input id="newgame-birthdate" type="date" value="2008-05-22" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">Idade</label>
+              <input id="newgame-age" type="number" min="10" max="99" value="18" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Cidade Natal</label>
+            <select id="newgame-city" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"></select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Escolha do Inicial -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Escolha seu Pokémon Inicial (1 Pokémon)</label>
+          <span id="selected-starter-label" class="text-xs font-bold text-emerald-400">Selecionado: Pikachu</span>
+        </div>
+        <div id="starter-grid" class="grid grid-cols-3 sm:grid-cols-6 gap-2 max-h-56 overflow-y-auto p-1"></div>
+      </div>
+
+      <button id="btn-confirm-new-game" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-sm shadow-lg transition">
+        🚀 Começar Jornada Pokémon
+      </button>
+    </div>
+
+    <!-- Painel Editor de Treinadores -->
+    <div id="start-editor-panel" class="hidden w-full max-w-3xl glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-700/80 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <h2 class="text-xl font-black text-white">Editor de Treinadores &amp; Rivais</h2>
+          <p class="text-xs text-slate-400">Personalize os treinadores da liga antes de iniciar um novo jogo.</p>
+        </div>
+        <button id="btn-editor-back" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+          ← Voltar
+        </button>
+      </div>
+      <div id="editor-trainers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-96 overflow-y-auto pr-1"></div>
+    </div>
+  </section>
+
+  <!-- ==================== SHELL PRINCIPAL DO JOGO ==================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+
+    <!-- BARRA SUPERIOR (HUD + MENU) -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-slate-800 px-4 py-3 shadow-lg">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <!-- Perfil do Treinador -->
+        <div class="flex items-center gap-3">
+          <img id="hud-avatar" src="https://play.pokemonshowdown.com/sprites/trainers/ash.png" alt="Treinador" class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 object-contain p-0.5" />
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="hud-trainer-name" class="font-black text-sm sm:text-base text-white">Ash Ketchum</span>
+              <span id="hud-division-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40">Classe Normal</span>
+              <span id="hud-gym-badge-pill" class="hidden px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-500/20 text-purple-300 border border-purple-500/40">🏛️ Líder</span>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
+              <span id="hud-date">📅 01/03/2026 • Sem. 1</span>
+              <span id="hud-rank" class="text-sky-400 font-bold">Rank #1024</span>
+              <span id="hud-money" class="text-emerald-400 font-extrabold">₽ 1.500</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu Superior -->
+        <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button id="btn-nav-gym" type="button" class="relative px-3 py-2 rounded-xl bg-purple-600/25 hover:bg-purple-600/40 text-purple-200 border border-purple-400/30 text-xs font-extrabold transition flex items-center gap-1.5">
+            🏛️ Ginásio
+            <span id="gym-challenger-dot" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+          </button>
+          <button id="btn-nav-calendar" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+            📅 Calendário
+          </button>
+          <button id="btn-nav-ranking" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+            🏆 Ranking
+          </button>
+          <button id="btn-nav-shop" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition">
+            🏪 Loja
+          </button>
+          <button id="btn-nav-save" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold transition" title="Exportar Save JSON">
+            💾 Salvar
+          </button>
+          <button id="btn-nav-menu" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 text-xs font-bold transition">
+            🏠 Início
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- CONTEÚDO CENTRAL -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-4">
+
+      <!-- Faixa de Próximo Confronto Oficial (WCS) -->
+      <div class="glass-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4 border border-slate-800">
+        <div>
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400">Próxima Partida Oficial (WCS)</span>
+          <h2 id="next-match-title" class="text-base sm:text-lg font-extrabold text-white mt-0.5">Aguardando sorteio da semana...</h2>
+          <p id="next-match-subtitle" class="text-xs text-slate-400 mt-0.5">Partida sorteada entre treinadores da mesma divisão.</p>
+        </div>
+        <button id="btn-quick-battle" type="button" class="shrink-0 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-lg shadow-rose-950/50 transition">
+          ⚔️ Batalhar
+        </button>
+      </div>
+
+      <!-- BARRA DE AÇÕES ACIMA DA TABELA: ROTOM PHONE | ITENS | PRÓXIMA RODADA -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- 1. Rotom Phone (Sprite fiel à arte enviada) -->
+        <button id="btn-action-rotom" type="button" class="glass-panel hover:bg-slate-800/90 rounded-2xl p-3.5 flex items-center justify-center gap-3 border border-rose-500/35 transition group">
+          <svg viewBox="0 0 120 175" class="w-9 h-12 shrink-0 group-hover:scale-105 transition-transform drop-shadow">
+            <!-- Antena Superior em Raio -->
+            <path d="M56 54 L67 16 L88 6 L73 42 L86 38 L71 58 Z" fill="#ea674f" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Ponta Inferior -->
+            <path d="M40 144 L45 170 L56 146 Z" fill="#ea674f" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+            <!-- Corpo Principal Inclinado -->
+            <rect x="27" y="46" width="66" height="102" rx="14" transform="rotate(6 60 97)" fill="#ea674f" stroke="#1e293b" stroke-width="3.5"/>
+            <!-- Lente da Câmera Superior Esquerda -->
+            <circle cx="42" cy="57" r="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+            <circle cx="42" cy="57" r="3" fill="#38bdf8"/>
+            <!-- Círculo Facial Sutil -->
+            <circle cx="59" cy="103" r="22" fill="none" stroke="#c2410c" stroke-width="1.5" opacity="0.6"/>
+            <!-- Olho Esquerdo Ciano -->
+            <ellipse cx="43" cy="88" rx="8.5" ry="15" transform="rotate(-8 43 88)" fill="#7dd3fc" stroke="#ffffff" stroke-width="3.5"/>
+            <ellipse cx="43" cy="88" rx="8.5" ry="15" transform="rotate(-8 43 88)" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+            <!-- Olho Direito Ciano -->
+            <ellipse cx="75" cy="92" rx="8.5" ry="15" transform="rotate(14 75 92)" fill="#7dd3fc" stroke="#ffffff" stroke-width="3.5"/>
+            <ellipse cx="75" cy="92" rx="8.5" ry="15" transform="rotate(14 75 92)" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+            <!-- Sorriso Característico -->
+            <path d="M47 105 Q58 116 69 107 Q58 110 47 105 Z" fill="#ffffff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="54" y1="107" x2="54" y2="112" stroke="#ea674f" stroke-width="1.5"/>
+            <line x1="62" y1="107" x2="62" y2="112" stroke="#ea674f" stroke-width="1.5"/>
+          </svg>
+          <div class="text-left">
+            <div class="font-extrabold text-sm text-white flex items-center gap-2">
+              Rotom Phone
+              <span id="rotom-unread-badge" class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500 text-white font-black">1</span>
+            </div>
+            <div class="text-xs text-slate-400">Mensagens, alertas e desafios</div>
+          </div>
+        </button>
+
+        <!-- 2. Itens -->
+        <button id="btn-action-bag" type="button" class="glass-panel hover:bg-slate-800/90 rounded-2xl p-3.5 flex items-center justify-center gap-3 border border-sky-500/30 transition group">
+          <span class="text-2xl group-hover:scale-110 transition-transform">🎒</span>
+          <div class="text-left">
+            <div class="font-extrabold text-sm text-white">Itens</div>
+            <div class="text-xs text-slate-400">Poções, Pokébolas e Rare Candies</div>
+          </div>
+        </button>
+
+        <!-- 3. Próxima Rodada -->
+        <button id="btn-action-next-round" type="button" class="rounded-2xl p-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 flex items-center justify-center gap-3 shadow-lg shadow-emerald-950/50 border border-emerald-400/40 transition group">
+          <span class="text-2xl group-hover:translate-x-1 transition-transform">⏭️</span>
+          <div class="text-left">
+            <div class="font-extrabold text-sm text-white">Próxima Rodada</div>
+            <div class="text-xs text-emerald-100">Avançar semana &amp; sorteios</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- TABELA ÚNICA DO ELENCO POKÉMON -->
+      <div class="glass-panel rounded-2xl overflow-hidden border border-slate-800 shadow-xl">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/95 text-[11px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-800">
+                <th class="py-2.5 px-3">Pokémon</th>
+                <th class="py-2.5 px-3">Tipo</th>
+                <th class="py-2.5 px-2 text-center">Nível</th>
+                <th class="py-2.5 px-3 text-center">HP / Energia</th>
+                <th class="py-2.5 px-2 text-center">ATQ</th>
+                <th class="py-2.5 px-2 text-center">DEF</th>
+                <th class="py-2.5 px-2 text-center">VEL</th>
+                <th class="py-2.5 px-3">Item</th>
+                <th class="py-2.5 px-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="team-table-body" class="divide-y divide-slate-800/70 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL GENÉRICO ==================== -->
+  <div id="generic-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl glass-panel rounded-3xl border border-slate-700 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900/80">
+        <div id="modal-title-area" class="flex items-center gap-2.5 font-black text-base text-white">Modal</div>
+        <button id="btn-close-modal" type="button" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white font-bold transition">✕</button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- TOAST DE NOTIFICAÇÃO -->
+  <div id="toast-box" class="fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-slate-900 border border-emerald-500/50 text-white text-xs font-bold shadow-2xl"></div>
+
+  <script>
+    const STORAGE_KEY = "pokemon_wcs_gym_save_v1";
+
+    const ROTOM_SVG_SMALL = `
+      <svg viewBox="0 0 120 175" class="w-7 h-9 shrink-0">
+        <path d="M56 54 L67 16 L88 6 L73 42 L86 38 L71 58 Z" fill="#ea674f" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M40 144 L45 170 L56 146 Z" fill="#ea674f" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>
+        <rect x="27" y="46" width="66" height="102" rx="14" transform="rotate(6 60 97)" fill="#ea674f" stroke="#1e293b" stroke-width="3.5"/>
+        <circle cx="42" cy="57" r="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2.5"/>
+        <circle cx="42" cy="57" r="3" fill="#38bdf8"/>
+        <ellipse cx="43" cy="88" rx="8.5" ry="15" transform="rotate(-8 43 88)" fill="#7dd3fc" stroke="#ffffff" stroke-width="3.5"/>
+        <ellipse cx="75" cy="92" rx="8.5" ry="15" transform="rotate(14 75 92)" fill="#7dd3fc" stroke="#ffffff" stroke-width="3.5"/>
+        <path d="M47 105 Q58 116 69 107 Q58 110 47 105 Z" fill="#ffffff" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    `;
+
+    const STARTERS_LIST = [
+      { dex: 25, name: "Pikachu", type: "Elétrico", gen: "Gen 1" },
+      { dex: 1, name: "Bulbasaur", type: "Planta/Veneno", gen: "Gen 1" },
+      { dex: 4, name: "Charmander", type: "Fogo", gen: "Gen 1" },
+      { dex: 7, name: "Squirtle", type: "Água", gen: "Gen 1" },
+      { dex: 152, name: "Chikorita", type: "Planta", gen: "Gen 2" },
+      { dex: 155, name: "Cyndaquil", type: "Fogo", gen: "Gen 2" },
+      { dex: 158, name: "Totodile", type: "Água", gen: "Gen 2" },
+      { dex: 252, name: "Treecko", type: "Planta", gen: "Gen 3" },
+      { dex: 255, name: "Torchic", type: "Fogo", gen: "Gen 3" },
+      { dex: 258, name: "Mudkip", type: "Água", gen: "Gen 3" },
+      { dex: 387, name: "Turtwig", type: "Planta", gen: "Gen 4" },
+      { dex: 390, name: "Chimchar", type: "Fogo", gen: "Gen 4" },
+      { dex: 393, name: "Piplup", type: "Água", gen: "Gen 4" },
+      { dex: 495, name: "Snivy", type: "Planta", gen: "Gen 5" },
+      { dex: 498, name: "Tepig", type: "Fogo", gen: "Gen 5" },
+      { dex: 501, name: "Oshawott", type: "Água", gen: "Gen 5" },
+      { dex: 650, name: "Chespin", type: "Planta", gen: "Gen 6" },
+      { dex: 653, name: "Fennekin", type: "Fogo", gen: "Gen 6" },
+      { dex: 656, name: "Froakie", type: "Água", gen: "Gen 6" },
+      { dex: 722, name: "Rowlet", type: "Planta/Voador", gen: "Gen 7" },
+      { dex: 725, name: "Litten", type: "Fogo", gen: "Gen 7" },
+      { dex: 728, name: "Popplio", type: "Água", gen: "Gen 7" },
+      { dex: 810, name: "Grookey", type: "Planta", gen: "Gen 8" },
+      { dex: 813, name: "Scorbunny", type: "Fogo", gen: "Gen 8" },
+      { dex: 816, name: "Sobble", type: "Água", gen: "Gen 8" },
+      { dex: 906, name: "Sprigatito", type: "Planta", gen: "Gen 9" },
+      { dex: 909, name: "Fuecoco", type: "Fogo", gen: "Gen 9" },
+      { dex: 912, name: "Quaxly", type: "Água", gen: "Gen 9" }
+    ];
+
+    const CITIES_BY_REGION = {
+      "Kanto": ["Pallet Town", "Viridian City", "Pewter City", "Cerulean City", "Vermilion City", "Lavender Town", "Celadon City", "Fuchsia City", "Saffron City", "Cinnabar Island"],
+      "Johto": ["New Bark Town", "Cherrygrove City", "Violet City", "Azalea Town", "Goldenrod City", "Ecruteak City", "Olivine City", "Cianwood City", "Mahogany Town", "Blackthorn City"],
+      "Hoenn": ["Littleroot Town", "Oldale Town", "Petalburg City", "Rustboro City", "Dewford Town", "Slateport City", "Mauville City", "Verdanturf Town", "Fallarbor Town", "Lavaridge Town", "Fortree City", "Lilycove City", "Mossdeep City", "Sootopolis City", "Ever Grande City"],
+      "Sinnoh": ["Twinleaf Town", "Sandgem Town", "Jubilife City", "Oreburgh City", "Floaroma Town", "Eterna City", "Hearthome City", "Solaceon Town", "Veilstone City", "Pastoria City", "Celestic Town", "Canalave City", "Snowpoint City", "Sunyshore City"],
+      "Unova": ["Nuvema Town", "Accumula Town", "Striaton City", "Nacrene City", "Castelia City", "Nimbasa City", "Driftveil City", "Mistralton City", "Icirrus City", "Opelucid City", "Aspertia City", "Virbank City", "Humilau City"],
+      "Kalos": ["Vaniville Town", "Aquacorde Town", "Santalune City", "Lumiose City", "Camphrier Town", "Cyllage City", "Ambrette Town", "Geosenge Town", "Shalour City", "Coumarine City", "Laverre City", "Dendemille Town", "Anistar City", "Couriway Town", "Snowbelle City"],
+      "Alola": ["Iki Town", "Hau'oli City", "Heahea City", "Paniola Town", "Konikoni City", "Malie City", "Tapu Village", "Seafolk Village"],
+      "Galar": ["Postwick", "Wedgehurst", "Motostoke", "Turffield", "Hulbury", "Hammerlocke", "Stow-on-Side", "Ballonlea", "Circhester", "Spikemuth", "Wyndon"],
+      "Paldea": ["Cabo Poco", "Los Platos", "Mesagoza", "Cortondo", "Artazon", "Levincia", "Cascarrafa", "Porto Marinada", "Medali", "Montenevera", "Alfornada", "Mossui Town (Kitakami)"]
+    };
+
+    const AVATAR_GALLERY = [
+      { label: "Ash", url: "https://play.pokemonshowdown.com/sprites/trainers/ash.png" },
+      { label: "Red", url: "https://play.pokemonshowdown.com/sprites/trainers/red.png" },
+      { label: "Leaf", url: "https://play.pokemonshowdown.com/sprites/trainers/leaf.png" },
+      { label: "Ethan", url: "https://play.pokemonshowdown.com/sprites/trainers/ethan.png" },
+      { label: "Lyra", url: "https://play.pokemonshowdown.com/sprites/trainers/lyra.png" },
+      { label: "Brendan", url: "https://play.pokemonshowdown.com/sprites/trainers/brendan.png" },
+      { label: "May", url: "https://play.pokemonshowdown.com/sprites/trainers/may.png" },
+      { label: "Lucas", url: "https://play.pokemonshowdown.com/sprites/trainers/lucas.png" },
+      { label: "Dawn", url: "https://play.pokemonshowdown.com/sprites/trainers/dawn.png" },
+      { label: "Hilbert", url: "https://play.pokemonshowdown.com/sprites/trainers/hilbert.png" },
+      { label: "Hilda", url: "https://play.pokemonshowdown.com/sprites/trainers/hilda.png" },
+      { label: "Calem", url: "https://play.pokemonshowdown.com/sprites/trainers/calem.png" },
+      { label: "Serena", url: "https://play.pokemonshowdown.com/sprites/trainers/serena.png" },
+      { label: "Leon", url: "https://play.pokemonshowdown.com/sprites/trainers/leon.png" },
+      { label: "Cynthia", url: "https://play.pokemonshowdown.com/sprites/trainers/cynthia.png" },
+      { label: "Steven", url: "https://play.pokemonshowdown.com/sprites/trainers/steven.png" },
+      { label: "Lance", url: "https://play.pokemonshowdown.com/sprites/trainers/lance.png" },
+      { label: "Diantha", url: "https://play.pokemonshowdown.com/sprites/trainers/diantha.png" },
+      { label: "Iris", url: "https://play.pokemonshowdown.com/sprites/trainers/iris-gen5bw2.png" },
+      { label: "Alain", url: "https://play.pokemonshowdown.com/sprites/trainers/alain.png" }
+    ];
+
+    const WILD_ENCOUNTERS = [
+      { dex: 448, name: "Lucario", type: "Lutador/Aço", baseLv: 10 },
+      { dex: 445, name: "Garchomp", type: "Dragão/Terra", baseLv: 12 },
+      { dex: 94, name: "Gengar", type: "Fantasma/Veneno", baseLv: 9 },
+      { dex: 149, name: "Dragonite", type: "Dragão/Voador", baseLv: 11 },
+      { dex: 282, name: "Gardevoir", type: "Psíquico/Fada", baseLv: 9 },
+      { dex: 658, name: "Greninja", type: "Água/Sombrio", baseLv: 11 },
+      { dex: 6, name: "Charizard", type: "Fogo/Voador", baseLv: 11 },
+      { dex: 376, name: "Metagross", type: "Aço/Psíquico", baseLv: 12 }
+    ];
+
+    let trainersDatabase = [
+      { id: "t_leon", name: "Leon", region: "Galar", rank: 1, points: 2450, ace: "Charizard", aceDex: 6, avatar: "https://play.pokemonshowdown.com/sprites/trainers/leon.png" },
+      { id: "t_cynthia", name: "Cynthia", region: "Sinnoh", rank: 2, points: 2310, ace: "Garchomp", aceDex: 445, avatar: "https://play.pokemonshowdown.com/sprites/trainers/cynthia.png" },
+      { id: "t_steven", name: "Steven", region: "Hoenn", rank: 3, points: 2180, ace: "Metagross", aceDex: 376, avatar: "https://play.pokemonshowdown.com/sprites/trainers/steven.png" },
+      { id: "t_lance", name: "Lance", region: "Kanto", rank: 4, points: 2050, ace: "Dragonite", aceDex: 149, avatar: "https://play.pokemonshowdown.com/sprites/trainers/lance.png" },
+      { id: "t_diantha", name: "Diantha", region: "Kalos", rank: 5, points: 1940, ace: "Gardevoir", aceDex: 282, avatar: "https://play.pokemonshowdown.com/sprites/trainers/diantha.png" },
+      { id: "t_alain", name: "Alain", region: "Kalos", rank: 6, points: 1820, ace: "Charizard", aceDex: 6, avatar: "https://play.pokemonshowdown.com/sprites/trainers/alain.png" },
+      { id: "t_iris", name: "Iris", region: "Unova", rank: 7, points: 1710, ace: "Haxorus", aceDex: 612, avatar: "https://play.pokemonshowdown.com/sprites/trainers/iris-gen5bw2.png" },
+      { id: "t_raihan", name: "Raihan", region: "Galar", rank: 8, points: 1590, ace: "Duraludon", aceDex: 884, avatar: "https://play.pokemonshowdown.com/sprites/trainers/raihan.png" },
+      { id: "t_volkner", name: "Volkner", region: "Sinnoh", rank: 27, points: 1120, ace: "Electivire", aceDex: 466, avatar: "https://play.pokemonshowdown.com/sprites/trainers/volkner.png" },
+      { id: "t_bea", name: "Bea", region: "Galar", rank: 30, points: 1050, ace: "Machamp", aceDex: 68, avatar: "https://play.pokemonshowdown.com/sprites/trainers/bea.png" },
+      { id: "t_korrina", name: "Korrina", region: "Kalos", rank: 140, points: 620, ace: "Lucario", aceDex: 448, avatar: "https://play.pokemonshowdown.com/sprites/trainers/korrina.png" },
+      { id: "t_visquez", name: "Visquez", region: "Kanto", rank: 420, points: 240, ace: "Raichu", aceDex: 26, avatar: "https://play.pokemonshowdown.com/sprites/trainers/lt-surge.png" }
+    ];
+
+    let selectedStarterDex = 25;
+    let selectedAvatarUrl = "https://play.pokemonshowdown.com/sprites/trainers/ash.png";
+    let gameState = null;
+
+    function getSpriteUrl(dex) {
+      return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`;
+    }
+
+    function getDivisionInfo(rank) {
+      if (rank <= 8) return { name: "Classe Mestre", badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/40" };
+      if (rank <= 99) return { name: "Classe Ultra", badgeClass: "bg-purple-500/20 text-purple-300 border-purple-500/40" };
+      if (rank <= 999) return { name: "Classe Grande", badgeClass: "bg-sky-500/20 text-sky-300 border-sky-500/40" };
+      return { name: "Classe Normal", badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40" };
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("hidden"), 3400);
+    }
+
+    function openModal(titleHtml, bodyHtml) {
+      document.getElementById("modal-title-area").innerHTML = titleHtml;
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      document.getElementById("generic-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("generic-modal").classList.add("hidden");
+    }
+
+    function saveGameState() {
+      if (!gameState) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        console.warn("Não foi possível salvar no localStorage:", e);
+      }
+    }
+
+    function showStartPanel(panelId) {
+      document.getElementById("app-shell").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+      ["start-main-panel", "start-newgame-panel", "start-editor-panel"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("hidden", id !== panelId);
+      });
+
+      const hasSave = Boolean(localStorage.getItem(STORAGE_KEY));
+      const contBtn = document.getElementById("btn-start-continue-local");
+      if (contBtn) contBtn.classList.toggle("hidden", !hasSave);
+
+      if (panelId === "start-newgame-panel") renderNewGameSetup();
+      if (panelId === "start-editor-panel") renderTrainerEditor();
+    }
+
+    function renderNewGameSetup() {
+      const citySelect = document.getElementById("newgame-city");
+      if (citySelect && citySelect.options.length === 0) {
+        Object.entries(CITIES_BY_REGION).forEach(([region, cities]) => {
+          const group = document.createElement("optgroup");
+          group.label = `Região de ${region}`;
+          cities.forEach(c => {
+            const opt = document.createElement("option");
+            opt.value = `${c} (${region})`;
+            opt.textContent = `${c} (${region})`;
+            group.appendChild(opt);
+          });
+          citySelect.appendChild(group);
+        });
+      }
+
+      const grid = document.getElementById("starter-grid");
+      if (grid) {
+        grid.innerHTML = STARTERS_LIST.map(s => {
+          const active = s.dex === selectedStarterDex;
+          return `
+            <button type="button" onclick="selectStarter(${s.dex})" class="p-2 rounded-2xl border text-center transition flex flex-col items-center ${active ? "bg-rose-500/20 border-rose-500 ring-2 ring-rose-500/40" : "bg-slate-900/90 border-slate-800 hover:border-slate-600"}">
+              <img src="${getSpriteUrl(s.dex)}" alt="${s.name}" class="w-12 h-12 object-contain" />
+              <span class="text-[11px] font-extrabold text-white mt-1 leading-tight">${s.name}</span>
+              <span class="text-[9px] text-slate-400">${s.gen}</span>
+            </button>
+          `;
+        }).join("");
+      }
+    }
+
+    window.selectStarter = function (dex) {
+      selectedStarterDex = dex;
+      const found = STARTERS_LIST.find(s => s.dex === dex);
+      const lbl = document.getElementById("selected-starter-label");
+      if (lbl && found) lbl.textContent = `Selecionado: ${found.name} (${found.type})`;
+      renderNewGameSetup();
+    };
+
+    function openAvatarPickerModal() {
+      const html = `
+        <div class="grid grid-cols-4 sm:grid-cols-5 gap-3">
+          ${AVATAR_GALLERY.map(av => `
+            <button type="button" onclick="pickAvatar('${av.url}')" class="p-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border ${selectedAvatarUrl === av.url ? "border-rose-500 ring-2 ring-rose-500/40" : "border-slate-800"} flex flex-col items-center transition">
+              <img src="${av.url}" alt="${av.label}" class="w-14 h-14 object-contain" />
+              <span class="text-[11px] font-bold text-slate-200 mt-1">${av.label}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      openModal(`<span>🖼️ Escolher Foto de Perfil</span>`, html);
+    }
+
+    window.pickAvatar = function (url) {
+      selectedAvatarUrl = url;
+      const prev = document.getElementById("newgame-avatar-preview");
+      if (prev) prev.src = url;
+      closeModal();
+    };
+
+    function renderTrainerEditor() {
+      const list = document.getElementById("editor-trainers-list");
+      if (!list) return;
+      list.innerHTML = trainersDatabase.map((t, idx) => `
+        <div class="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-3">
+          <img src="${t.avatar}" alt="${t.name}" class="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 object-contain p-0.5" />
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <input type="text" value="${t.name}" onchange="updateTrainerDb(${idx}, 'name', this.value)" class="w-full px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white" />
+            <div class="flex items-center gap-2 text-[11px] text-slate-400">
+              <span>Rank #${t.rank}</span>
+              <span>•</span>
+              <span>Parceiro: <strong class="text-sky-300">${t.ace}</strong></span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.updateTrainerDb = function (idx, field, val) {
+      if (trainersDatabase[idx] && val.trim()) {
+        trainersDatabase[idx][field] = val.trim();
+        showToast("Treinador atualizado!");
+      }
+    };
+
+    function startNewGame() {
+      const name = (document.getElementById("newgame-name").value || "Ash Ketchum").trim();
+      const age = parseInt(document.getElementById("newgame-age").value, 10) || 18;
+      const city = document.getElementById("newgame-city").value || "Pallet Town (Kanto)";
+      const starterObj = STARTERS_LIST.find(s => s.dex === selectedStarterDex) || STARTERS_LIST[0];
+
+      gameState = {
+        trainer: {
+          name,
+          age,
+          city,
+          avatar: selectedAvatarUrl,
+          rank: 1024,
+          points: 100,
+          money: 3800
+        },
+        week: 1,
+        date: { day: 1, month: 3, year: 2026 },
+        team: [
+          {
+            uid: "pkm_" + Date.now(),
+            dex: starterObj.dex,
+            name: starterObj.name,
+            type: starterObj.type,
+            level: 5,
+            hp: 100,
+            maxHp: 100,
+            atk: 55,
+            def: 45,
+            spd: 65,
+            heldItem: "Nenhum"
+          }
+        ],
+        bag: {
+          potion: 3,
+          hyper_potion: 1,
+          pokeball: 5,
+          rare_candy: 1
+        },
+        rivals: JSON.parse(JSON.stringify(trainersDatabase)),
+        weeklyOpponentId: null,
+        calendarEvents: [],
+        messages: [
+          {
+            id: "msg_welcome",
+            from: "Organização WCS",
+            title: `Bem-vindo à Série Mundial, ${name}!`,
+            body: `Você inicia na Classe Normal com ${starterObj.name} (Nv. 5). Você já possui ₽ 3.800 — acesse 🏛️ Ginásio no menu superior para fundar sua própria arena!`,
+            read: false
+          }
+        ],
+        gym: {
+          built: false,
+          name: `Ginásio de ${city.split(" (")[0]}`,
+          specialty: "Fogo",
+          badgeName: "Insígnia Chama Viva",
+          level: 1,
+          prestige: 10,
+          defensesWon: 0,
+          defensesLost: 0,
+          pendingChallenger: null
+        }
+      };
+
+      drawWeeklyMatch();
+      saveGameState();
+      enterGameWorld();
+    }
+
+    function enterGameWorld() {
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("app-shell").classList.remove("hidden");
+      renderGameUI();
+    }
+
+    function drawWeeklyMatch() {
+      if (!gameState) return;
+      const myDiv = getDivisionInfo(gameState.trainer.rank).name;
+      const sameDivRivals = gameState.rivals.filter(r => getDivisionInfo(r.rank).name === myDiv);
+      const pool = sameDivRivals.length > 0 ? sameDivRivals : gameState.rivals;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      gameState.weeklyOpponentId = chosen ? chosen.id : null;
+    }
+
+    function formatGameDate(d) {
+      const dd = String(d.day).padStart(2, "0");
+      const mm = String(d.month).padStart(2, "0");
+      return `${dd}/${mm}/${d.year}`;
+    }
+
+    function advanceGameDate(days) {
+      const d = gameState.date;
+      d.day += days;
+      while (d.day > 30) {
+        d.day -= 30;
+        d.month += 1;
+        if (d.month > 12) {
+          d.month = 1;
+          d.year += 1;
+        }
+      }
+    }
+
+    function renderGameUI() {
+      if (!gameState) return;
+      const t = gameState.trainer;
+      const divInfo = getDivisionInfo(t.rank);
+
+      document.getElementById("hud-avatar").src = t.avatar;
+      document.getElementById("hud-trainer-name").textContent = t.name;
+      const divBadge = document.getElementById("hud-division-badge");
+      divBadge.textContent = divInfo.name;
+      divBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${divInfo.badgeClass}`;
+
+      document.getElementById("hud-date").textContent = `📅 ${formatGameDate(gameState.date)} • Sem. ${gameState.week}`;
+      document.getElementById("hud-rank").textContent = `Rank #${t.rank}`;
+      document.getElementById("hud-money").textContent = `₽ ${t.money.toLocaleString("pt-BR")}`;
+
+      // Indicador do Ginásio no menu superior
+      const gym = gameState.gym;
+      const gymPill = document.getElementById("hud-gym-badge-pill");
+      const gymDot = document.getElementById("gym-challenger-dot");
+      if (gym.built) {
+        gymPill.classList.remove("hidden");
+        gymPill.textContent = `🏛️ Líder • ${gym.specialty}`;
+        gymDot.classList.toggle("hidden", !gym.pendingChallenger);
+      } else {
+        gymPill.classList.add("hidden");
+        gymDot.classList.add("hidden");
+      }
+
+      // Confronto da Semana
+      const opp = gameState.rivals.find(r => r.id === gameState.weeklyOpponentId);
+      const matchTitle = document.getElementById("next-match-title");
+      const matchSub = document.getElementById("next-match-subtitle");
+      const quickBtn = document.getElementById("btn-quick-battle");
+      if (opp) {
+        matchTitle.textContent = `${t.name} vs ${opp.name} (Parceiro: ${opp.ace})`;
+        matchSub.textContent = `Partida Oficial • ${divInfo.name} • Rank Adversário: #${opp.rank}`;
+        quickBtn.classList.remove("hidden");
+      } else {
+        matchTitle.textContent = "Partida Oficial da Semana Concluída!";
+        matchSub.textContent = "Clique em Próxima Rodada para avançar a semana e sortear o próximo confronto.";
+        quickBtn.classList.add("hidden");
+      }
+
+      // Badge Rotom Phone
+      const unreadCount = gameState.messages.filter(m => !m.read).length;
+      const unreadBadge = document.getElementById("rotom-unread-badge");
+      unreadBadge.textContent = unreadCount;
+      unreadBadge.classList.toggle("hidden", unreadCount === 0);
+
+      // Tabela do Elenco Pokémon
+      const tbody = document.getElementById("team-table-body");
+      tbody.innerHTML = gameState.team.map((p, idx) => {
+        const hpPct = Math.round((p.hp / p.maxHp) * 100);
+        const hpColor = hpPct > 50 ? "bg-emerald-500" : hpPct > 25 ? "bg-amber-500" : "bg-rose-600";
+        const atkVal = p.atk || (40 + p.level * 3);
+        const defVal = p.def || (35 + p.level * 2);
+        const spdVal = p.spd || (45 + p.level * 3);
+
+        return `
+          <tr class="hover:bg-slate-800/55 transition ${idx === 0 ? "bg-amber-500/5" : ""}">
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2.5">
+                <img src="${getSpriteUrl(p.dex)}" alt="${p.name}" class="w-10 h-10 rounded-xl bg-slate-900/90 border border-slate-800 object-contain p-0.5 shrink-0" />
+                <div>
+                  <div class="font-extrabold text-white leading-tight flex items-center gap-1.5">
+                    ${p.name}
+                    ${idx === 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>` : ""}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-300">${p.type}</td>
+            <td class="py-2.5 px-2 text-center font-black text-amber-300">Nv. ${p.level}</td>
+            <td class="py-2.5 px-3 w-36">
+              <div class="relative w-full h-5 rounded bg-slate-800 overflow-hidden border border-slate-700/80 flex items-center justify-center">
+                <div class="absolute inset-y-0 left-0 ${hpColor} transition-all" style="width:${hpPct}%"></div>
+                <span class="relative z-10 text-[11px] font-black text-white drop-shadow">${p.hp}/${p.maxHp} (${hpPct}%)</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-2 text-center font-bold text-rose-300">${atkVal}</td>
+            <td class="py-2.5 px-2 text-center font-bold text-sky-300">${defVal}</td>
+            <td class="py-2.5 px-2 text-center font-bold text-emerald-300">${spdVal}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-300 whitespace-nowrap">${p.heldItem}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="trainPokemon(${idx})" class="px-2.5 py-1 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-400/30 text-[11px] font-bold transition" title="Treinar">
+                💪 Treinar
+              </button>
+              <button type="button" onclick="healPokemon(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-400/30 text-[11px] font-bold transition" title="Recuperar HP">
+                ❤️ Curar
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.trainPokemon = function (idx) {
+      const p = gameState.team[idx];
+      if (!p) return;
+      if (p.hp < 25) return showToast(`${p.name} está exausto! Recupere seu HP antes de treinar.`);
+      p.hp = Math.max(10, p.hp - 20);
+      p.level = Math.min(100, p.level + 1);
+      p.atk = (p.atk || 50) + 3;
+      p.def = (p.def || 45) + 2;
+      p.spd = (p.spd || 55) + 3;
+      saveGameState();
+      renderGameUI();
+      showToast(`💪 ${p.name} treinou e alcançou o Nível ${p.level}!`);
+    };
+
+    window.healPokemon = function (idx) {
+      const p = gameState.team[idx];
+      if (!p) return;
+      if (p.hp >= p.maxHp) return showToast(`${p.name} já está com 100% de energia!`);
+      if (gameState.trainer.money < 120) return showToast("Dinheiro insuficiente (₽ 120) para tratamento rápido.");
+      gameState.trainer.money -= 120;
+      p.hp = p.maxHp;
+      saveGameState();
+      renderGameUI();
+      showToast(`❤️ ${p.name} recuperou toda a energia!`);
+    };
+
+    function playOfficialMatch() {
+      const opp = gameState.rivals.find(r => r.id === gameState.weeklyOpponentId);
+      if (!opp) return showToast("Nenhuma partida oficial pendente nesta semana.");
+
+      const totalPower = gameState.team.reduce((acc, p) => acc + p.level * 12 + (p.atk || 50) + (p.spd || 50), 0);
+      const oppPower = Math.max(180, (1100 - Math.min(1000, opp.rank)) * 0.55);
+      const winChance = Math.min(0.88, Math.max(0.28, totalPower / (totalPower + oppPower)));
+      const won = Math.random() < winChance;
+
+      gameState.team.forEach(p => {
+        p.hp = Math.max(15, p.hp - (won ? 20 : 35));
+        if (won) {
+          p.level = Math.min(100, p.level + 1);
+          p.atk = (p.atk || 50) + 2;
+          p.def = (p.def || 45) + 2;
+          p.spd = (p.spd || 55) + 2;
+        }
+      });
+
+      const prize = won ? 950 : 250;
+      gameState.trainer.money += prize;
+      if (won) {
+        const jump = Math.max(1, Math.floor((gameState.trainer.rank - opp.rank) * 0.35) + 45);
+        gameState.trainer.rank = Math.max(1, gameState.trainer.rank - jump);
+        gameState.trainer.points += 120;
+      } else {
+        gameState.trainer.rank += 18;
+      }
+
+      gameState.calendarEvents.push({
+        week: gameState.week,
+        date: formatGameDate(gameState.date),
+        month: gameState.date.month,
+        day: gameState.date.day,
+        title: `${won ? "Vitória" : "Derrota"} vs ${opp.name}`
+      });
+
+      gameState.weeklyOpponentId = null;
+      saveGameState();
+      renderGameUI();
+
+      openModal(
+        `<span>⚔️ Resultado da Batalha WCS</span>`,
+        `
+          <div class="text-center space-y-3 py-2">
+            <div class="text-4xl">${won ? "🏆" : "💥"}</div>
+            <h3 class="text-xl font-black ${won ? "text-emerald-400" : "text-rose-400"}">
+              ${won ? `Você venceu ${opp.name}!` : `${opp.name} venceu o confronto!`}
+            </h3>
+            <p class="text-xs text-slate-300">
+              Premiação recebida: <strong class="text-emerald-400">+₽ ${prize}</strong> • Novo Rank Mundial: <strong class="text-sky-400">#${gameState.trainer.rank}</strong>
+            </p>
+          </div>
+        `
+      );
+    }
+
+    function advanceNextRound() {
+      gameState.week += 1;
+      advanceGameDate(7);
+
+      // Recuperação parcial semanal de HP
+      gameState.team.forEach(p => {
+        p.hp = Math.min(p.maxHp, p.hp + 25);
+      });
+
+      // Renda passiva e desafiantes do Ginásio
+      if (gameState.gym.built) {
+        const gymIncome = gameState.gym.level * 450;
+        gameState.trainer.money += gymIncome;
+        if (!gameState.gym.pendingChallenger && Math.random() < 0.7) {
+          const challenger = gameState.rivals[Math.floor(Math.random() * gameState.rivals.length)];
+          gameState.gym.pendingChallenger = {
+            name: challenger.name,
+            ace: challenger.ace,
+            aceDex: challenger.aceDex,
+            level: Math.max(8, gameState.team[0].level + Math.floor(Math.random() * 3) - 1)
+          };
+          gameState.messages.unshift({
+            id: "msg_gym_" + Date.now(),
+            from: "Recepção do Ginásio",
+            title: `Desafiante no Ginásio: ${challenger.name}!`,
+            body: `${challenger.name} chegou à sua arena desafiando sua ${gameState.gym.badgeName}. Abra o menu 🏛️ Ginásio para defender seu título!`,
+            read: false
+          });
+        }
+      }
+
+      drawWeeklyMatch();
+      saveGameState();
+      renderGameUI();
+      showToast(`⏭️ Semana ${gameState.week} (${formatGameDate(gameState.date)}) iniciada!`);
+    }
+
+    // ==================== MODAIS ====================
+    function openRotomModal() {
+      gameState.messages.forEach(m => (m.read = true));
+      saveGameState();
+      renderGameUI();
+
+      const html = gameState.messages.length === 0
+        ? `<p class="text-slate-400 text-center py-6">Nenhuma mensagem no Rotom Phone.</p>`
+        : gameState.messages.map(m => `
+          <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold text-rose-400 uppercase">${m.from}</span>
+              <span class="text-[10px] text-slate-500">WCS Mail</span>
+            </div>
+            <div class="font-extrabold text-white text-sm">${m.title}</div>
+            <p class="text-xs text-slate-300 leading-relaxed">${m.body}</p>
+          </div>
+        `).join("");
+
+      openModal(`${ROTOM_SVG_SMALL} <span>Rotom Phone — Central de Mensagens</span>`, html);
+    }
+
+    function openBagModal() {
+      const items = [
+        { id: "potion", name: "Poção", desc: "Restaura 50% de energia de um Pokémon.", icon: "🧪" },
+        { id: "hyper_potion", name: "Hiper Poção", desc: "Restaura 100% de energia de um Pokémon.", icon: "⚗️" },
+        { id: "pokeball", name: "Pokébola", desc: "Tenta capturar um Pokémon selvagem para o elenco.", icon: "🔴" },
+        { id: "rare_candy", name: "Rare Candy", desc: "Aumenta instantaneamente +1 Nível do capitão.", icon: "🍬" }
+      ];
+
+      const html = items.map(it => {
+        const qty = gameState.bag[it.id] || 0;
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${it.icon}</span>
+              <div>
+                <div class="font-extrabold text-white">${it.name} <span class="text-xs text-sky-400">(${qty}x)</span></div>
+                <div class="text-xs text-slate-400">${it.desc}</div>
+              </div>
+            </div>
+            <button type="button" onclick="useBagItem('${it.id}')" ${qty <= 0 ? "disabled" : ""} class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${qty > 0 ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-slate-800 text-slate-500 cursor-not-allowed"} transition">
+              Usar
+            </button>
+          </div>
+        `;
+      }).join("");
+
+      openModal(`<span>🎒 Mochila de Itens</span>`, html);
+    }
+
+    window.useBagItem = function (id) {
+      if ((gameState.bag[id] || 0) <= 0) return;
+      const lead = gameState.team[0];
+      if (id === "potion") {
+        gameState.bag.potion -= 1;
+        lead.hp = Math.min(lead.maxHp, lead.hp + 50);
+        showToast(`🧪 ${lead.name} recuperou energia!`);
+      } else if (id === "hyper_potion") {
+        gameState.bag.hyper_potion -= 1;
+        lead.hp = lead.maxHp;
+        showToast(`⚗️ ${lead.name} foi totalmente curado!`);
+      } else if (id === "rare_candy") {
+        gameState.bag.rare_candy -= 1;
+        lead.level = Math.min(100, lead.level + 1);
+        lead.atk = (lead.atk || 50) + 3;
+        lead.def = (lead.def || 45) + 2;
+        lead.spd = (lead.spd || 55) + 3;
+        showToast(`🍬 ${lead.name} subiu para o Nível ${lead.level}!`);
+      } else if (id === "pokeball") {
+        if (gameState.team.length >= 6) return showToast("Sua equipe já está completa (6 Pokémon)!");
+        gameState.bag.pokeball -= 1;
+        const wild = WILD_ENCOUNTERS[Math.floor(Math.random() * WILD_ENCOUNTERS.length)];
+        const wildLv = wild.baseLv + Math.floor(gameState.week / 2);
+        gameState.team.push({
+          uid: "pkm_" + Date.now(),
+          dex: wild.dex,
+          name: wild.name,
+          type: wild.type,
+          level: wildLv,
+          hp: 100,
+          maxHp: 100,
+          atk: 45 + wildLv * 3,
+          def: 40 + wildLv * 2,
+          spd: 50 + wildLv * 3,
+          heldItem: "Nenhum"
+        });
+        showToast(`🔴 Você capturou um ${wild.name} selvagem!`);
+      }
+      saveGameState();
+      renderGameUI();
+      openBagModal();
+    };
+
+    function openShopModal() {
+      const catalog = [
+        { id: "potion", name: "Poção", price: 300, desc: "Restaura 50% de energia.", icon: "🧪" },
+        { id: "hyper_potion", name: "Hiper Poção", price: 700, desc: "Restaura 100% de energia.", icon: "⚗️" },
+        { id: "pokeball", name: "Pokébola", price: 500, desc: "Captura um novo Pokémon para seu elenco.", icon: "🔴" },
+        { id: "rare_candy", name: "Rare Candy", price: 1500, desc: "Aumenta +1 Nível imediatamente.", icon: "🍬" }
+      ];
+
+      const html = `
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-900 border border-slate-800">
+          <span class="text-xs text-slate-400">Seu Saldo Atual:</span>
+          <span class="font-black text-emerald-400 text-base">₽ ${gameState.trainer.money.toLocaleString("pt-BR")}</span>
+        </div>
+        <div class="space-y-2.5">
+          ${catalog.map(c => `
+            <div class="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">${c.icon}</span>
+                <div>
+                  <div class="font-extrabold text-white">${c.name}</div>
+                  <div class="text-xs text-slate-400">${c.desc}</div>
+                </div>
+              </div>
+              <button type="button" onclick="buyShopItem('${c.id}', ${c.price})" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold transition">
+                ₽ ${c.price}
+              </button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      openModal(`<span>🏪 Loja Oficial</span>`, html);
+    }
+
+    window.buyShopItem = function (id, price) {
+      if (gameState.trainer.money < price) return showToast("Saldo insuficiente!");
+      gameState.trainer.money -= price;
+      gameState.bag[id] = (gameState.bag[id] || 0) + 1;
+      saveGameState();
+      renderGameUI();
+      openShopModal();
+      showToast("Compra realizada com sucesso!");
+    };
+
+    function openGymModal() {
+      const gym = gameState.gym;
+      if (!gym.built) {
+        const html = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/30 text-xs text-purple-200 leading-relaxed">
+              Construa seu próprio <strong>Ginásio Pokémon</strong> para se tornar um Líder Oficial, arrecadar renda semanal e receber desafiantes!
+            </div>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">Nome do Ginásio</label>
+                <input id="gym-input-name" type="text" value="${gym.name}" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Tipo Elemental</label>
+                  <select id="gym-input-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white">
+                    <option value="Fogo">🔥 Fogo</option>
+                    <option value="Água">💧 Água</option>
+                    <option value="Planta">🌿 Planta</option>
+                    <option value="Elétrico">⚡ Elétrico</option>
+                    <option value="Dragão">🐉 Dragão</option>
+                    <option value="Aço">⚙️ Aço</option>
+                    <option value="Psíquico">🔮 Psíquico</option>
+                    <option value="Lutador">🥊 Lutador</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-300 mb-1">Nome da Insígnia</label>
+                  <input id="gym-input-badge" type="text" value="${gym.badgeName}" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="buildPlayerGym()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg transition">
+              🏛️ Construir Ginásio (₽ 3.500)
+            </button>
+          </div>
+        `;
+        openModal(`<span>🏛️ Fundar Ginásio Pokémon</span>`, html);
+        return;
+      }
+
+      const upgradeCost = gym.level * 2200;
+      const ch = gym.pendingChallenger;
+      const html = `
+        <div class="space-y-4">
+          <div class="p-4 rounded-2xl bg-slate-900 border border-purple-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="text-[11px] font-extrabold uppercase text-purple-400">Líder de Ginásio • Nível ${gym.level}/5</span>
+              <h3 class="text-lg font-black text-white">${gym.name}</h3>
+              <p class="text-xs text-slate-400">Tipo: <strong class="text-slate-200">${gym.specialty}</strong> • Insígnia: <strong class="text-amber-300">${gym.badgeName}</strong></p>
+            </div>
+            <div class="text-right text-xs">
+              <div class="text-slate-400">Prestígio: <strong class="text-purple-300">${gym.prestige}</strong></div>
+              <div class="text-slate-400">Defesas: <strong class="text-emerald-400">${gym.defensesWon}V</strong> / <strong class="text-rose-400">${gym.defensesLost}D</strong></div>
+              <div class="text-emerald-400 font-bold mt-0.5">+₽ ${gym.level * 450}/sem</div>
+            </div>
+          </div>
+
+          <!-- Desafiante Atual -->
+          <div class="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-rose-400">Arena de Desafios</span>
+              ${!ch ? `<button type="button" onclick="summonGymChallenger()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-sky-300 border border-slate-700">📢 Abrir Desafio</button>` : ""}
+            </div>
+            ${ch ? `
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <img src="${getSpriteUrl(ch.aceDex)}" alt="${ch.ace}" class="w-12 h-12 rounded-xl bg-slate-950 border border-slate-800 object-contain" />
+                  <div>
+                    <div class="font-extrabold text-white">${ch.name}</div>
+                    <div class="text-xs text-slate-400">Parceiro: ${ch.ace} (Nv. ${ch.level})</div>
+                  </div>
+                </div>
+                <button type="button" onclick="defendGymBattle()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-lg transition">
+                  🛡️ Defender Ginásio
+                </button>
+              </div>
+            ` : `<p class="text-xs text-slate-400">Nenhum desafiante na fila no momento. Avance a rodada ou clique em <strong>Abrir Desafio</strong>.</p>`}
+          </div>
+
+          <!-- Melhoria de Infraestrutura -->
+          ${gym.level < 5 ? `
+            <button type="button" onclick="upgradePlayerGym(${upgradeCost})" class="w-full py-3 rounded-2xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-400/30 text-xs font-extrabold transition">
+              ⬆️ Expandir Arena para Nível ${gym.level + 1} (₽ ${upgradeCost.toLocaleString("pt-BR")})
+            </button>
+          ` : `<div class="text-center text-xs font-bold text-amber-300">⭐ Ginásio no Nível Máximo (5/5)!</div>`}
+        </div>
+      `;
+      openModal(`<span>🏛️ Gestão do Ginásio</span>`, html);
+    }
+
+    window.buildPlayerGym = function () {
+      if (gameState.trainer.money < 3500) return showToast("Você precisa de ₽ 3.500 para construir o Ginásio!");
+      const name = (document.getElementById("gym-input-name").value || gameState.gym.name).trim();
+      const specialty = document.getElementById("gym-input-type").value;
+      const badgeName = (document.getElementById("gym-input-badge").value || "Insígnia Oficial").trim();
+
+      gameState.trainer.money -= 3500;
+      gameState.gym.built = true;
+      gameState.gym.name = name;
+      gameState.gym.specialty = specialty;
+      gameState.gym.badgeName = badgeName;
+      saveGameState();
+      renderGameUI();
+      openGymModal();
+      showToast(`🏛️ ${name} inaugurado com sucesso!`);
+    };
+
+    window.upgradePlayerGym = function (cost) {
+      if (gameState.trainer.money < cost) return showToast("Saldo insuficiente para expandir o ginásio!");
+      gameState.trainer.money -= cost;
+      gameState.gym.level += 1;
+      gameState.gym.prestige += 25;
+      saveGameState();
+      renderGameUI();
+      openGymModal();
+      showToast(`⬆️ Ginásio evoluído para o Nível ${gameState.gym.level}!`);
+    };
+
+    window.summonGymChallenger = function () {
+      const challenger = gameState.rivals[Math.floor(Math.random() * gameState.rivals.length)];
+      gameState.gym.pendingChallenger = {
+        name: challenger.name,
+        ace: challenger.ace,
+        aceDex: challenger.aceDex,
+        level: Math.max(7, gameState.team[0].level)
+      };
+      saveGameState();
+      renderGameUI();
+      openGymModal();
+    };
+
+    window.defendGymBattle = function () {
+      const ch = gameState.gym.pendingChallenger;
+      if (!ch) return;
+      const won = Math.random() < 0.72;
+      if (won) {
+        gameState.gym.defensesWon += 1;
+        gameState.gym.prestige += 15;
+        gameState.trainer.money += 800;
+        showToast(`🛡️ Defesa bem-sucedida contra ${ch.name}! +₽ 800`);
+      } else {
+        gameState.gym.defensesLost += 1;
+        showToast(`💥 ${ch.name} conquistou sua ${gameState.gym.badgeName}!`);
+      }
+      gameState.gym.pendingChallenger = null;
+      saveGameState();
+      renderGameUI();
+      openGymModal();
+    };
+
+    function openRankingModal() {
+      const all = [
+        { name: `${gameState.trainer.name} (Você)`, rank: gameState.trainer.rank, points: gameState.trainer.points, avatar: gameState.trainer.avatar, isPlayer: true },
+        ...gameState.rivals.map(r => ({ name: r.name, rank: r.rank, points: r.points, avatar: r.avatar, isPlayer: false }))
+      ].sort((a, b) => a.rank - b.rank);
+
+      const html = `
+        <div class="space-y-2">
+          ${all.map(item => `
+            <div class="p-3 rounded-2xl border flex items-center justify-between ${item.isPlayer ? "bg-amber-500/15 border-amber-500/40" : "bg-slate-900 border-slate-800"}">
+              <div class="flex items-center gap-3">
+                <span class="w-10 text-center font-black text-xs text-sky-400">#${item.rank}</span>
+                <img src="${item.avatar}" alt="${item.name}" class="w-9 h-9 rounded-xl bg-slate-950 object-contain" />
+                <div>
+                  <div class="font-extrabold text-white text-xs sm:text-sm">${item.name}</div>
+                  <div class="text-[10px] text-slate-400">${getDivisionInfo(item.rank).name}</div>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold text-emerald-400">${item.points} pts</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      openModal(`<span>🏆 Ranking Mundial WCS</span>`, html);
+    }
+
+    function openCalendarModal(selectedMonth) {
+      const m = selectedMonth || gameState.date.month;
+      const monthNames = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+      const tabs = monthNames.map((name, idx) => {
+        const monthNum = idx + 1;
+        const active = monthNum === m;
+        return `<button type="button" onclick="openCalendarModal(${monthNum})" class="px-2.5 py-1 rounded-lg text-xs font-bold ${active ? "bg-sky-600 text-white" : "bg-slate-900 text-slate-400 hover:text-white"}">${name}</button>`;
+      }).join("");
+
+      const daysGrid = Array.from({ length: 30 }, (_, i) => {
+        const d = i + 1;
+        const isToday = m === gameState.date.month && d === gameState.date.day;
+        const ev = gameState.calendarEvents.find(e => e.month === m && e.day === d);
+        return `
+          <div class="p-2 rounded-xl border min-h-[58px] flex flex-col justify-between ${isToday ? "bg-emerald-500/20 border-emerald-400" : "bg-slate-900/90 border-slate-800"}">
+            <span class="text-[11px] font-black ${isToday ? "text-emerald-300" : "text-slate-400"}">${d}</span>
+            ${ev ? `<span class="text-[9px] font-bold text-amber-300 leading-tight truncate" title="${ev.title}">${ev.title}</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      openModal(
+        `<span>📅 Calendário da Temporada (${gameState.date.year})</span>`,
+        `
+          <div class="flex flex-wrap gap-1.5 pb-2 border-b border-slate-800">${tabs}</div>
+          <div class="grid grid-cols-5 sm:grid-cols-6 gap-2 pt-2">${daysGrid}</div>
+        `
+      );
+    }
+    window.openCalendarModal = openCalendarModal;
+
+    function downloadSaveJson() {
+      if (!gameState) return;
+      const blob = new Blob([JSON.stringify(gameState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `save_pokemon_wcs_${gameState.trainer.name.toLowerCase().replace(/\s+/g, "_")}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("💾 Arquivo JSON salvo com sucesso!");
+    }
+
+    // ==================== INICIALIZAÇÃO DE EVENTOS ====================
+    document.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("btn-start-new-game").addEventListener("click", () => showStartPanel("start-newgame-panel"));
+      document.getElementById("btn-newgame-back").addEventListener("click", () => showStartPanel("start-main-panel"));
+      document.getElementById("btn-start-edit-trainers").addEventListener("click", () => showStartPanel("start-editor-panel"));
+      document.getElementById("btn-editor-back").addEventListener("click", () => showStartPanel("start-main-panel"));
+      document.getElementById("btn-open-avatar-picker").addEventListener("click", openAvatarPickerModal);
+      document.getElementById("btn-confirm-new-game").addEventListener("click", startNewGame);
+
+      document.getElementById("newgame-birthdate").addEventListener("change", (e) => {
+        const b = new Date(e.target.value);
+        if (!isNaN(b.getTime())) {
+          const age = Math.max(10, 2026 - b.getFullYear());
+          document.getElementById("newgame-age").value = age;
+        }
+      });
+
+      document.getElementById("btn-start-continue-local").addEventListener("click", () => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            gameState = JSON.parse(raw);
+            enterGameWorld();
+          }
+        } catch (err) {
+          showToast("Erro ao carregar save local.");
+        }
+      });
+
+      document.getElementById("btn-start-load-json").addEventListener("click", () => {
+        document.getElementById("start-json-input").click();
+      });
+
+      document.getElementById("start-json-input").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            gameState = JSON.parse(ev.target.result);
+            saveGameState();
+            enterGameWorld();
+            showToast("📂 Save carregado com sucesso!");
+          } catch (_) {
+            showToast("Arquivo JSON inválido.");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Botões da Tela Principal
+      document.getElementById("btn-nav-gym").addEventListener("click", openGymModal);
+      document.getElementById("btn-nav-calendar").addEventListener("click", () => openCalendarModal());
+      document.getElementById("btn-nav-ranking").addEventListener("click", openRankingModal);
+      document.getElementById("btn-nav-shop").addEventListener("click", openShopModal);
+      document.getElementById("btn-nav-save").addEventListener("click", downloadSaveJson);
+      document.getElementById("btn-nav-menu").addEventListener("click", () => showStartPanel("start-main-panel"));
+
+      document.getElementById("btn-quick-battle").addEventListener("click", playOfficialMatch);
+      document.getElementById("btn-action-rotom").addEventListener("click", openRotomModal);
+      document.getElementById("btn-action-bag").addEventListener("click", openBagModal);
+      document.getElementById("btn-action-next-round").addEventListener("click", advanceNextRound);
+      document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+
+      showStartPanel("start-main-panel");
+    });
+  </script>
+</body>
+</html>

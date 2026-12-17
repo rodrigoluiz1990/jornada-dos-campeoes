@@ -1,0 +1,22 @@
+Pokémon: Jornada dos Campeões
+-jogo estilo Brasfoot para gerenciar equipe de pokémon enquanto participa do campeonato mundial durante o ano igual no anime
+-8 melhores do ano se enfrentam no quadrangular final, mata mata
+-opcao de criar o próprio personagem ou usar um dos treinadores disponíveis 
+-Adicionar todos os personagens dos jogos e animes 
+-batalhas automáticas por rodada
+-possibilidade de melhorar as habilidades de cada pokémon após cada rodada
+-sugerir formas de trocar pkms e capturar outros
+-Possibilidade de ter box com todos os pokémons e selecionar os 6 que vão participar da rodada
+-adicionar opções de estratégia q o time vai usar para a rodada influenciando no mecanismo de batalha
+-cada pkm terá seus atributos [vida, ataque, defesa, ataque especial, defesa especial, nível (1-100)]
+-estilos de batalha (1x1, 2x2, 3x3, 6x6)
+-opcao de fazer amistoso durante o ano
+-opcao de comprar item para melhorar os atributos (limitado por pkm)
+-sistema de moeda para ganhar ou perder após as batalhas e usar para comprar item 
+-sistema de vitalidade/saúde, sempre que o pkm é usado ele fica mais cansado para a próxima rodada e cada rodada que não participa recupera um pouco
+-limite de nivel inifinto porem depois do 100 a quantidade de exp por nivel dobra para avancar
+-cada ataque tem seus proprios atributos
+-o dano dos ataques é multiplicado de acordo com o nivel do pkm
+-estilo de batalha aleatorio entre 1x1,2x2,3x3 durante o ano, final do ano 8 finalistas sempre em rodada eliminatorio de 6x6 
+-ranking igual do anime jornadas
+-adicionar opção de pkm shiny

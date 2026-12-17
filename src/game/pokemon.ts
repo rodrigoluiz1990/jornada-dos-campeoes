@@ -1,0 +1,103 @@
+import { especie } from '../data/especies'
+import { aprendizado, espacosDeGolpe, golpe, golpesAteNivel, PODER_VARIAVEL, type Golpe } from '../data/golpes'
+import type { Tipo } from '../data/tipos'
+import type { Pokemon, PokemonResumo, Stats } from './modelo'
+import { novoId } from './util'
+
+// Não há nível máximo: as fórmulas de stats dos jogos são lineares no nível e continuam valendo acima do 100.
+const statNoNivel = (base: number, nivel: number) => Math.floor((2 * base * nivel) / 100) + 5
+const hpNoNivel = (base: number, nivel: number) => Math.floor((2 * base * nivel) / 100) + nivel + 10
+
+/** Fórmula dos jogos (sem IVs, EVs e natureza por enquanto). */
+export function calcularStats(dex: number, nivel: number): Stats {
+  const b = especie(dex).base
+  return {
+    hp: hpNoNivel(b.hp, nivel),
+    atk: statNoNivel(b.atk, nivel),
+    def: statNoNivel(b.def, nivel),
+    atkEsp: statNoNivel(b.atkEsp, nivel),
+    defEsp: statNoNivel(b.defEsp, nivel),
+    vel: statNoNivel(b.vel, nivel),
+  }
+}
+
+export function criarPokemon(dex: number, nivel: number): Pokemon {
+  const s = especie(dex)
+  const stats = calcularStats(dex, nivel)
+  const p: Pokemon = { uid: novoId('pkm'), dex, nome: s.nome, tipos: [...s.tipos], nivel, xp: 0, hpAtual: stats.hp, stats, item: null, golpes: [], tms: [] }
+  preencherGolpes(p)
+  return p
+}
+
+export function deResumo(r: PokemonResumo): Pokemon {
+  return criarPokemon(r.dex, r.nivel)
+}
+
+export function xpParaProximoNivel(nivel: number): number {
+  return 10 + nivel * 6 + Math.floor((nivel * nivel) / 8)
+}
+
+/** Soma XP e sobe de nível quantas vezes for preciso. Retorna quantos níveis subiu. */
+export function ganharXp(p: Pokemon, xp: number): number {
+  let subiu = 0
+  p.xp += xp
+  while (p.xp >= xpParaProximoNivel(p.nivel)) {
+    p.xp -= xpParaProximoNivel(p.nivel)
+    subirNivel(p)
+    subiu += 1
+  }
+  return subiu
+}
+
+/** Sobe um nível; os golpes aprendidos nesse nível entram nos espaços livres. */
+export function subirNivel(p: Pokemon): void {
+  const hpAntes = p.stats.hp
+  p.nivel += 1
+  p.stats = calcularStats(p.dex, p.nivel)
+  p.hpAtual = Math.min(p.stats.hp, p.hpAtual + (p.stats.hp - hpAntes))
+  const espacos = espacosDeGolpe(p.nivel)
+  for (const x of aprendizado(p.dex).nivel) {
+    if (x.nivel === p.nivel && !p.golpes.includes(x.golpe) && p.golpes.length < espacos) p.golpes.push(x.golpe)
+  }
+  preencherGolpes(p)
+}
+
+export function recuperarHp(p: Pokemon, fracao: number): void {
+  p.hpAtual = Math.min(p.stats.hp, p.hpAtual + Math.ceil(p.stats.hp * fracao))
+}
+
+export function percentualHp(p: Pokemon): number {
+  return Math.round((p.hpAtual / p.stats.hp) * 100)
+}
+
+// ---------- Golpes ----------
+
+/** Golpes que o Pokémon pode colocar nos espaços: os aprendidos por nível até agora e os de TM. */
+export function golpesAprendidos(p: Pokemon): string[] {
+  return [...new Set([...golpesAteNivel(p.dex, p.nivel), ...p.tms])]
+}
+
+/** Golpes equipados, usados na batalha. */
+export function golpesDoPokemon(p: Pokemon): Golpe[] {
+  return p.golpes.map(golpe)
+}
+
+/** Valor de um golpe para o Pokémon: poder × precisão, com bônus de mesmo tipo. Golpes de status valem pouco. */
+function valorGolpe(g: Golpe, tipos: Tipo[]): number {
+  if (g.categoria === 'status') return 1
+  const precisao = (g.precisao || 100) / 100
+  return (g.poder || PODER_VARIAVEL) * precisao * (tipos.includes(g.tipo) ? 1.5 : 1)
+}
+
+/** Ocupa os espaços livres com os melhores golpes aprendidos, variando os tipos. */
+export function preencherGolpes(p: Pokemon): void {
+  const espacos = espacosDeGolpe(p.nivel)
+  const candidatos = golpesAprendidos(p).filter((id) => !p.golpes.includes(id)).map(golpe)
+  while (p.golpes.length < espacos && candidatos.length > 0) {
+    const tiposUsados = p.golpes.map((id) => golpe(id).tipo)
+    const valor = (g: Golpe) => valorGolpe(g, p.tipos) * (tiposUsados.includes(g.tipo) && g.categoria !== 'status' ? 0.6 : 1)
+    const i = candidatos.reduce((melhor, g, j) => (valor(g) > valor(candidatos[melhor]) ? j : melhor), 0)
+    p.golpes.push(candidatos[i].id)
+    candidatos.splice(i, 1)
+  }
+}
