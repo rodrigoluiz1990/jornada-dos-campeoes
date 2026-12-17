@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { adversarioDaSemana, titulares } from '../game/acoes'
+import { RANK_LICENCA } from '../game/divisao'
+import { faixaPrestigio, ginasioAtivo, instalacaoInfo } from '../game/ginasio'
+import { formatarData, formatarDinheiro } from '../game/util'
+import { useEstado, useJogo } from '../store/jogo'
+import { useUi } from '../store/ui'
+import CartaoConvite from '../ui/CartaoConvite'
+import { Avatar, Botao, Estatistica, Modal, Painel, PokemonLinha, TituloTela } from '../ui/componentes'
+
+export default function PainelResumo() {
+  const s = useEstado()
+  const ir = useUi((u) => u.ir)
+  const executar = useJogo((j) => j.executar)
+  const [mensagemId, setMensagemId] = useState<string | null>(null)
+  const mensagem = s.mensagens.find((m) => m.id === mensagemId)
+
+  const abrirMensagem = (id: string) => {
+    setMensagemId(id)
+    executar((e) => {
+      const m = e.mensagens.find((x) => x.id === id)
+      if (m) m.lida = true
+    })
+  }
+  const rival = adversarioDaSemana(s)
+  const convites = s.convites.filter((c) => c.status === 'pendente')
+  const exp = s.expedicao
+  const g = s.ginasio
+  const equipe = titulares(s)
+
+  const alertas: string[] = []
+  const cansados = equipe.filter((p) => p.hpAtual < p.stats.hp * 0.3)
+  if (cansados.length > 0) alertas.push(`${cansados.map((p) => p.nome).join(', ')} com HP baixo.`)
+  if (!g.licenca && s.jogador.rank <= RANK_LICENCA) alertas.push('Licença de Líder disponível no menu Ginásio.')
+
+  return (
+    <>
+      <TituloTela titulo={`Bem-vindo, ${s.jogador.nome}`} subtitulo={`${formatarData(s.data)} • Semana ${s.semana}`} />
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <Estatistica rotulo="Rank Mundial" valor={`#${s.jogador.rank}`} cor="text-sky-400" />
+        <Estatistica rotulo="Pontos" valor={s.jogador.pontos} />
+        <Estatistica rotulo="Dinheiro" valor={formatarDinheiro(s.jogador.dinheiro)} cor="text-emerald-400" />
+        <Estatistica rotulo="Prestígio do Ginásio" valor={ginasioAtivo(g) ? g.prestigio : '—'} cor="text-purple-300" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Painel titulo="Próxima partida oficial">
+          {rival ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Avatar src={rival.avatar} tamanho={52} />
+                <div>
+                  <div className="font-extrabold text-forte">{rival.nome}</div>
+                  <div className="text-xs text-slate-400">{rival.titulo} • Rank #{rival.rank} • {rival.equipe.length} Pokémon</div>
+                </div>
+              </div>
+              <Botao variante="primario" onClick={() => ir('partida')}>⚔️ Ir para a partida</Botao>
+            </div>
+          ) : exp ? (
+            <p className="text-xs text-slate-400">
+              Partida da semana jogada. Você está em expedição em <b className="text-emerald-300">{exp.regiao}</b> (dia {exp.dia}/7{exp.cidade && `, em ${exp.cidade}`}); use CONTINUAR para voltar.
+            </p>
+          ) : (
+            <p className="text-xs text-slate-400">Partida da semana jogada. Use CONTINUAR para avançar ou parta numa expedição antes.</p>
+          )}
+        </Painel>
+
+        <Painel titulo="Ginásio" acoes={<Botao onClick={() => ir('ginasio')}>Abrir</Botao>}>
+          {!g.licenca ? (
+            <p className="text-xs text-slate-400">Sem licença. Requisito: rank #{RANK_LICENCA} ou melhor (você está em #{s.jogador.rank}).</p>
+          ) : !g.fundado ? (
+            <p className="text-xs text-slate-400">Licença ativa. Funde o seu ginásio no menu Ginásio.</p>
+          ) : g.obra?.alvo === 'fundacao' ? (
+            <p className="text-xs text-slate-400">🏗️ {g.nome} em construção — faltam {g.obra.semanasRestantes} semana(s).</p>
+          ) : (
+            <div className="text-xs text-slate-300 space-y-1">
+              <div className="font-extrabold text-forte">{g.nome}</div>
+              <div>
+                Prestígio {g.prestigio} ({faixaPrestigio(g.prestigio).nome}) • Defesas {g.defesasVencidas}V / {g.defesasPerdidas}D
+              </div>
+              {g.obra && (
+                <div>🏗️ Obra: {instalacaoInfo(g.obra.alvo).nome} — {g.obra.semanasRestantes} semana(s)</div>
+              )}
+            </div>
+          )}
+        </Painel>
+
+        <Painel titulo="Equipe titular" acoes={<Botao onClick={() => ir('elenco')}>Pokémons</Botao>}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {equipe.map((p) => <PokemonLinha key={p.uid} p={p} />)}
+          </div>
+        </Painel>
+
+        <Painel titulo="📱 Rotom Phone" acoes={<Botao onClick={() => ir('rotom')}>Abrir</Botao>}>
+          {convites.length > 0 && (
+            <div className="mb-3 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">Desafios de ginásio ({convites.length})</div>
+              {convites.slice(0, 2).map((c) => <CartaoConvite key={c.id} convite={c} />)}
+              {convites.length > 2 && <p className="text-[11px] text-slate-400">E mais {convites.length - 2} no Rotom Phone.</p>}
+            </div>
+          )}
+          <ul className="space-y-2 text-xs">
+            {alertas.map((a) => (
+              <li key={a} className="text-amber-300">⚠️ {a}</li>
+            ))}
+            {s.mensagens.slice(0, 4).map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  onClick={() => abrirMensagem(m.id)}
+                  className={`w-full text-left px-2 py-1 -mx-2 rounded-lg cursor-pointer hover:bg-slate-800 transition ${m.lida ? 'text-slate-400' : 'text-forte font-bold'}`}
+                >
+                  {m.lida ? '✉️' : '📩'} {m.titulo}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Painel>
+      </div>
+
+      {mensagem && (
+        <Modal titulo={mensagem.titulo} aoFechar={() => setMensagemId(null)} largura="max-w-lg">
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-extrabold text-rose-400 uppercase">{mensagem.de}</span>
+              <span className="text-[10px] text-slate-500">{formatarData(mensagem.data)}</span>
+            </div>
+            <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">{mensagem.corpo}</p>
+            {mensagem.conviteIds?.map((id) => {
+              const c = s.convites.find((x) => x.id === id)
+              return c && <CartaoConvite key={id} convite={c} />
+            })}
+            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <Botao onClick={() => { setMensagemId(null); ir('rotom') }}>Abrir Rotom Phone</Botao>
+              <Botao variante="primario" onClick={() => setMensagemId(null)}>Fechar</Botao>
+            </div>
+          </div>
+        </Modal>
+      )}
+    </>
+  )
+}

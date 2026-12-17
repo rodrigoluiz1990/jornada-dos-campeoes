@@ -1,0 +1,140 @@
+import type { ComponentType } from 'react'
+import { adversarioDaSemana, avancarSemana } from '../game/acoes'
+import { ginasioAtivo } from '../game/ginasio'
+import { formatarData, formatarDinheiro } from '../game/util'
+import { useEstado } from '../store/jogo'
+import { useUi, type TelaJogo } from '../store/ui'
+import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
+import { useAcao } from '../ui/useAcao'
+import Calendario from './Calendario'
+import EmBreve from './EmBreve'
+import Elenco from './Elenco'
+import Expedicoes from './Expedicoes'
+import Financas from './Financas'
+import Ginasio from './ginasio/Ginasio'
+import HallDaFama from './HallDaFama'
+import Insignias from './Insignias'
+import Loja from './Loja'
+import Mochila from './Mochila'
+import Configuracoes from './Configuracoes'
+import PainelResumo from './PainelResumo'
+import Partida, { Narracao } from './Partida'
+import Ranking from './Ranking'
+import Rotom from './Rotom'
+import Treinamento from './Treinamento'
+import Trofeus from './Trofeus'
+
+interface ItemMenu {
+  id: TelaJogo
+  rotulo: string
+  icone: string
+  tela: ComponentType
+}
+
+const MENU: ItemMenu[] = [
+  { id: 'painel', rotulo: 'Painel', icone: '🏠', tela: PainelResumo },
+  { id: 'elenco', rotulo: 'Pokémons', icone: '📋', tela: Elenco },
+  { id: 'treinamento', rotulo: 'Treinamento', icone: '🏋️', tela: Treinamento },
+  { id: 'estrategia', rotulo: 'Estratégia', icone: '🧠', tela: () => <EmBreve id="estrategia" /> },
+  { id: 'calendario', rotulo: 'Calendário', icone: '📅', tela: Calendario },
+  { id: 'ranking', rotulo: 'Ranking', icone: '🏆', tela: Ranking },
+  { id: 'ginasio', rotulo: 'Ginásio', icone: '🏛️', tela: Ginasio },
+  { id: 'expedicoes', rotulo: 'Expedições', icone: '🧭', tela: Expedicoes },
+  { id: 'insignias', rotulo: 'Insígnias', icone: '🎖️', tela: Insignias },
+  { id: 'loja', rotulo: 'Loja', icone: '🏪', tela: Loja },
+  { id: 'mochila', rotulo: 'Mochila', icone: '🎒', tela: Mochila },
+  { id: 'financas', rotulo: 'Finanças', icone: '💰', tela: Financas },
+  { id: 'rotom', rotulo: 'Rotom Phone', icone: '📱', tela: Rotom },
+  { id: 'trofeus', rotulo: 'Troféus', icone: '🥇', tela: Trofeus },
+  { id: 'halldafama', rotulo: 'Hall da Fama', icone: '🖼️', tela: HallDaFama },
+  { id: 'carreira', rotulo: 'Carreira', icone: '📈', tela: () => <EmBreve id="carreira" /> },
+  { id: 'configuracoes', rotulo: 'Configurações', icone: '⚙️', tela: Configuracoes },
+]
+
+export default function Central() {
+  const s = useEstado()
+  const { tela, ir, sairDoJogo, batalha } = useUi()
+  const acao = useAcao()
+
+  const naoLidas = s.mensagens.filter((m) => !m.lida).length
+  const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
+  const rival = adversarioDaSemana(s)
+  const Tela = tela === 'partida' ? Partida : (MENU.find((m) => m.id === tela)?.tela ?? PainelResumo)
+
+  // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
+  if (tela === 'partida' && batalha) return <Narracao key={batalha.id} batalha={batalha} />
+
+  function continuar() {
+    if (rival) ir('partida')
+    else acao(avancarSemana)
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <header className="sticky top-0 z-30 painel border-x-0 border-t-0 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Avatar src={s.jogador.avatar} />
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-black text-forte">{s.jogador.nome}</span>
+                <DivisaoTag rank={s.jogador.rank} />
+                {ginasioAtivo(s.ginasio) && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-purple-500/20 text-purple-300 border-purple-500/40">
+                    🏛️ Líder • {s.ginasio.tipo}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
+                <span>📅 {formatarData(s.data)} • Semana {s.semana}</span>
+                <span className="text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
+                <span className="text-emerald-400 font-extrabold">{formatarDinheiro(s.jogador.dinheiro)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Botao
+              variante="sucesso"
+              className="px-6 py-2.5 text-sm"
+              onClick={continuar}
+              disabled={tela === 'partida' && rival !== null}
+              title={rival ? `Jogar a partida oficial contra ${rival.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+            >
+              {rival ? '⚔️ Jogar partida' : 'CONTINUAR ▶'}
+            </Botao>
+            <Botao className="px-4 py-2.5 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
+              Sair
+            </Botao>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex-1 flex flex-col md:flex-row">
+        <nav className="md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto md:sticky md:top-[65px] md:h-[calc(100vh-65px)]">
+          {MENU.map((m) => {
+            const contador = m.id === 'rotom' ? naoLidas : m.id === 'ginasio' ? desafiantes : m.id === 'expedicoes' && s.expedicao ? s.expedicao.encontros.filter((e) => e.status === 'livre').length : 0
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => ir(m.id)}
+                className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
+                  tela === m.id ? 'bg-rose-600/25 text-forte border border-rose-500/40' : 'text-slate-300 hover:bg-slate-800 border border-transparent'
+                }`}
+              >
+                <span className="text-base">{m.icone}</span>
+                <span className="flex-1 whitespace-nowrap">{m.rotulo}</span>
+                {contador > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{contador}</span>}
+              </button>
+            )
+          })}
+        </nav>
+
+        <main className="flex-1 min-w-0 p-4 sm:p-6">
+          <Tela />
+        </main>
+      </div>
+
+    </div>
+  )
+}

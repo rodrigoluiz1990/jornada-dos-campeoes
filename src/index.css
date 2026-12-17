@@ -1,0 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', system-ui, sans-serif;
+  /* Texto principal sobre fundos neutros (branco no escuro, quase preto no claro). */
+  --color-forte: #ffffff;
+}
+
+:root {
+  --fundo: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+  --painel-fundo: rgba(15, 23, 42, 0.86);
+  --painel-borda: rgba(51, 65, 85, 0.75);
+  color-scheme: dark;
+}
+
+/*
+ * Tema claro: a interface foi desenhada no escuro com a escala slate. Aqui a escala é
+ * invertida (900 vira 100 etc.) e os tons claros de destaque (300/400), usados como texto
+ * sobre fundo escuro, viram tons escuros para manter o contraste sobre fundo claro.
+ */
+:root[data-tema='claro'] {
+  color-scheme: light;
+  --fundo: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
+  --painel-fundo: rgba(255, 255, 255, 0.88);
+  --painel-borda: rgba(203, 213, 225, 0.9);
+  --color-forte: oklch(20.8% 0.042 265.755);
+
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-purple-300: oklch(49.6% 0.265 301.924);
+  --color-purple-400: oklch(55.8% 0.288 302.321);
+  --color-orange-300: oklch(55.3% 0.195 38.402);
+  --color-indigo-300: oklch(45.7% 0.24 277.023);
+}
+
+body {
+  background: var(--fundo);
+  background-attachment: fixed;
+  color: var(--color-forte);
+  min-height: 100vh;
+}
+
+.painel {
+  background: var(--painel-fundo);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--painel-borda);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-slate-600);
+  border-radius: 9999px;
+}

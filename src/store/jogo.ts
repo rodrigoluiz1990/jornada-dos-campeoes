@@ -1,0 +1,56 @@
+import { create } from 'zustand'
+import { createJSONStorage, persist } from 'zustand/middleware'
+import { migrarSave } from '../game/migracao'
+import type { EstadoJogo } from '../game/modelo'
+
+export const CHAVE_SAVE = 'jornada-dos-campeoes:save'
+
+interface StoreJogo {
+  jogo: EstadoJogo | null
+  definir: (jogo: EstadoJogo | null) => void
+  /**
+   * Roda uma ação do jogo sobre uma cópia do estado e grava o resultado.
+   * As funções de `game/acoes.ts` mutam o estado recebido; a cópia mantém o React imutável.
+   */
+  executar: <T>(acao: (s: EstadoJogo) => T) => T
+}
+
+export const useJogo = create<StoreJogo>()(
+  persist(
+    (set, get) => ({
+      jogo: null,
+      definir: (jogo) => set({ jogo }),
+      executar: (acao) => {
+        const atual = get().jogo
+        if (!atual) throw new Error('Nenhum jogo carregado.')
+        const copia = structuredClone(atual)
+        const retorno = acao(copia)
+        set({ jogo: copia })
+        return retorno
+      },
+    }),
+    {
+      name: CHAVE_SAVE,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ jogo: s.jogo }),
+      // Acompanha a versão do save: ao subir, o save guardado passa por migrarSave.
+      version: 9,
+      // Saves de versões antigas do jogo são convertidos ao abrir.
+      migrate: (salvo) => {
+        const { jogo } = (salvo ?? {}) as { jogo?: unknown }
+        try {
+          return { jogo: jogo ? migrarSave(jogo) : null }
+        } catch {
+          return { jogo: null }
+        }
+      },
+    },
+  ),
+)
+
+/** Atalho para telas que só existem com um jogo carregado. */
+export function useEstado(): EstadoJogo {
+  const jogo = useJogo((s) => s.jogo)
+  if (!jogo) throw new Error('Tela do jogo aberta sem jogo carregado.')
+  return jogo
+}

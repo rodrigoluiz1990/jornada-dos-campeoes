@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState } from 'react'
+import { especie } from '../data/especies'
+import { efetividade } from '../data/tipos'
+import { adversarioDaSemana, jogarPartidaOficial, titulares } from '../game/acoes'
+import type { Batalha, LinhaBatalha } from '../game/modelo'
+import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
+import { useEstado } from '../store/jogo'
+import { useUi } from '../store/ui'
+import { Botao, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { OutrasPartidas } from '../ui/confronto'
+import { Confronto } from '../ui/placares'
+import { useAcao } from '../ui/useAcao'
+
+export default function Partida() {
+  const batalha = useUi((u) => u.batalha)
+  return batalha ? <Narracao key={batalha.id} batalha={batalha} /> : <PrePartida />
+}
+
+// ---------- Pré-partida ----------
+
+function PrePartida() {
+  const s = useEstado()
+  const acao = useAcao()
+  const { ir, assistir } = useUi()
+  const rival = adversarioDaSemana(s)
+
+  if (!rival) {
+    return (
+      <>
+        <TituloTela titulo="Partida" />
+        <Painel>
+          <Vazio>Nenhuma partida pendente. Use CONTINUAR para avançar a semana.</Vazio>
+          {s.ultimaBatalha && (
+            <div className="text-center">
+              <Botao onClick={() => assistir(s.ultimaBatalha!)}>📺 Rever última batalha</Botao>
+            </div>
+          )}
+        </Painel>
+      </>
+    )
+  }
+
+  const meus = titulares(s)
+  const deles = rival.equipe.map((r) => especie(r.dex))
+  // Vantagem simples: algum tipo meu é super efetivo contra algum Pokémon dele, e vice-versa.
+  const vantagens = meus.flatMap((p) =>
+    deles.filter((d) => p.tipos.some((t) => efetividade(t, d.tipos) > 1)).map((d) => `${p.nome} → ${d.nome}`),
+  )
+  const ameacas = deles.flatMap((d) =>
+    meus.filter((p) => d.tipos.some((t) => efetividade(t, p.tipos) > 1)).map((p) => `${d.nome} → ${p.nome}`),
+  )
+
+  return (
+    <>
+      <TituloTela titulo="Pré-Partida" subtitulo={`Partida Oficial WCS — Semana ${s.semana}`} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Painel titulo={`${s.jogador.nome} (Rank #${s.jogador.rank})`} acoes={<Botao onClick={() => ir('elenco')}>Mudar ordem</Botao>}>
+          <div className="space-y-2.5">
+            {meus.map((p, i) => (
+              <div key={p.uid} className="flex items-center gap-2">
+                <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
+                <div className="flex-1">
+                  <PokemonLinha p={p} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Painel>
+        <Painel titulo={`${rival.nome} (Rank #${rival.rank})`}>
+          <div className="space-y-2.5">
+            {rival.equipe.map((r, i) => {
+              const e = especie(r.dex)
+              return (
+                <div key={i} className="flex items-center gap-2">
+                  <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
+                  <Sprite dex={r.dex} tamanho={36} />
+                  <span className="text-xs font-extrabold text-forte">{e.nome}</span>
+                  <span className="text-xs text-amber-300 font-bold">Nv. {r.nivel}</span>
+                  <div className="flex gap-1">{e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+                </div>
+              )
+            })}
+          </div>
+        </Painel>
+        <Painel titulo="Análise de tipos">
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <div className="font-extrabold text-emerald-400 mb-1">Suas vantagens</div>
+              {vantagens.length ? vantagens.map((v) => <div key={v} className="text-slate-300">{v}</div>) : <div className="text-slate-500">Nenhuma</div>}
+            </div>
+            <div>
+              <div className="font-extrabold text-rose-400 mb-1">Ameaças</div>
+              {ameacas.length ? ameacas.map((v) => <div key={v} className="text-slate-300">{v}</div>) : <div className="text-slate-500">Nenhuma</div>}
+            </div>
+          </div>
+        </Painel>
+        <Painel titulo="Pronto?">
+          <p className="text-xs text-slate-400 mb-3">Os titulares entram na ordem do elenco. Pokémon com HP zerado não lutam.</p>
+          <Botao variante="primario" className="w-full py-3 text-sm" onClick={() => acao(jogarPartidaOficial)}>
+            ⚔️ Iniciar partida
+          </Botao>
+        </Painel>
+      </div>
+    </>
+  )
+}
+
+// ---------- Narração ----------
+
+/** Partida em andamento: ocupa a janela toda (sem menus) até o fim; a velocidade vem das Configurações. */
+export function Narracao({ batalha }: { batalha: Batalha }) {
+  const ir = useUi((u) => u.ir)
+  const ms = (VELOCIDADES_PARTIDA[useConfig((c) => c.velocidadePartida)] ?? VELOCIDADES_PARTIDA[1]).ms
+  const [passo, setPasso] = useState(0)
+  const caixa = useRef<HTMLDivElement>(null)
+  const fim = passo >= batalha.linhas.length - 1
+
+  useEffect(() => {
+    if (fim) return
+    const t = setTimeout(() => setPasso((p) => p + 1), ms)
+    return () => clearTimeout(t)
+  }, [passo, ms, fim])
+
+  useEffect(() => {
+    caixa.current?.scrollTo({ top: caixa.current.scrollHeight, behavior: 'smooth' })
+  }, [passo])
+
+  return (
+    <div className="min-h-screen p-4 sm:p-6">
+      <TituloTela
+        titulo={batalha.titulo}
+        acoes={
+          <Botao
+            variante="sucesso"
+            className="px-6 py-2.5 text-sm"
+            disabled={!fim}
+            title={fim ? undefined : 'A partida ainda está em andamento'}
+            onClick={() => ir(batalha.contexto === 'ginasio' ? 'ginasio' : batalha.contexto === 'liga' ? 'expedicoes' : 'painel')}
+          >
+            CONTINUAR ▶
+          </Botao>
+        }
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[3fr_1fr] gap-4">
+        <Confronto batalha={batalha} passo={passo} fim={fim} />
+        <Painel titulo="Narração">
+          <div ref={caixa} className="h-80 xl:h-[400px] overflow-y-auto space-y-1 text-xs">
+            {batalha.linhas.slice(0, passo + 1).map((l, i) => (
+              <LinhaNarrada key={i} linha={l} />
+            ))}
+          </div>
+        </Painel>
+      </div>
+
+      {batalha.outras && batalha.outras.length > 0 && <OutrasPartidas partidas={batalha.outras} rodada={batalha.rodada} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />}
+    </div>
+  )
+}
+
+const COR_DESTAQUE: Record<NonNullable<LinhaBatalha['destaque']>, string> = {
+  ko: 'text-rose-400 font-extrabold',
+  efetivo: 'text-amber-300',
+  fraco: 'text-slate-400',
+  fim: 'text-emerald-400 font-black',
+  info: 'text-sky-300 font-bold',
+}
+
+function LinhaNarrada({ linha }: { linha: LinhaBatalha }) {
+  return <p className={linha.destaque ? COR_DESTAQUE[linha.destaque] : 'text-slate-200'}>{linha.texto}</p>
+}

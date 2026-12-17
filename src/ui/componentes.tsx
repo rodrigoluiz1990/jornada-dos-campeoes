@@ -1,0 +1,205 @@
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { spriteHdUrl, spriteUrl } from '../data/especies'
+import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
+import { divisaoDoRank } from '../game/divisao'
+import type { Pokemon } from '../game/modelo'
+
+/** Modais abertos, do mais antigo ao mais recente: o Esc fecha só o de cima. */
+const pilhaModais: symbol[] = []
+
+export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { titulo: ReactNode; aoFechar: () => void; children: ReactNode; largura?: string }) {
+  const fechar = useRef(aoFechar)
+  useEffect(() => {
+    fechar.current = aoFechar
+  })
+  // Registra o modal uma vez só, para a ordem da pilha não mudar quando o pai renderiza de novo.
+  useEffect(() => {
+    const eu = Symbol()
+    pilhaModais.push(eu)
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && pilhaModais.at(-1) === eu && fechar.current()
+    window.addEventListener('keydown', tecla)
+    return () => {
+      window.removeEventListener('keydown', tecla)
+      pilhaModais.splice(pilhaModais.indexOf(eu), 1)
+    }
+  }, [])
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={aoFechar}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        className={`w-full ${largura} painel rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] text-left`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+          <div className="font-black text-base text-forte">{titulo}</div>
+          <button type="button" onClick={aoFechar} className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 font-bold transition" aria-label="Fechar">
+            ✕
+          </button>
+        </div>
+        <div className="p-5 overflow-y-auto">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+export function Painel({ titulo, acoes, children, className = '' }: { titulo?: ReactNode; acoes?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`painel rounded-2xl ${className}`}>
+      {(titulo || acoes) && (
+        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">{titulo}</h3>
+          {acoes}
+        </header>
+      )}
+      <div className="p-4">{children}</div>
+    </section>
+  )
+}
+
+export function TituloTela({ titulo, subtitulo, acoes }: { titulo: string; subtitulo?: string; acoes?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-black text-forte">{titulo}</h2>
+        {subtitulo && <p className="text-xs text-slate-400 mt-0.5">{subtitulo}</p>}
+      </div>
+      {acoes}
+    </div>
+  )
+}
+
+type Variante = 'primario' | 'secundario' | 'perigo' | 'sucesso' | 'fantasma'
+
+const VARIANTES: Record<Variante, string> = {
+  primario: 'bg-rose-600 hover:bg-rose-500 text-white',
+  secundario: 'bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700',
+  perigo: 'bg-rose-900/60 hover:bg-rose-800 text-rose-100 border border-rose-700/60',
+  sucesso: 'bg-emerald-600 hover:bg-emerald-500 text-white',
+  fantasma: 'bg-transparent hover:bg-slate-800 text-slate-300',
+}
+
+export function Botao({ variante = 'secundario', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed ${VARIANTES[variante]} ${className}`}
+    />
+  )
+}
+
+export function TipoIcone({ tipo, tamanho = 14, className = '' }: { tipo: Tipo; tamanho?: number; className?: string }) {
+  return <img src={tipoIconeUrl(tipo)} alt={tipo} title={tipo} width={tamanho} height={tamanho} className={`inline-block shrink-0 ${className}`} />
+}
+
+export function TipoTag({ tipo }: { tipo: Tipo }) {
+  return (
+    <span className="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: TIPO_COR[tipo] }}>
+      <TipoIcone tipo={tipo} tamanho={14} className="ring-1 ring-white/40 rounded-full" />
+      {tipo}
+    </span>
+  )
+}
+
+export function DivisaoTag({ rank }: { rank: number }) {
+  const d = divisaoDoRank(rank)
+  return <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${d.classe}`}>{d.nome}</span>
+}
+
+/**
+ * Imagem do Pokémon. Usa a arte em alta resolução do Pokémon HOME (fica nítida em qualquer
+ * tamanho) e, se ela não existir, o sprite clássico de 96px.
+ */
+export function Sprite({ dex, tamanho = 40, className = '' }: { dex: number; tamanho?: number; className?: string }) {
+  // Guarda qual dex falhou: o mesmo componente pode passar a mostrar outro Pokémon (ex.: na batalha).
+  const [falhou, setFalhou] = useState<number | null>(null)
+  const reserva = falhou === dex
+  return (
+    <span className="inline-flex shrink-0 items-center justify-center" style={{ width: tamanho, height: tamanho }}>
+      <img
+        src={reserva ? spriteUrl(dex) : spriteHdUrl(dex)}
+        alt=""
+        width={tamanho}
+        height={tamanho}
+        loading="lazy"
+        decoding="async"
+        className={`max-w-none object-contain ${className}`}
+        onError={() => setFalhou(dex)}
+      />
+    </span>
+  )
+}
+
+export function Avatar({ src, tamanho = 44, className = '' }: { src: string; tamanho?: number; className?: string }) {
+  return (
+    <img
+      src={src}
+      alt=""
+      width={tamanho}
+      height={tamanho}
+      className={`rounded-xl bg-slate-900 border border-slate-700 object-contain p-0.5 ${className}`}
+      onError={(e) => {
+        e.currentTarget.style.visibility = 'hidden'
+      }}
+    />
+  )
+}
+
+export function BarraHp({ atual, max, compacta = false }: { atual: number; max: number; compacta?: boolean }) {
+  const pct = max > 0 ? Math.round((atual / max) * 100) : 0
+  const cor = pct > 50 ? 'bg-emerald-500' : pct > 25 ? 'bg-amber-500' : 'bg-rose-600'
+  return (
+    <div className={`relative w-full ${compacta ? 'h-2' : 'h-5'} rounded bg-slate-800 overflow-hidden border border-slate-700/80`}>
+      <div className={`absolute inset-y-0 left-0 ${cor} transition-all duration-300`} style={{ width: `${pct}%` }} />
+      {!compacta && (
+        <span className="relative z-10 flex h-full items-center justify-center text-[10px] font-black text-forte drop-shadow">
+          {atual}/{max}
+        </span>
+      )}
+    </div>
+  )
+}
+
+export function PokemonLinha({ p }: { p: Pokemon }) {
+  return (
+    <div className="flex items-center gap-2">
+      <Sprite dex={p.dex} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-extrabold text-forte truncate">
+          {p.nome} <span className="text-amber-300">Nv. {p.nivel}</span>
+        </div>
+        <BarraHp atual={p.hpAtual} max={p.stats.hp} compacta />
+      </div>
+    </div>
+  )
+}
+
+/** Insígnia: a imagem oficial quando há `id`; senão o hexágono na cor dada. */
+export function Insignia({ cor = '#f59e0b', id, tamanho = 40, titulo }: { cor?: string; id?: string | null; tamanho?: number; titulo?: string }) {
+  if (id)
+    return (
+      <img src={`${import.meta.env.BASE_URL}insignias/${id}.webp`} alt={titulo ?? ''} title={titulo} width={tamanho} height={tamanho} className="inline-block object-contain" />
+    )
+  return (
+    <svg viewBox="0 0 40 40" width={tamanho} height={tamanho} aria-hidden>
+      <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill={cor} stroke="#0f172a" strokeWidth="2.5" />
+      <polygon points="20,9 30,14.5 30,25.5 20,31 10,25.5 10,14.5" fill="#ffffff" opacity="0.28" />
+      <circle cx="20" cy="20" r="4" fill="#ffffff" opacity="0.9" />
+    </svg>
+  )
+}
+
+export function Vazio({ children }: { children: ReactNode }) {
+  return <p className="text-xs text-slate-400 text-center py-6">{children}</p>
+}
+
+export function Estatistica({ rotulo, valor, cor = 'text-forte' }: { rotulo: string; valor: ReactNode; cor?: string }) {
+  return (
+    <div className="rounded-xl bg-slate-900/80 border border-slate-800 px-3 py-2">
+      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{rotulo}</div>
+      <div className={`text-base font-black ${cor}`}>{valor}</div>
+    </div>
+  )
+}

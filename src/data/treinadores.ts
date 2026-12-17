@@ -1,0 +1,147 @@
+import { divisaoDoRank, nivelParaRank } from '../game/divisao'
+import type { PokemonResumo, Rival } from '../game/modelo'
+import { embaralhar, inteiro, limitar } from '../game/util'
+import { AVATARES_GENERICOS, avatarUrl } from './avatares'
+import { dexPorNome, especie, totalBase } from './especies'
+import { PERSONAGENS, type Personagem } from './personagens'
+import { ESPECIES_ANIME_CURADOS, PERSONAGENS_ANIME } from './personagens-anime'
+import { ROSTOS } from './rostos'
+
+export interface PersonagemAnime {
+  id: string
+  nome: string
+  titulo: string
+  regiao: string
+  avatar: string
+  /** Todos os Pokémon que o personagem mostrou no anime (dex), na versão final; o mais visto primeiro (o parceiro). */
+  especies: number[]
+  /** Aparece em mais de um episódio. */
+  recorrente: boolean
+}
+
+/** Sprite genérico fixo por nome, para o personagem ter o mesmo rosto em todo jogo. */
+function avatarFixo(nome: string): string {
+  let h = 0
+  for (const c of nome) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return AVATARES_GENERICOS[h % AVATARES_GENERICOS.length]
+}
+
+/** Retrato do rosto (public/treinadores), quando existe; senão o sprite do Showdown ou um genérico. */
+function avatarDe(id: string, nome: string, sprite: string | null = null): string {
+  // Fora do Vite (testes no Node) não há import.meta.env.
+  if (ROSTOS.has(id)) return `${import.meta.env?.BASE_URL ?? '/'}treinadores/${id}.webp`
+  return sprite ? avatarUrl(sprite) : avatarFixo(nome)
+}
+
+export const idAnime = (nome: string) => `t_an_${nome.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/_$/, '')}`
+
+/** Personagens do anime fora de personagens.ts: todos estão no ranking e também chegam como desafiantes do ginásio. */
+export const ANIME: PersonagemAnime[] = PERSONAGENS_ANIME.map(([nome, titulo, regiao, especies, recorrente]) => {
+  const id = idAnime(nome)
+  return { id, nome, titulo, regiao, avatar: avatarDe(id, nome), especies: especies.split('/').map(dexPorNome), recorrente: recorrente === 1 }
+})
+
+/** Elenco de um personagem curado: a equipe escolhida em personagens.ts e depois o resto do que mostrou no anime. */
+export function especiesCurado(p: Personagem): number[] {
+  const anime = ESPECIES_ANIME_CURADOS[p.id]?.split('/') ?? []
+  return [...new Set([...p.equipe, ...anime].map(dexPorNome))]
+}
+
+/** Avatar atual de um rival (para atualizar saves antigos). */
+export function avatarDoRival(id: string, nome: string): string {
+  const curado = PERSONAGENS.find((p) => p.id === id)
+  return avatarDe(id, nome, curado?.sprite ?? null)
+}
+
+/**
+ * Equipe de um personagem para a batalha: o parceiro (o primeiro do elenco) e outros sorteados do próprio elenco,
+ * até `tamanho`. Só espécies do personagem; nunca uma sorteada de fora.
+ */
+export function montarEquipe(especies: number[], tamanho: number): number[] {
+  if (especies.length <= tamanho) return [...especies]
+  return [especies[0], ...embaralhar(especies.slice(1)).slice(0, tamanho - 1)]
+}
+
+/** Pokémon em campo de um treinador nesse rank: o que cabe na classe, tirado do elenco dele. */
+export function equipeGerada(rank: number, especies: number[]): PokemonResumo[] {
+  const nivelBase = nivelParaRank(rank)
+  return montarEquipe(especies, divisaoDoRank(rank).tamanhoEquipe[1]).map((dex, i) => ({
+    dex,
+    // O primeiro Pokémon é o parceiro, um pouco mais forte.
+    nivel: limitar(nivelBase + (i === 0 ? 1 : inteiro(-3, 0)), 3, 100),
+  }))
+}
+
+export function pontosParaRank(rank: number): number {
+  return Math.max(10, Math.round(2600 - Math.log2(rank + 1) * 230))
+}
+
+export function rivalDoAnime(p: PersonagemAnime, rank: number): Rival {
+  return {
+    id: p.id,
+    nome: p.nome,
+    titulo: p.titulo,
+    regiao: p.regiao,
+    rank,
+    pontos: pontosParaRank(rank),
+    avatar: p.avatar,
+    equipe: equipeGerada(rank, p.especies),
+    especies: p.especies,
+    nomeado: true,
+  }
+}
+
+export function rivalCurado(p: Personagem, rank: number): Rival {
+  const especies = especiesCurado(p)
+  return {
+    id: p.id,
+    nome: p.nome,
+    titulo: p.titulo,
+    regiao: p.regiao,
+    rank,
+    pontos: pontosParaRank(rank),
+    avatar: avatarDe(p.id, p.nome, p.sprite),
+    equipe: equipeGerada(rank, especies),
+    especies,
+    nomeado: true,
+  }
+}
+
+/** Força de um elenco para posicionar no ranking: soma dos stats base dos seus 6 Pokémon mais fortes. */
+export function forca(especies: number[]): number {
+  return especies
+    .map((dex) => totalBase(especie(dex).base))
+    .sort((a, b) => b - a)
+    .slice(0, 6)
+    .reduce((t, v) => t + v, 0)
+}
+
+/**
+ * Posições provisórias (podem ter fração e se repetir) para personagens do anime que entram no ranking:
+ * o mais forte mais acima, cada um numa faixa própria entre `inicio` e `fim`, com sorteio dentro da faixa.
+ * Depois `numerarRanking` transforma as posições provisórias em #1, #2, #3… sem buracos.
+ */
+export function posicoesPorForca(personagens: PersonagemAnime[], inicio: number, fim: number): Map<string, number> {
+  const ordem = [...personagens].sort((a, b) => forca(b.especies) - forca(a.especies))
+  const passo = (fim - inicio) / Math.max(1, ordem.length)
+  return new Map(ordem.map((p, i) => [p.id, inicio + (i + Math.random()) * passo]))
+}
+
+/**
+ * Monta o ranking inicial. Os curados ficam na ordem de personagens.ts; os do anime completam a Classe Ultra
+ * (os mais fortes) e se espalham pelas classes Grande e Normal por força. Retorna os rivais com posições
+ * provisórias: o chamador numera tudo junto com o jogador.
+ */
+export function gerarRivais(): Rival[] {
+  const curados = PERSONAGENS.map((p) => rivalCurado(p, p.rank))
+  const ultimoUltra = Math.max(...PERSONAGENS.filter((p) => p.rank <= 99).map((p) => p.rank))
+  const ordem = [...ANIME].sort((a, b) => forca(b.especies) - forca(a.especies))
+  const vagasUltra = Math.max(0, 99 - PERSONAGENS.filter((p) => p.rank <= 99).length)
+  const posicoes = new Map([
+    ...posicoesPorForca(ordem.slice(0, vagasUltra), ultimoUltra, 99.9),
+    // A escala dos curados vai até ~1500: os do anime ocupam a mesma faixa abaixo da Ultra.
+    ...posicoesPorForca(ordem.slice(vagasUltra), 100, 1500),
+  ])
+  const anime = ANIME.map((p) => rivalDoAnime(p, posicoes.get(p.id)!))
+  return [...curados, ...anime].sort((a, b) => a.rank - b.rank)
+}

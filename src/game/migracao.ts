@@ -1,0 +1,198 @@
+import { golpeExiste } from '../data/golpes'
+import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
+import { PERSONAGENS } from '../data/personagens'
+import { ANIME, especiesCurado, forca, gerarRivais, idAnime, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
+import { marcarPartidaSemanal } from './acoes'
+import type { EstadoJogo } from './modelo'
+import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
+import { garantirPlanta } from './planta'
+import { numerarRanking } from './rodada'
+import { novoId } from './util'
+
+// Saves antigos não seguem o modelo atual, por isso as funções abaixo usam `any`.
+
+/** v1 → v2: 6 stats dos jogos, mochila nova e ranking com os personagens (rivais gerados de novo). */
+function v1paraV2(s: any): void {
+  for (const p of s.equipe) {
+    const fracao = p.stats.hp > 0 ? p.hpAtual / p.stats.hp : 1
+    p.stats = calcularStats(p.dex, p.nivel)
+    p.hpAtual = Math.round(p.stats.hp * fracao)
+  }
+  s.rivais = gerarRivais()
+  s.calendario = s.calendario.filter((e: any) => !(e.tipo === 'oficial' && e.titulo.startsWith('WCS vs')))
+  s.adversarioSemanaId = null
+  s.ultimaBatalha = null
+  s.versao = 2
+}
+
+/** v2 → v3: convites semanais, itens de batalha, TMs e histórico de partidas; doces saíram da loja. */
+function v2paraV3(s: any): void {
+  for (const p of s.equipe) {
+    p.item ??= null
+    p.tms ??= []
+  }
+  const mochila = mochilaVazia()
+  for (const [id, qtd] of Object.entries(s.mochila ?? {})) if (itemExiste(id)) mochila[id] = qtd as number
+  s.mochila = mochila
+  s.historicoOficial = []
+  s.convites = []
+  // Uma partida já marcada continua valendo; senão é marcada a da semana.
+  if (!s.adversarioSemanaId) marcarPartidaSemanal(s)
+  s.versao = 3
+}
+
+/** TMs da v3 (um por tipo) → golpe real equivalente. */
+const TM_V3: Record<string, string> = {
+  tmGolpeCorpo: 'bodyslam', tmLancaChamas: 'flamethrower', tmCachoeira: 'waterfall', tmBombaDeEnergia: 'energyball',
+  tmRelampago: 'thunderbolt', tmRaioDeGelo: 'icebeam', tmGolpeFechado: 'closecombat', tmBombaDeLodo: 'sludgebomb',
+  tmTerremoto: 'earthquake', tmLaminaDeAr: 'airslash', tmPsiquico: 'psychic', tmTesouraX: 'xscissor',
+  tmDeslizeDePedras: 'rockslide', tmBolaSombria: 'shadowball', tmPulsoDoDragao: 'dragonpulse', tmTriturar: 'crunch',
+  tmCabecaDeFerro: 'ironhead', tmBrilhoMagico: 'dazzlinggleam',
+}
+
+/** v3 → v4: golpes reais com espaços por nível, TMs reais e treino por XP diário. */
+function v3paraV4(s: any): void {
+  for (const p of s.equipe) {
+    p.tms = (p.tms ?? []).map((id: string) => TM_V3[id]).filter((id: string | undefined) => id && golpeExiste(id))
+    p.golpes = []
+    preencherGolpes(p)
+    if (p.treino) {
+      // O progresso do nível em treino vira XP.
+      p.xp += Math.floor((p.treino.progresso ?? 0) * xpParaProximoNivel(p.nivel))
+      p.treino = { xp: 0 }
+    }
+  }
+  const mochila = mochilaVazia()
+  for (const [id, qtd] of Object.entries(s.mochila ?? {})) {
+    if (!qtd) continue
+    const novo = TM_V3[id] ? tmDoGolpe(TM_V3[id]) : id
+    if (itemExiste(novo)) mochila[novo] = (mochila[novo] ?? 0) + (qtd as number)
+  }
+  s.mochila = mochila
+  // A batalha guardada usa o formato antigo dos Pokémon.
+  s.ultimaBatalha = null
+  s.versao = 4
+}
+
+const normalizar = (t: string) => t.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
+const CURADO_POR_ID = new Map(PERSONAGENS.map((p) => [p.id, p]))
+const CURADO_POR_NOME = new Map(PERSONAGENS.map((p) => [normalizar(p.nome), p]))
+const ANIME_POR_ID = new Map(ANIME.map((p) => [p.id, p]))
+/** Personagens do anime que, nos dados novos, entraram num curado de mesmo nome. */
+const ALIAS_CURADOS: Record<string, string> = { 'Gary Oak': 't_gary', 'Steven Stone': 't_steven', 'Tracey Sketchit': 't_tracey', 'Chloe Cerise': 't_chloe' }
+
+/**
+ * Id atual de um rival de save antigo. Os curados mantêm o id. Os do anime perderam a região ou o episódio
+ * no nome ("Alex (Paldea)" virou "Alex"), e os que têm o nome de um curado foram juntados a ele.
+ */
+function idAtual(r: any): string | null {
+  if (CURADO_POR_ID.has(r.id)) return r.id
+  if (!String(r.id).startsWith('t_an_')) return null
+  const nome = String(r.nome).replace(/\s*\(.*\)$/, '')
+  const curado = ALIAS_CURADOS[nome] ?? CURADO_POR_NOME.get(normalizar(nome))?.id
+  if (curado) return curado
+  const id = idAnime(nome)
+  return ANIME_POR_ID.has(id) ? id : null
+}
+
+/** Rival montado com os dados atuais (elenco, avatar e título), no rank e com os pontos do save. */
+function rivalAtual(id: string, rank: number, pontos?: number): any {
+  const curado = CURADO_POR_ID.get(id)
+  const r = curado ? rivalCurado(curado, rank) : rivalDoAnime(ANIME_POR_ID.get(id)!, rank)
+  if (pontos !== undefined) r.pontos = pontos
+  return r
+}
+
+/** Adversário da semana, convites e histórico de confrontos passam de um id para outro. */
+function trocarId(s: any, antigo: string, novo: string): void {
+  if (antigo === novo) return
+  if (s.adversarioSemanaId === antigo) s.adversarioSemanaId = novo
+  for (const c of s.convites ?? []) if (c.rivalId === antigo) c.rivalId = novo
+  for (const h of s.historicoOficial ?? []) if (h.rivalId === antigo) h.rivalId = novo
+}
+
+/**
+ * v4/v5/v6 → v7: um personagem por nome (homônimos juntados, curados com os Pokémon do anime), sem nomes
+ * genéricos, e ranking contínuo (#1 até o último, sem buracos). A ordem do ranking do save é mantida.
+ */
+function paraV7(s: any): void {
+  const usados = new Set<string>()
+  const rivais: any[] = []
+  const vagos: any[] = []
+  for (const r of [...s.rivais].sort((a: any, b: any) => a.rank - b.rank)) {
+    const id = idAtual(r)
+    if (id && !usados.has(id)) {
+      usados.add(id)
+      rivais.push(rivalAtual(id, r.rank, r.pontos))
+      trocarId(s, r.id, id)
+    } else {
+      // Nome genérico, nome sorteado (saves v4) ou homônimo já juntado: o lugar vai para quem falta.
+      vagos.push(r)
+    }
+  }
+  const faltam = [...PERSONAGENS.filter((p) => !usados.has(p.id)).map((p) => ({ id: p.id, especies: especiesCurado(p) })), ...ANIME.filter((p) => !usados.has(p.id))]
+    .sort((a, b) => forca(b.especies) - forca(a.especies))
+  vagos.forEach((r, i) => {
+    const p = faltam[i]
+    if (!p) return
+    rivais.push(rivalAtual(p.id, r.rank, r.pontos))
+    trocarId(s, r.id, p.id)
+  })
+  // Quem ainda falta entra abaixo da Classe Ultra, espalhado por força na escala do save.
+  const resto = faltam.slice(vagos.length)
+  const fundo = Math.max(s.jogador.rank, ...s.rivais.map((r: any) => r.rank))
+  const posicoes = posicoesPorForca(resto as any, 100, fundo)
+  for (const p of resto) rivais.push(rivalAtual(p.id, posicoes.get(p.id)!))
+  s.rivais = rivais
+  numerarRanking(s, true)
+  // Convites e histórico de quem saiu do ranking sem substituto (não deveria acontecer) são descartados.
+  const ids = new Set(s.rivais.map((r: any) => r.id))
+  s.convites = (s.convites ?? []).filter((c: any) => ids.has(c.rivalId))
+  s.historicoOficial = (s.historicoOficial ?? []).filter((h: any) => ids.has(h.rivalId))
+  if (s.adversarioSemanaId && !ids.has(s.adversarioSemanaId)) s.adversarioSemanaId = null
+  // A partida guardada mostra ranks da escala antiga.
+  s.ultimaBatalha = null
+  s.versao = 7
+}
+
+/** v7 → v8: partida oficial obrigatória, convites só de desafiantes do ginásio e expedições. */
+function v7paraV8(s: any): void {
+  // O convite pendente da semana vira a partida marcada (se a partida da semana ainda não foi jogada).
+  const pendente = (s.convites ?? []).find((c: any) => c.status === 'pendente' && c.rivalId)
+  const jaJogou = (s.historicoOficial ?? []).some((h: any) => h.data === s.data)
+  if (!s.adversarioSemanaId && pendente && !jaJogou) {
+    s.adversarioSemanaId = pendente.rivalId
+    const rival = s.rivais.find((r: any) => r.id === pendente.rivalId)
+    if (rival) s.calendario.push({ id: novoId('ev'), data: s.data, titulo: `WCS vs ${rival.nome}`, tipo: 'oficial' })
+  }
+  s.convites = (s.ginasio?.desafiantes ?? []).map((d: any) => ({
+    id: novoId('conv'), desafianteId: d.id, nome: d.nome, avatar: d.avatar, semana: s.semana, status: 'pendente',
+  }))
+  for (const m of s.mensagens ?? []) delete m.conviteIds
+  s.expedicao = null
+  s.versao = 8
+}
+
+/** v8 → v9: cidades na expedição, insígnias dos ginásios oficiais e Hall da Fama. */
+function v8paraV9(s: any): void {
+  if (s.expedicao) Object.assign(s.expedicao, { dia: 0, cidade: null, batalhou: false, elite: null })
+  s.insignias = []
+  s.hallDaFama = []
+  s.versao = 9
+}
+
+/** Atualiza um save de versão antiga para o formato atual. */
+export function migrarSave(dados: unknown): EstadoJogo {
+  const s = dados as any
+  if (!s || typeof s !== 'object' || !s.jogador) throw new Error('Save inválido.')
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(s.versao)) throw new Error(`Versão de save desconhecida: ${s.versao}`)
+  if (s.versao === 1) v1paraV2(s)
+  if (s.versao === 2) v2paraV3(s)
+  if (s.versao === 3) v3paraV4(s)
+  if (s.versao >= 4 && s.versao <= 6) paraV7(s)
+  if (s.versao === 7) v7paraV8(s)
+  if (s.versao === 8) v8paraV9(s)
+  // Campos novos sem mudar a versão: planta do ginásio e depósito de decorações.
+  garantirPlanta(s.ginasio)
+  return s as EstadoJogo
+}

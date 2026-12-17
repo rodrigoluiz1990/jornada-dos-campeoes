@@ -1,0 +1,139 @@
+import { golpe, NOME_CATEGORIA, PODER_VARIAVEL, TMS, type Golpe } from './golpes'
+import { TIPO_EN } from './tipos'
+
+export type CategoriaItem = 'cura' | 'pokebolas' | 'batalha' | 'tm'
+
+export const CATEGORIAS_ITEM: { id: CategoriaItem; nome: string; icone: string }[] = [
+  { id: 'cura', nome: 'Cura', icone: '❤️' },
+  { id: 'pokebolas', nome: 'Pokébolas', icone: '🔴' },
+  { id: 'batalha', nome: 'Itens de Batalha', icone: '🎗️' },
+  { id: 'tm', nome: 'TMs', icone: '💿' },
+]
+
+/** Efeitos dos itens que o Pokémon segura durante a batalha (aplicados em game/batalha.ts). */
+export type EfeitoSegurar =
+  | 'restos'
+  | 'faixaEscolhida'
+  | 'oculosEscolhidos'
+  | 'cachecolEscolhido'
+  | 'orbeDaVida'
+  | 'faixaDeFoco'
+  | 'frutaSitrus'
+  | 'coleteDeAssalto'
+
+export type EfeitoItem =
+  | { tipo: 'cura'; fracao: number }
+  | { tipo: 'reviver'; fracao: number }
+  | { tipo: 'captura'; chance: number }
+  | { tipo: 'segurar'; efeito: EfeitoSegurar }
+  | { tipo: 'tm'; golpe: string }
+
+interface DefItem {
+  id: string
+  nome: string
+  sprite: string
+  preco: number
+  categoria: CategoriaItem
+  efeito: EfeitoItem
+  descricao: string
+}
+
+const ITENS_BASE: DefItem[] = [
+  // Cura
+  { id: 'pocao', nome: 'Poção', sprite: 'potion', preco: 300, categoria: 'cura', efeito: { tipo: 'cura', fracao: 0.3 }, descricao: 'Recupera 30% do HP de um Pokémon.' },
+  { id: 'superPocao', nome: 'Super Poção', sprite: 'super-potion', preco: 700, categoria: 'cura', efeito: { tipo: 'cura', fracao: 0.6 }, descricao: 'Recupera 60% do HP de um Pokémon.' },
+  { id: 'hiperPocao', nome: 'Hiper Poção', sprite: 'hyper-potion', preco: 1200, categoria: 'cura', efeito: { tipo: 'cura', fracao: 1 }, descricao: 'Recupera todo o HP de um Pokémon.' },
+  { id: 'reviver', nome: 'Reviver', sprite: 'revive', preco: 1500, categoria: 'cura', efeito: { tipo: 'reviver', fracao: 0.5 }, descricao: 'Reanima um Pokémon nocauteado com 50% do HP.' },
+
+  // Pokébolas
+  { id: 'pokebola', nome: 'Pokébola', sprite: 'poke-ball', preco: 200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.45 }, descricao: 'Usada nas expedições para capturar Pokémon selvagens (45%).' },
+  { id: 'greatBall', nome: 'Great Ball', sprite: 'great-ball', preco: 600, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.65 }, descricao: 'Pokébola melhor para as expedições: 65% de chance de captura.' },
+  { id: 'ultraBall', nome: 'Ultra Ball', sprite: 'ultra-ball', preco: 1200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.85 }, descricao: 'Pokébola de alto desempenho para as expedições: 85% de chance de captura.' },
+
+  // Itens de batalha (o Pokémon segura um)
+  { id: 'restos', nome: 'Restos', sprite: 'leftovers', preco: 4000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'restos' }, descricao: 'Recupera 1/16 do HP no fim de cada turno.' },
+  { id: 'faixaEscolhida', nome: 'Faixa Escolhida', sprite: 'choice-band', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'faixaEscolhida' }, descricao: 'Golpes físicos causam 50% a mais de dano.' },
+  { id: 'oculosEscolhidos', nome: 'Óculos Escolhidos', sprite: 'choice-specs', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'oculosEscolhidos' }, descricao: 'Golpes especiais causam 50% a mais de dano.' },
+  { id: 'cachecolEscolhido', nome: 'Cachecol Escolhido', sprite: 'choice-scarf', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'cachecolEscolhido' }, descricao: 'Aumenta a Velocidade em 50%.' },
+  { id: 'orbeDaVida', nome: 'Orbe da Vida', sprite: 'life-orb', preco: 6000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'orbeDaVida' }, descricao: '+30% de dano, mas perde 10% do HP a cada ataque.' },
+  { id: 'faixaDeFoco', nome: 'Faixa de Foco', sprite: 'focus-sash', preco: 3000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'faixaDeFoco' }, descricao: 'Com o HP cheio, aguenta com 1 HP um golpe que o nocautearia (uma vez por batalha).' },
+  { id: 'frutaSitrus', nome: 'Fruta Sitrus', sprite: 'sitrus-berry', preco: 1500, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'frutaSitrus' }, descricao: 'Ao ficar abaixo de 50% do HP, recupera 25% (uma vez por batalha).' },
+  { id: 'coleteDeAssalto', nome: 'Colete de Assalto', sprite: 'assault-vest', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'coleteDeAssalto' }, descricao: 'Aumenta a Defesa Especial em 50%.' },
+
+]
+
+function precoTm(g: Golpe): number {
+  if (g.categoria === 'status') return 2000
+  return Math.round((1000 + (g.poder || PODER_VARIAVEL) * 30) / 100) * 100
+}
+
+export function descreverGolpe(g: Golpe): string {
+  const partes = [g.tipo, NOME_CATEGORIA[g.categoria]]
+  if (g.categoria !== 'status') partes.push(`poder ${g.poder || 'variável'}`)
+  partes.push(g.precisao ? `precisão ${g.precisao}%` : 'não erra')
+  return partes.join(', ')
+}
+
+/** Um TM para cada golpe que existe como TM nos jogos (id "tm_<golpe>"). */
+const ITENS_TM: DefItem[] = TMS.map((id): DefItem => {
+  const g = golpe(id)
+  return {
+    id: `tm_${id}`,
+    nome: `TM ${g.nome}`,
+    sprite: `tm-${TIPO_EN[g.tipo]}`,
+    preco: precoTm(g),
+    categoria: 'tm',
+    efeito: { tipo: 'tm', golpe: id },
+    descricao: `Ensina ${g.nome} (${descreverGolpe(g)}).`,
+  }
+}).sort((a, b) => a.nome.localeCompare(b.nome))
+
+export type ItemId = string
+
+export interface ItemInfo {
+  id: ItemId
+  nome: string
+  sprite: string
+  preco: number
+  categoria: CategoriaItem
+  efeito: EfeitoItem
+  descricao: string
+}
+
+export const ITENS: ItemInfo[] = [...ITENS_BASE, ...ITENS_TM]
+
+const POR_ID = new Map(ITENS.map((i) => [i.id, i]))
+
+export function itemInfo(id: ItemId): ItemInfo {
+  return POR_ID.get(id)!
+}
+
+export function itemExiste(id: string): boolean {
+  return POR_ID.has(id)
+}
+
+export function itemSpriteUrl(item: ItemInfo): string {
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${item.sprite}.png`
+}
+
+export function mochilaVazia(): Record<ItemId, number> {
+  return {}
+}
+
+/** Efeito do item que o Pokémon segura, se houver. */
+export function efeitoSegurado(id: ItemId | null): EfeitoSegurar | null {
+  if (!id) return null
+  const e = itemInfo(id).efeito
+  return e.tipo === 'segurar' ? e.efeito : null
+}
+
+/** Golpe que um TM ensina. */
+export function golpeDoTm(id: ItemId): Golpe {
+  const e = itemInfo(id).efeito
+  if (e.tipo !== 'tm') throw new Error(`${id} não é um TM`)
+  return golpe(e.golpe)
+}
+
+export function tmDoGolpe(golpeId: string): ItemId {
+  return `tm_${golpeId}`
+}
