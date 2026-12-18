@@ -48,7 +48,7 @@ export default function PainelResumo() {
         <Painel titulo="Próxima partida oficial" acoes={rival && <Botao onClick={() => ir('partida')}>⚔️ Iniciar partida</Botao>}>
           {rival ? (
             <div className="flex items-center gap-3">
-              <Avatar src={rival.avatar} tamanho={52} />
+              <Avatar src={rival.avatar} tamanho={52} treinador={rival.id} />
               <div>
                 <div className="font-extrabold text-forte">{rival.nome}</div>
                 <div className="text-xs text-slate-400">{rival.titulo} • Rank #{rival.rank} • {rival.equipe.length} Pokémon</div>

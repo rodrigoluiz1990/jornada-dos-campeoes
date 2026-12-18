@@ -3,6 +3,7 @@ import { spriteHdUrl, spriteUrl } from '../data/especies'
 import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
 import { divisaoDoRank } from '../game/divisao'
 import type { Pokemon } from '../game/modelo'
+import { useUi } from '../store/ui'
 
 /** Modais abertos, do mais antigo ao mais recente: o Esc fecha só o de cima. */
 const pilhaModais: symbol[] = []
@@ -10,8 +11,28 @@ const pilhaModais: symbol[] = []
 /** Verdadeiro dentro de um Modal: telas abertas nele não repetem o título (já está no cabeçalho do modal). */
 const DentroDeModal = createContext(false)
 
-export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { titulo: ReactNode; aoFechar: () => void; children: ReactNode; largura?: string }) {
+/**
+ * `semCabecalho`: o conteúdo desenha o próprio título e o botão de fechar, e ocupa o modal de ponta a ponta.
+ * `semFundo`: além disso, sem o painel (fundo e borda): o conteúdo é a própria janela (ex.: o estojo de insígnias).
+ */
+export function Modal({
+  titulo,
+  aoFechar,
+  children,
+  largura = 'max-w-2xl',
+  semCabecalho = false,
+  semFundo = false,
+}: {
+  titulo: ReactNode
+  aoFechar: () => void
+  children: ReactNode
+  largura?: string
+  semCabecalho?: boolean
+  semFundo?: boolean
+}) {
   const fechar = useRef(aoFechar)
+  // Aberto por cima de outro modal: fundo leve e sem desfoque, para o de baixo continuar visível.
+  const [empilhado] = useState(() => pilhaModais.length > 0)
   useEffect(() => {
     fechar.current = aoFechar
   })
@@ -28,20 +49,22 @@ export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { t
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={aoFechar}>
+    <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${empilhado ? 'bg-slate-950/40' : 'bg-slate-950/80 backdrop-blur-sm'}`} onClick={aoFechar}>
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full ${largura} painel rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] text-left`}
+        className={`w-full ${largura} ${semFundo ? '' : 'painel rounded-3xl shadow-2xl overflow-hidden'} flex flex-col max-h-[88vh] text-left`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <div className="font-black text-base text-forte">{titulo}</div>
-          <button type="button" onClick={aoFechar} className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 font-bold transition" aria-label="Fechar">
-            ✕
-          </button>
-        </div>
-        <div className="p-5 overflow-y-auto">
+        {!semCabecalho && !semFundo && (
+          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+            <div className="font-black text-base text-forte">{titulo}</div>
+            <button type="button" onClick={aoFechar} className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 font-bold transition" aria-label="Fechar">
+              ✕
+            </button>
+          </div>
+        )}
+        <div className={`${semCabecalho || semFundo ? '' : 'p-5'} overflow-y-auto`}>
           <DentroDeModal.Provider value={true}>{children}</DentroDeModal.Provider>
         </div>
       </div>
@@ -49,23 +72,52 @@ export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { t
   )
 }
 
-/** Quadro com uma barra de abas no topo, colada ao conteúdo da aba aberta. */
-export function PainelAbas<T extends string>({ abas, atual, aoMudar, children }: { abas: { id: T; rotulo: ReactNode }[]; atual: T; aoMudar: (id: T) => void; children: ReactNode }) {
+/**
+ * Barra de abas padrão do jogo: fundo escuro arredondado e a aba ativa preenchida em rosa.
+ * `cheia`: as abas dividem a largura toda (ex.: numa coluna estreita).
+ */
+export function Abas<T extends string>({
+  abas,
+  atual,
+  aoMudar,
+  cheia = false,
+  className = '',
+}: {
+  abas: { id: T; rotulo: ReactNode }[]
+  atual: T
+  aoMudar: (id: T) => void
+  cheia?: boolean
+  className?: string
+}) {
   return (
-    <section className="painel rounded-2xl overflow-hidden">
-      <div className="flex overflow-x-auto overflow-y-hidden border-b border-slate-800 bg-slate-950/40">
-        {abas.map((a) => (
+    <div role="tablist" className={`flex ${cheia ? '' : 'w-fit'} max-w-full gap-1 p-1 rounded-2xl bg-slate-900/80 border border-slate-800 overflow-x-auto ${className}`}>
+      {abas.map((a) => {
+        const ativa = a.id === atual
+        return (
           <button
             key={a.id}
             type="button"
+            role="tab"
+            aria-selected={ativa}
             onClick={() => aoMudar(a.id)}
-            className={`cursor-pointer shrink-0 px-4 py-2.5 text-xs font-extrabold border-b-2 -mb-px transition ${
-              a.id === atual ? 'border-rose-500 text-forte bg-rose-600/15' : 'border-transparent text-slate-400 hover:text-forte hover:bg-slate-800/60'
+            className={`cursor-pointer shrink-0 ${cheia ? 'flex-1 px-1.5' : 'px-3.5'} flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
+              ativa ? 'bg-rose-500 text-white shadow-[0_4px_14px_-4px_rgba(244,63,94,0.8)]' : 'text-slate-400 hover:text-forte hover:bg-slate-800'
             }`}
           >
             {a.rotulo}
           </button>
-        ))}
+        )
+      })}
+    </div>
+  )
+}
+
+/** Quadro com as abas padrão no topo e o conteúdo da aba aberta embaixo. */
+export function PainelAbas<T extends string>({ abas, atual, aoMudar, children }: { abas: { id: T; rotulo: ReactNode }[]; atual: T; aoMudar: (id: T) => void; children: ReactNode }) {
+  return (
+    <section className="painel rounded-2xl overflow-hidden">
+      <div className="p-3 border-b border-slate-800">
+        <Abas abas={abas} atual={atual} aoMudar={aoMudar} />
       </div>
       <div className="p-4">{children}</div>
     </section>
@@ -161,8 +213,10 @@ export function Sprite({ dex, tamanho = 40, className = '' }: { dex: number; tam
   )
 }
 
-export function Avatar({ src, tamanho = 44, className = '' }: { src: string; tamanho?: number; className?: string }) {
-  return (
+/** Imagem do treinador. Com `treinador` ('jogador' ou id de rival), o clique abre a ficha dele. */
+export function Avatar({ src, tamanho = 44, className = '', treinador }: { src: string; tamanho?: number; className?: string; treinador?: string | null }) {
+  const abrirFicha = useUi((u) => u.abrirFicha)
+  const imagem = (
     <img
       src={src}
       alt=""
@@ -173,6 +227,20 @@ export function Avatar({ src, tamanho = 44, className = '' }: { src: string; tam
         e.currentTarget.style.visibility = 'hidden'
       }}
     />
+  )
+  if (!treinador) return imagem
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        abrirFicha(treinador)
+      }}
+      title="Ver a ficha do treinador"
+      className="cursor-pointer shrink-0 rounded-xl hover:ring-2 hover:ring-rose-500/60 transition"
+    >
+      {imagem}
+    </button>
   )
 }
 
@@ -218,6 +286,37 @@ export function Insignia({ cor = '#f59e0b', id, tamanho = 40, titulo }: { cor?: 
       <circle cx="20" cy="20" r="4" fill="#ffffff" opacity="0.9" />
     </svg>
   )
+}
+
+/** Botão redondo ‹ ou › para passar à região anterior ou à seguinte (estojo, Hall da Fama). */
+export function SetaRegiao({ lado, rotulo, aoClicar, className = '' }: { lado: 'esquerda' | 'direita'; rotulo: string; aoClicar: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={aoClicar}
+      title={rotulo}
+      aria-label={rotulo}
+      className={`shrink-0 w-10 h-10 rounded-full bg-slate-950/85 border border-white/30 text-white text-2xl leading-none font-black shadow-lg hover:bg-white/20 transition ${className}`}
+    >
+      {lado === 'esquerda' ? '‹' : '›'}
+    </button>
+  )
+}
+
+/** As setas ← e → do teclado chamam `mudar(-1)` e `mudar(1)` enquanto o componente estiver na tela. */
+export function useSetasTeclado(mudar: (delta: number) => void) {
+  const ref = useRef(mudar)
+  useEffect(() => {
+    ref.current = mudar
+  })
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') ref.current(-1)
+      if (e.key === 'ArrowRight') ref.current(1)
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [])
 }
 
 export function Vazio({ children }: { children: ReactNode }) {

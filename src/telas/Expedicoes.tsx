@@ -14,6 +14,7 @@ import { useEstado } from '../store/jogo'
 import { Avatar, Botao, Insignia, Modal, Painel, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
 import { ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
+import { useIdTreinador } from '../ui/idTreinador'
 
 const mapaDa = (regiao: string) => `${import.meta.env.BASE_URL}mapas/${regiao.toLowerCase()}.webp`
 const POKEBOLAS = ITENS.filter((i) => i.categoria === 'pokebolas')
@@ -271,6 +272,7 @@ function LocalAtual() {
 }
 
 function DesafioGinasio({ g }: { g: GinasioOficial }) {
+  const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
   const exp = s.expedicao!
@@ -280,7 +282,7 @@ function DesafioGinasio({ g }: { g: GinasioOficial }) {
   return (
     <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center gap-3">
       <Insignia id={g.insignia.id} tamanho={56} titulo={g.insignia.nome} />
-      <Avatar src={info.avatar} tamanho={56} />
+      <Avatar src={info.avatar} tamanho={56} treinador={idTreinador(g.lider)} />
       <div className="flex-1 min-w-44">
         <div className="font-extrabold text-forte">{g.lider}</div>
         <div className="text-[11px] text-slate-400">Líder do ginásio • {g.insignia.nome}</div>
@@ -310,6 +312,7 @@ function DesafioGinasio({ g }: { g: GinasioOficial }) {
 }
 
 function DesafioElite({ liga }: { liga: Liga }) {
+  const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
   const exp = s.expedicao!
@@ -333,7 +336,7 @@ function DesafioElite({ liga }: { liga: Liga }) {
             }`}
           >
             <span className="w-5 text-center font-black text-slate-400">{i + 1}</span>
-            <Avatar src={info.avatar} tamanho={40} />
+            <Avatar src={info.avatar} tamanho={40} treinador={idTreinador(nome)} />
             <div className="flex-1 min-w-0">
               <div className="font-extrabold text-forte text-sm">{nome}</div>
               <div className="text-[11px] text-slate-400">

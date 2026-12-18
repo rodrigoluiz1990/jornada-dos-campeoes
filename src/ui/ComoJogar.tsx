@@ -160,7 +160,7 @@ const SECOES: Secao[] = [
         <li><b>Calendário:</b> partidas, defesas e previsão de fim das obras.</li>
         <li><b>Finanças:</b> extrato de tudo que entrou e saiu, separado entre treinador e ginásio.</li>
         <li><b>Rotom Phone:</b> mensagens da Liga, da Construtora e da recepção do ginásio.</li>
-        <li><b>Troféus:</b> conquistas da sua carreira.</li>
+        <li><b>Conquistas:</b> metas da sua carreira, na ficha do treinador (clique no seu avatar).</li>
         <li><b>Configurações:</b> tema claro ou escuro, salvar e carregar o jogo.</li>
       </ul>
     ),

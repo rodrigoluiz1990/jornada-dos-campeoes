@@ -1,111 +1,120 @@
-import { useState, type ComponentType } from 'react'
-import { especie } from '../data/especies'
-import { titulares } from '../game/acoes'
-import { divisaoDoRank } from '../game/divisao'
-import { formatarDinheiro } from '../game/util'
+import { adversarioDaSemana, titulares } from '../game/acoes'
+import { ginasioAtivo } from '../game/ginasio'
+import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import Carreira from '../telas/Carreira'
-import HallDaFama from '../telas/HallDaFama'
-import Insignias from '../telas/Insignias'
-import Trofeus from '../telas/Trofeus'
-import { Avatar, DivisaoTag, Estatistica, Modal, Sprite, TipoTag } from './componentes'
+import { useUi } from '../store/ui'
+import { sequencias } from '../telas/Carreira'
+import { useAtalhosFicha } from './AtalhosFicha'
+import { useIdTreinador } from './idTreinador'
+import { DivisaoTag, Modal } from './componentes'
+import { Cabecalho, CartoesProximas, Destaque, EquipeHexagono, FUNDO_DESTAQUE, Mini, SpriteDestaque, TabelaPartidas, type ProximoJogo } from './FichaComum'
 
-interface Atalho {
-  rotulo: string
-  icone: string
-  descricao: string
-  tela: ComponentType
-}
-
-/** Telas do perfil: abrem em modal por cima desta ficha. */
-const ATALHOS: Atalho[] = [
-  { rotulo: 'Insígnias', icone: '🎖️', descricao: 'Estojo de insígnias por região', tela: Insignias },
-  { rotulo: 'Hall da Fama', icone: '🖼️', descricao: 'Troféus de liga e equipes campeãs', tela: HallDaFama },
-  { rotulo: 'Carreira', icone: '📈', descricao: 'Histórico, títulos e estatísticas', tela: Carreira },
-  { rotulo: 'Troféus', icone: '🥇', descricao: 'Conquistas da sua jornada', tela: Trofeus },
-]
-
-/** Modal com as informações do próprio treinador, no mesmo formato da ficha dos rivais. */
+/** Modal com as informações do próprio treinador: destaque com sprite, equipe e números; embaixo, partidas. */
 export default function FichaJogador({ aoFechar }: { aoFechar: () => void }) {
   const s = useEstado()
-  const [aberto, setAberto] = useState<Atalho | null>(null)
+  const ir = useUi((u) => u.ir)
+  const atalhos = useAtalhosFicha()
   const j = s.jogador
-  const vitorias = s.historicoOficial.filter((h) => h.venceu).length
-  const derrotas = s.historicoOficial.length - vitorias
+  const hist = s.historicoOficial
+  const vitorias = hist.filter((h) => h.venceu).length
+  const derrotas = hist.length - vitorias
   const ligas = new Set(s.hallDaFama.map((h) => h.regiao)).size
-  const equipe = titulares(s)
+  const seq = sequencias(hist)
+
+  function irPara(tela: 'calendario') {
+    aoFechar()
+    ir(tela)
+  }
 
   return (
     <>
-      <Modal titulo="Treinador" aoFechar={aoFechar}>
-        <div className="flex flex-wrap items-center gap-4 mb-4">
-          <Avatar src={j.avatar} tamanho={96} />
-          <div className="space-y-1">
-            <div className="text-lg font-black text-forte">{j.nome}</div>
-            <div className="text-sm text-slate-300">
-              {j.idade} anos • {j.cidadeNatal}
-            </div>
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              {j.regiao} <DivisaoTag rank={j.rank} />
-            </div>
+      <Modal titulo="Treinador" aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
+        <div
+          className="relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white"
+          style={{ background: FUNDO_DESTAQUE }}
+        >
+          <SpriteDestaque avatar={j.avatar} />
+
+          <div className="order-2 md:order-none flex flex-col items-center px-4 pt-4 pb-2">
+            {atalhos.botoes}
+            <EquipeHexagono equipe={titulares(s)} rank={j.rank} />
           </div>
-          <div className="sm:ml-auto grid grid-cols-2 gap-x-1 gap-y-0.5">
-            {ATALHOS.map((a) => (
-              <button
-                key={a.rotulo}
-                type="button"
-                onClick={() => setAberto(a)}
-                title={a.descricao}
-                className="cursor-pointer flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-extrabold text-slate-300 hover:text-forte hover:bg-slate-800 transition"
-              >
-                <span className="text-base">{a.icone}</span>
-                {a.rotulo}
+
+          <div className="order-1 md:order-none p-4 md:pl-0 md:pr-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-widest text-slate-300">Treinador</span>
+              <button type="button" onClick={aoFechar} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-rose-600 text-slate-200 font-bold transition" aria-label="Fechar">
+                ✕
               </button>
-            ))}
+            </div>
+            <div className="text-center mt-1">
+              <div className="text-4xl font-black leading-tight">{j.nome}</div>
+              <div className="mt-1.5">
+                <DivisaoTag rank={j.rank} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <Destaque icone="🏆" rotulo="Vitórias" valor={vitorias} estilo="bg-rose-600 border-rose-400 text-rose-100" />
+              <Destaque icone="⚔️" rotulo="Derrotas" valor={derrotas} estilo="bg-white/10 border-white/15 text-slate-300" />
+              <Destaque
+                icone="⭐"
+                rotulo="Aproveit."
+                valor={hist.length ? `${Math.round((vitorias / hist.length) * 100)}%` : '—'}
+                estilo="bg-slate-50 border-white text-slate-500 [&_b]:text-slate-900"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              <Mini rotulo="Idade" valor={`${j.idade} anos`} />
+              <Mini rotulo="Cidade natal" valor={j.cidadeNatal} />
+              <Mini rotulo="Região" valor={j.regiao} />
+              <Mini rotulo="Pontos" valor={j.pontos} />
+              <Mini rotulo="Rank" valor={`#${j.rank}`} />
+              <Mini rotulo="Dinheiro" valor={formatarDinheiro(j.dinheiro)} />
+              <Mini rotulo="Insígnias" valor={s.insignias.length} />
+              <Mini rotulo="Ligas" valor={ligas} />
+              <Mini rotulo="Sequência" valor={hist.length ? `${seq.atual}${seq.venceuUltima ? 'V' : 'D'}` : '—'} />
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 mb-2">
-          <Estatistica rotulo="Rank" valor={`#${j.rank}`} cor="text-sky-400" />
-          <Estatistica rotulo="Pontos" valor={j.pontos} cor="text-emerald-400" />
-          <Estatistica rotulo="Dinheiro" valor={formatarDinheiro(j.dinheiro)} cor="text-emerald-400" />
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5">
+          <section className="min-w-0">
+            <Cabecalho titulo="Últimas partidas oficiais" acao={{ rotulo: 'Ver carreira ›', aoClicar: atalhos.abrirCarreira }} />
+            <UltimasPartidas />
+          </section>
+          <section className="min-w-0">
+            <Cabecalho titulo="Próximas partidas" acao={{ rotulo: 'Calendário ›', aoClicar: () => irPara('calendario') }} />
+            <ProximasPartidas />
+          </section>
         </div>
-        <div className="grid grid-cols-3 gap-2 mb-4">
-          <Estatistica rotulo="Oficiais" valor={s.historicoOficial.length ? `${vitorias}V / ${derrotas}D` : '—'} />
-          <Estatistica rotulo="Insígnias" valor={s.insignias.length} cor="text-amber-300" />
-          <Estatistica rotulo="Ligas" valor={ligas} cor="text-amber-300" />
-        </div>
-
-        <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Equipe titular ({divisaoDoRank(j.rank).nome})</h4>
-        {equipe.length === 0 ? (
-          <p className="text-xs text-slate-500">Nenhum titular. Tire Pokémon do treino na tela Pokémons.</p>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {equipe.map((p, i) => {
-              const e = especie(p.dex)
-              return (
-                <div key={p.uid} className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
-                  <Sprite dex={p.dex} tamanho={48} />
-                  <div className="min-w-0">
-                    <div className="text-sm font-extrabold text-forte">
-                      {p.nome} <span className="text-amber-300 text-xs">Nv. {p.nivel}</span>
-                      {i === 0 && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>}
-                    </div>
-                    <div className="flex gap-1 mt-0.5">{e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
       </Modal>
 
-      {/* Fora do primeiro modal: o desfoque do fundo dele prenderia um modal fixo aninhado. */}
-      {aberto && (
-        <Modal titulo={`${aberto.icone} ${aberto.rotulo}`} aoFechar={() => setAberto(null)} largura="max-w-5xl">
-          <aberto.tela />
-        </Modal>
-      )}
+      {atalhos.modal}
     </>
   )
+}
+
+function UltimasPartidas() {
+  const s = useEstado()
+  const partidas = s.historicoOficial
+    .slice(-6)
+    .reverse()
+    .map((h) => ({ ...h, adversario: s.rivais.find((x) => x.id === h.rivalId) ?? null }))
+  return <TabelaPartidas partidas={partidas} vazio="Nenhuma partida oficial ainda. Toda semana a Liga marca uma." />
+}
+
+/** Partidas que ainda vão acontecer: a oficial da semana e os desafiantes na fila do ginásio. */
+function ProximasPartidas() {
+  const s = useEstado()
+  const idTreinador = useIdTreinador()
+  const rival = adversarioDaSemana(s)
+  const jogos: ProximoJogo[] = []
+  if (rival) jogos.push({ id: rival.id, adversario: rival, quando: formatarData(s.data), tipo: 'Oficial • esta semana', destaque: true })
+  if (ginasioAtivo(s.ginasio)) {
+    for (const d of s.ginasio.desafiantes) {
+      jogos.push({ id: d.id, adversario: { ...d, id: idTreinador(d.nome) }, quando: `${d.insignias} insígnias`, tipo: `Ginásio • ${d.semanasRestantes === 1 ? 'última semana' : `${d.semanasRestantes} semanas`}` })
+    }
+  }
+  return <CartoesProximas lado={{ ...s.jogador, id: 'jogador' }} jogos={jogos} vazio="Nenhuma partida marcada. A Liga marca a próxima oficial ao avançar a semana." />
 }

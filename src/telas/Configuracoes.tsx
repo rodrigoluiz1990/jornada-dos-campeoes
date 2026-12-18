@@ -3,7 +3,7 @@ import { adversarioDaSemana, movimentar, titulares } from '../game/acoes'
 import { RANK_LICENCA } from '../game/divisao'
 import type { Batalha, EstadoJogo } from '../game/modelo'
 import { deResumo } from '../game/pokemon'
-import { aplicarAlvos } from '../game/rodada'
+import { ordenarPorPontos } from '../game/rodada'
 import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import ComoJogar from '../ui/ComoJogar'
@@ -90,7 +90,15 @@ export default function Configuracoes() {
           <Painel titulo="🛠️ Ferramentas de teste (só no modo dev)">
             <div className="flex flex-wrap gap-2">
               <Botao onClick={() => acao((e) => movimentar(e, 10000, 'Teste: dinheiro extra', 'treinador'))}>+ ₽ 10.000</Botao>
-              <Botao onClick={() => acao((e) => aplicarAlvos(e, new Map([['jogador', Math.min(e.jogador.rank, RANK_LICENCA)]])))}>Ir para rank #{RANK_LICENCA}</Botao>
+              <Botao
+                onClick={() =>
+                  acao((e) => {
+                    const alvo = e.rivais.find((r) => r.rank === RANK_LICENCA)
+                    if (alvo && e.jogador.pontos <= alvo.pontos) e.jogador.pontos = alvo.pontos + 1
+                    ordenarPorPontos(e)
+                  })
+                }
+              >Ir para rank #{RANK_LICENCA}</Botao>
               <Botao onClick={() => acao((e) => void (e.ginasio.prestigio += 50))}>+50 prestígio</Botao>
               <Botao onClick={() => acao((e) => e.equipe.forEach((p) => (p.hpAtual = p.stats.hp)))}>Curar todos</Botao>
             </div>

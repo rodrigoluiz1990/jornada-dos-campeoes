@@ -7,7 +7,7 @@ import { comprarItem } from '../game/acoes'
 import { golpesAprendidos } from '../game/pokemon'
 import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Botao, Painel, TituloTela, Vazio } from '../ui/componentes'
+import { Abas, Botao, Painel, TituloTela, Vazio } from '../ui/componentes'
 import { AbasCategoria, ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
 
@@ -64,18 +64,7 @@ export default function Loja() {
       />
       <AbasCategoria atual={categoria} aoMudar={setCategoria} />
       {categoria === 'evolucao' && (
-        <div className="flex flex-wrap gap-1 mb-4 -mt-1 p-1 rounded-xl bg-slate-900/70 border border-slate-800 w-fit">
-          {GRUPOS_EVOLUCAO.map((g) => (
-            <button
-              key={g.id}
-              type="button"
-              onClick={() => setGrupo(g.id)}
-              className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${grupo === g.id ? 'bg-rose-600/25 text-forte' : 'text-slate-400 hover:text-forte hover:bg-slate-800'}`}
-            >
-              {g.nome}
-            </button>
-          ))}
-        </div>
+        <Abas className="mb-4 -mt-1" abas={GRUPOS_EVOLUCAO.map((g) => ({ id: g.id, rotulo: g.nome }))} atual={grupo} aoMudar={setGrupo} />
       )}
       {categoria === 'evolucao' && grupo === 'mega' && (
         <p className="text-xs text-slate-400 mb-3 -mt-2">A Mega Evolução nas batalhas chega com a nova batalha; por enquanto as megapedras ficam guardadas na Mochila.</p>

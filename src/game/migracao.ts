@@ -1,7 +1,9 @@
 import { golpeExiste } from '../data/golpes'
 import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
+import { avatarJogador, avatarUrl } from '../data/avatares'
+import { MASTERS, MASTERS_JOGADOR } from '../data/masters'
 import { PERSONAGENS } from '../data/personagens'
-import { ANIME, especiesCurado, forca, gerarRivais, idAnime, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
+import { ANIME, avatarDoRival, especiesCurado, forca, gerarRivais, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
 import { marcarPartidaSemanal } from './acoes'
 import type { EstadoJogo } from './modelo'
 import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
@@ -181,18 +183,49 @@ function v8paraV9(s: any): void {
   s.versao = 9
 }
 
+/**
+ * v9 → v10: o ranking passa a ser a ordem dos pontos. Os pontos de todos são refeitos pela posição atual,
+ * para ninguém mudar de lugar ao abrir o save.
+ */
+function v9paraV10(s: any): void {
+  for (const r of s.rivais) r.pontos = pontosParaRank(r.rank)
+  s.jogador.pontos = pontosParaRank(s.jogador.rank)
+  s.versao = 10
+}
+
+/**
+ * Imagens do Pokémon Masters EX (sem mudar a versão): rivais e desafiantes que as têm passam a usar o ícone delas, e o
+ * jogador troca o sprite do Showdown pelo ícone do mesmo personagem (também na foto do Hall da Fama).
+ */
+function atualizarAvatares(s: any): void {
+  const doJogador = new Map(Object.keys(MASTERS_JOGADOR).map((id) => [avatarUrl(id), avatarJogador(id)]))
+  const trocar = (avatar: string) => doJogador.get(avatar) ?? avatar
+  s.jogador.avatar = trocar(s.jogador.avatar)
+  for (const h of s.hallDaFama ?? []) h.treinador.avatar = trocar(h.treinador.avatar)
+  for (const r of s.rivais ?? []) if (MASTERS[r.id]) r.avatar = avatarDoRival(r.id, r.nome)
+  for (const d of s.ginasio?.desafiantes ?? []) if (MASTERS[d.id]) d.avatar = avatarDoRival(d.id, d.nome)
+}
+
+/** Dados da ficha dos rivais (sem mudar a versão): idade, cidade natal, dinheiro, insígnias e ligas. */
+function garantirPerfilRivais(s: any): void {
+  for (const r of s.rivais ?? []) if (r.idade == null) Object.assign(r, perfilRival(r))
+}
+
 /** Atualiza um save de versão antiga para o formato atual. */
 export function migrarSave(dados: unknown): EstadoJogo {
   const s = dados as any
   if (!s || typeof s !== 'object' || !s.jogador) throw new Error('Save inválido.')
-  if (![1, 2, 3, 4, 5, 6, 7, 8, 9].includes(s.versao)) throw new Error(`Versão de save desconhecida: ${s.versao}`)
+  if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(s.versao)) throw new Error(`Versão de save desconhecida: ${s.versao}`)
   if (s.versao === 1) v1paraV2(s)
   if (s.versao === 2) v2paraV3(s)
   if (s.versao === 3) v3paraV4(s)
   if (s.versao >= 4 && s.versao <= 6) paraV7(s)
   if (s.versao === 7) v7paraV8(s)
   if (s.versao === 8) v8paraV9(s)
-  // Campos novos sem mudar a versão: planta do ginásio e depósito de decorações.
+  if (s.versao === 9) v9paraV10(s)
+  // Campos novos sem mudar a versão: planta do ginásio e depósito de decorações; imagens do Masters.
   garantirPlanta(s.ginasio)
+  atualizarAvatares(s)
+  garantirPerfilRivais(s)
   return s as EstadoJogo
 }

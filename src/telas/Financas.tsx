@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { CategoriaFinanceira } from '../game/modelo'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Botao, Estatistica, Painel, TituloTela, Vazio } from '../ui/componentes'
+import { Abas, Estatistica, Painel, TituloTela, Vazio } from '../ui/componentes'
 
 export default function Financas() {
   const s = useEstado()
@@ -22,13 +22,16 @@ export default function Financas() {
         <Estatistica rotulo="Ginásio: entradas" valor={formatarDinheiro(soma('ginasio', 1))} cor="text-emerald-300" />
         <Estatistica rotulo="Ginásio: saídas" valor={formatarDinheiro(soma('ginasio', -1))} cor="text-rose-300" />
       </div>
-      <div className="flex gap-1.5 mb-3">
-        {(['todas', 'treinador', 'ginasio'] as const).map((f) => (
-          <Botao key={f} variante={filtro === f ? 'primario' : 'secundario'} onClick={() => setFiltro(f)}>
-            {f === 'todas' ? 'Todas' : f === 'treinador' ? 'Treinador' : 'Ginásio'}
-          </Botao>
-        ))}
-      </div>
+      <Abas
+        className="mb-3"
+        abas={[
+          { id: 'todas', rotulo: 'Todas' },
+          { id: 'treinador', rotulo: 'Treinador' },
+          { id: 'ginasio', rotulo: 'Ginásio' },
+        ]}
+        atual={filtro}
+        aoMudar={setFiltro}
+      />
       <Painel>
         {lista.length === 0 ? (
           <Vazio>Nenhuma movimentação ainda.</Vazio>

@@ -1,10 +1,13 @@
 import { divisaoDoRank, nivelParaRank } from '../game/divisao'
 import type { PokemonResumo, Rival } from '../game/modelo'
 import { embaralhar, inteiro, limitar } from '../game/util'
-import { AVATARES_GENERICOS, avatarUrl } from './avatares'
+import { AVATARES_GENERICOS, avatarUrl, mastersIcone } from './avatares'
 import { dexPorNome, especie, totalBase } from './especies'
 import { PERSONAGENS, type Personagem } from './personagens'
 import { ESPECIES_ANIME_CURADOS, PERSONAGENS_ANIME } from './personagens-anime'
+import { LIGAS } from './ligas'
+import { CIDADES } from './regioes'
+import { MASTERS } from './masters'
 import { ROSTOS } from './rostos'
 
 export interface PersonagemAnime {
@@ -26,8 +29,12 @@ function avatarFixo(nome: string): string {
   return AVATARES_GENERICOS[h % AVATARES_GENERICOS.length]
 }
 
-/** Retrato do rosto (public/treinadores), quando existe; senão o sprite do Showdown ou um genérico. */
+/**
+ * Ícone do Pokémon Masters EX (public/masters), quando o personagem tem ícone e corpo inteiro lá; senão o retrato do
+ * rosto (public/treinadores); senão o sprite do Showdown ou um genérico.
+ */
 function avatarDe(id: string, nome: string, sprite: string | null = null): string {
+  if (MASTERS[id]) return mastersIcone(MASTERS[id])
   // Fora do Vite (testes no Node) não há import.meta.env.
   if (ROSTOS.has(id)) return `${import.meta.env?.BASE_URL ?? '/'}treinadores/${id}.webp`
   return sprite ? avatarUrl(sprite) : avatarFixo(nome)
@@ -76,8 +83,49 @@ export function pontosParaRank(rank: number): number {
   return Math.max(10, Math.round(2600 - Math.log2(rank + 1) * 230))
 }
 
+/** Número de 0 a 1 sempre igual para o mesmo texto: o perfil de cada personagem não muda entre jogos. */
+function sorteioFixo(texto: string, sal: number): number {
+  let h = 2166136261 ^ sal
+  for (const c of texto) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
+  return (h >>> 0) / 4294967296
+}
+
+export type PerfilRival = Pick<Rival, 'idade' | 'cidadeNatal' | 'dinheiro' | 'insignias' | 'ligas'>
+
+/** Faixas por classe: idade, insígnias e quantas ligas (títulos) cada um costuma ter. */
+const FAIXAS: Record<string, { idade: [number, number]; insignias: [number, number] }> = {
+  mestre: { idade: [18, 45], insignias: [24, 64] },
+  ultra: { idade: [16, 50], insignias: [12, 40] },
+  grande: { idade: [14, 35], insignias: [4, 16] },
+  normal: { idade: [10, 30], insignias: [0, 6] },
+}
+
+/**
+ * Perfil de um personagem para a ficha: idade, cidade natal (a do ginásio para os líderes oficiais; senão uma cidade
+ * da região), insígnias e ligas pela classe (campeões e Elite 4 têm ao menos uma liga) e o dinheiro inicial pelo rank.
+ */
+export function perfilRival(r: Pick<Rival, 'id' | 'nome' | 'titulo' | 'regiao' | 'rank'>): PerfilRival {
+  const sorteio = (sal: number) => sorteioFixo(r.id, sal)
+  const entre = ([min, max]: [number, number], sal: number) => min + Math.floor(sorteio(sal) * (max - min + 1))
+  const classe = divisaoDoRank(Math.round(r.rank)).id
+  const faixa = FAIXAS[classe]
+  const ginasio = LIGAS.flatMap((l) => l.ginasios).find((g) => g.lider === r.nome)
+  const cidades = CIDADES.filter((c) => c.regiao === r.regiao)
+  const cidadeNatal = ginasio?.cidade ?? (cidades.length ? cidades[Math.floor(sorteio(3) * cidades.length)].nome : r.regiao)
+  const titulado = /Campe|Elite/.test(r.titulo)
+  const ligas = classe === 'mestre' ? 1 + Math.floor(sorteio(4) * 3) : classe === 'ultra' ? (titulado ? 1 : sorteio(4) < 0.2 ? 1 : 0) : 0
+  return {
+    idade: entre(faixa.idade, 1),
+    cidadeNatal,
+    insignias: Math.max(entre(faixa.insignias, 2), ligas * 8),
+    ligas,
+    dinheiro: Math.round((pontosParaRank(r.rank) * (20 + sorteio(5) * 30)) / 10) * 10,
+  }
+}
+
 export function rivalDoAnime(p: PersonagemAnime, rank: number): Rival {
   return {
+    ...perfilRival({ id: p.id, nome: p.nome, titulo: p.titulo, regiao: p.regiao, rank }),
     id: p.id,
     nome: p.nome,
     titulo: p.titulo,
@@ -94,6 +142,7 @@ export function rivalDoAnime(p: PersonagemAnime, rank: number): Rival {
 export function rivalCurado(p: Personagem, rank: number): Rival {
   const especies = especiesCurado(p)
   return {
+    ...perfilRival({ id: p.id, nome: p.nome, titulo: p.titulo, regiao: p.regiao, rank }),
     id: p.id,
     nome: p.nome,
     titulo: p.titulo,

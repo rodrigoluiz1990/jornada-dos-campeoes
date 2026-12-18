@@ -25,50 +25,46 @@ export default function Inicio() {
 
   return (
     <main className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-lg painel rounded-3xl p-6 sm:p-8 shadow-2xl text-center space-y-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-extrabold uppercase tracking-wider">
-          🏆 Série Mundial de Coroação
-        </div>
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-forte leading-tight">
-            Pokémon:
-            <br />
-            Jornada dos <span className="text-rose-500">Campeões</span>
-          </h1>
-          <p className="text-sm text-slate-400 mt-2">Suba no ranking mundial, administre seu elenco e construa o seu próprio ginásio.</p>
-        </div>
+      <div className="w-full max-w-lg painel rounded-3xl overflow-hidden shadow-2xl text-center">
+        <img src={`${import.meta.env.BASE_URL}marca/logo.webp`} alt="" width={1344} height={756} className="block w-full h-auto" />
+        <div className="p-6 sm:p-8 pt-5 sm:pt-6 space-y-6">
+          <div>
+            <h1 className="sr-only">Pokémon: Jornada dos Campeões</h1>
+            <p className="text-sm text-slate-400">Suba no ranking mundial, administre seu elenco e construa o seu próprio ginásio.</p>
+          </div>
 
-        <div className="space-y-3">
-          {jogo && (
-            <Botao variante="sucesso" className="w-full py-3.5 text-sm" onClick={entrarNoJogo}>
-              Continuar — {jogo.jogador.nome} (Semana {jogo.semana})
+          <div className="space-y-3">
+            {jogo && (
+              <Botao variante="sucesso" className="w-full py-3.5 text-sm" onClick={entrarNoJogo}>
+                Continuar — {jogo.jogador.nome} (Semana {jogo.semana})
+              </Botao>
+            )}
+            <Botao variante="primario" className="w-full py-3.5 text-sm" onClick={() => irInicio('novo-jogo')}>
+              Novo Jogo
             </Botao>
-          )}
-          <Botao variante="primario" className="w-full py-3.5 text-sm" onClick={() => irInicio('novo-jogo')}>
-            Novo Jogo
-          </Botao>
-          <Botao className="w-full py-3 text-sm" onClick={() => arquivo.current?.click()}>
-            Carregar Jogo Salvo
-          </Botao>
-          <Botao className="w-full py-3 text-sm" onClick={() => setModal('manual')}>
-            Como Jogar
-          </Botao>
-          <Botao variante="fantasma" className="w-full py-2.5 text-sm" onClick={() => setModal('config')}>
-            Configurações
-          </Botao>
-          <input
-            ref={arquivo}
-            type="file"
-            accept=".json"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) carregarArquivo(f)
-              e.target.value = ''
-            }}
-          />
+            <Botao className="w-full py-3 text-sm" onClick={() => arquivo.current?.click()}>
+              Carregar Jogo Salvo
+            </Botao>
+            <Botao className="w-full py-3 text-sm" onClick={() => setModal('manual')}>
+              Como Jogar
+            </Botao>
+            <Botao variante="fantasma" className="w-full py-2.5 text-sm" onClick={() => setModal('config')}>
+              Configurações
+            </Botao>
+            <input
+              ref={arquivo}
+              type="file"
+              accept=".json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0]
+                if (f) carregarArquivo(f)
+                e.target.value = ''
+              }}
+            />
+          </div>
+          {jogo && <p className="text-[11px] text-slate-500">Começar um novo jogo substitui o progresso salvo neste navegador.</p>}
         </div>
-        {jogo && <p className="text-[11px] text-slate-500">Começar um novo jogo substitui o progresso salvo neste navegador.</p>}
       </div>
 
       {modal === 'manual' && (

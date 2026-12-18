@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { DIVISOES, divisaoDoRank, type DivisaoId } from '../game/divisao'
 import { useEstado } from '../store/jogo'
-import { Avatar, Botao, DivisaoTag, Painel, Sprite, TituloTela, Vazio } from '../ui/componentes'
-import FichaJogador from '../ui/FichaJogador'
-import FichaTreinador from '../ui/FichaTreinador'
+import { Abas, Avatar, DivisaoTag, Painel, Sprite, TituloTela, Vazio } from '../ui/componentes'
+import { useUi } from '../store/ui'
 
 interface Linha {
   id: string
@@ -28,7 +27,7 @@ export default function Ranking() {
   const s = useEstado()
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [busca, setBusca] = useState('')
-  const [aberto, setAberto] = useState<string | null>(null)
+  const abrirFicha = useUi((u) => u.abrirFicha)
   const linhaJogador = useRef<HTMLTableRowElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
 
@@ -51,7 +50,6 @@ export default function Ranking() {
   const linhas = todas
     .filter((l) => filtro === 'todas' || divisaoDoRank(l.rank).id === filtro)
     .filter((l) => !termo || normalizar(l.nome).includes(termo) || normalizar(l.titulo).includes(termo))
-  const rivalAberto = s.rivais.find((r) => r.id === aberto)
 
   // Rola só a tabela (filtros e cabeçalho continuam visíveis) até centralizar a linha do jogador.
   const focarJogador = (behavior: ScrollBehavior = 'smooth') => {
@@ -67,18 +65,13 @@ export default function Ranking() {
 
   return (
     <>
-      <TituloTela
-        titulo="Ranking Mundial"
-        subtitulo={`Você está em #${s.jogador.rank} • ${divisaoDoRank(s.jogador.rank).nome}`}
-        acoes={<Botao onClick={() => focarJogador()}>📍 Minha posição</Botao>}
-      />
+      <TituloTela titulo="Ranking Mundial" />
       <div className="flex flex-wrap items-center gap-1.5 mb-3">
-        <Botao variante={filtro === 'todas' ? 'primario' : 'secundario'} onClick={() => setFiltro('todas')}>Todas</Botao>
-        {ABAS_DIVISAO.map((d) => (
-          <Botao key={d.id} variante={filtro === d.id ? 'primario' : 'secundario'} onClick={() => setFiltro(d.id)}>
-            {d.nome}
-          </Botao>
-        ))}
+        <Abas
+          abas={[{ id: 'todas' as Filtro, rotulo: 'Todas' }, ...ABAS_DIVISAO.map((d) => ({ id: d.id as Filtro, rotulo: d.nome }))]}
+          atual={filtro}
+          aoMudar={setFiltro}
+        />
         <input
           type="search"
           value={busca}
@@ -105,7 +98,7 @@ export default function Ranking() {
                 <tr
                   key={l.id}
                   ref={l.jogador ? linhaJogador : undefined}
-                  onClick={() => setAberto(l.id)}
+                  onClick={() => abrirFicha(l.jogador ? 'jogador' : l.id)}
                   className={l.jogador ? 'cursor-pointer bg-amber-500/15 outline-2 outline-amber-500/60 -outline-offset-2' : 'cursor-pointer hover:bg-slate-800/50'}
                 >
                   <td className="py-2 px-3 text-center font-black text-sky-400">#{l.rank}</td>
@@ -131,8 +124,6 @@ export default function Ranking() {
         </div>
         {linhas.length === 0 && <Vazio>Nenhum treinador encontrado.</Vazio>}
       </Painel>
-      {aberto && !rivalAberto && <FichaJogador aoFechar={() => setAberto(null)} />}
-      {rivalAberto && <FichaTreinador rival={rivalAberto} aoFechar={() => setAberto(null)} />}
     </>
   )
 }

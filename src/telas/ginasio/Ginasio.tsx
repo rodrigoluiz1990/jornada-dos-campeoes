@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ginasioAtivo } from '../../game/ginasio'
 import { useEstado } from '../../store/jogo'
-import { Botao, Insignia, TituloTela } from '../../ui/componentes'
+import { Abas, Insignia, TituloTela } from '../../ui/componentes'
 import Desafiantes from './Desafiantes'
 import EmObra from './EmObra'
 import Fundacao from './Fundacao'
@@ -42,14 +42,12 @@ export default function Ginasio() {
           </div>
         }
       />
-      <div className="flex flex-wrap gap-1.5 mb-4">
-        {ABAS.map((a) => (
-          <Botao key={a.id} variante={aba === a.id ? 'primario' : 'secundario'} onClick={() => setAba(a.id)}>
-            {a.rotulo}
-            {a.id === 'desafiantes' && g.desafiantes.length > 0 && ` (${g.desafiantes.length})`}
-          </Botao>
-        ))}
-      </div>
+      <Abas
+        className="mb-4"
+        abas={ABAS.map((a) => ({ id: a.id, rotulo: a.id === 'desafiantes' && g.desafiantes.length > 0 ? `${a.rotulo} (${g.desafiantes.length})` : a.rotulo }))}
+        atual={aba}
+        aoMudar={setAba}
+      />
       <Tela />
     </>
   )

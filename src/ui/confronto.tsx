@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { spriteHdUrl } from '../data/especies'
 import type { Batalha, LadoBatalha, PartidaRodada } from '../game/modelo'
-import { useEstado } from '../store/jogo'
+import { useUi } from '../store/ui'
 import { Avatar, Painel, Sprite } from './componentes'
-import FichaTreinador from './FichaTreinador'
+import { useIdTreinador } from './idTreinador'
 
 const MAX_EQUIPE = 6
 export const COR_A = '#10b981'
@@ -60,13 +60,14 @@ export function PlacarFinal({ venceu, vivosA, vivosB, destaque }: { venceu: bool
 }
 
 function PainelTreinador({ lado, cor, espelhado = false, fim }: { lado: LadoBatalha; cor: string; espelhado?: boolean; fim: boolean }) {
+  const idTreinador = useIdTreinador()
   const mudou = fim && lado.rank !== undefined && lado.rankDepois !== undefined ? lado.rankDepois - lado.rank : 0
   return (
     <div
       className={`min-w-0 flex items-center gap-2 p-2 rounded-xl ${espelhado ? 'flex-row-reverse text-right' : ''}`}
       style={{ background: `linear-gradient(${espelhado ? '270deg' : '90deg'}, ${cor}d0, ${cor}30)` }}
     >
-      <Avatar src={lado.avatar} tamanho={44} className="bg-slate-950/40 shrink-0" />
+      <Avatar src={lado.avatar} tamanho={44} className="bg-slate-950/40 shrink-0" treinador={idTreinador(lado.nome)} />
       <div className="min-w-0">
         <div className="text-sm font-black text-white truncate">{lado.nome}</div>
         <div className="text-[10px] font-bold text-white/80 truncate">
@@ -211,9 +212,7 @@ function Treinador({ nome, avatar, rank, rankDepois, venceu, fim, espelhado, aoA
 
 /** Partidas da rodada com ranks próximos, que avançam junto com a partida do jogador (`progresso` de 0 a 1). */
 export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: PartidaRodada[]; progresso: number; rodada?: number }) {
-  const s = useEstado()
-  const [aberto, setAberto] = useState<string | null>(null)
-  const rivalAberto = s.rivais.find((r) => r.id === aberto)
+  const abrirFicha = useUi((u) => u.abrirFicha)
 
   return (
     <Painel titulo={rodada ? `Rodada ${rodada}` : 'Rodada'} className="mt-4">
@@ -226,7 +225,7 @@ export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: Part
           return (
             <div key={k} className="grid grid-cols-[1fr_auto_auto_auto_1fr] items-center gap-2 sm:gap-3 py-2">
               <div className="flex justify-end min-w-0">
-                <Treinador {...p.a} rankDepois={p.rankDepois.a} venceu={p.vencedor === 'a'} fim={fim} espelhado={false} aoAbrir={() => setAberto(p.a.id)} />
+                <Treinador {...p.a} rankDepois={p.rankDepois.a} venceu={p.vencedor === 'a'} fim={fim} espelhado={false} aoAbrir={() => abrirFicha(p.a.id)} />
               </div>
               <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado />
               <div className="w-16 text-center">
@@ -237,13 +236,12 @@ export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: Part
               </div>
               <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} />
               <div className="flex justify-start min-w-0">
-                <Treinador {...p.b} rankDepois={p.rankDepois.b} venceu={p.vencedor === 'b'} fim={fim} espelhado aoAbrir={() => setAberto(p.b.id)} />
+                <Treinador {...p.b} rankDepois={p.rankDepois.b} venceu={p.vencedor === 'b'} fim={fim} espelhado aoAbrir={() => abrirFicha(p.b.id)} />
               </div>
             </div>
           )
         })}
       </div>
-      {rivalAberto && <FichaTreinador rival={rivalAberto} aoFechar={() => setAberto(null)} />}
     </Painel>
   )
 }

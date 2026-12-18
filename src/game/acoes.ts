@@ -3,9 +3,9 @@ import { aprendizado, espacosDeGolpe, golpe } from '../data/golpes'
 import { itemInfo, mochilaVazia, type ItemId } from '../data/itens'
 import { PORTE_INFO } from '../data/regioes'
 import { decoracaoExiste, peca } from '../data/decoracoes'
-import { equipeGerada, gerarRivais } from '../data/treinadores'
+import { equipeGerada, gerarRivais, pontosParaRank } from '../data/treinadores'
 import { simularBatalha } from './batalha'
-import { divisaoDoRank, nivelParaRank, RANK_INICIAL, RANK_LICENCA } from './divisao'
+import { divisaoDoRank, RANK_INICIAL, RANK_LICENCA } from './divisao'
 import {
   bonusCampo, custoFundacao, CUSTO_LICENCA, faixaPrestigio, gerarDesafiante, ginasioAtivo, ginasioInicial,
   insigniaOficial, instalacaoInfo, nivelMaximo, podeComprarLicenca, prestigioPorDerrota, prestigioPorVitoria, recuperacaoSemanal,
@@ -15,7 +15,7 @@ import type { Batalha, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalh
 import { MAX_TITULARES } from './modelo'
 import { decoracoesNoMapa, gerarPlanta, posicionarInstalacao, problemasPlanta } from './planta'
 import { criarPokemon, deResumo, evoluir, ganharXp, golpesAprendidos, recuperarHp } from './pokemon'
-import { aplicarAlvos, deslocamentoRank, escalarDeslocamento, jogarRodada, numerarRanking, type Alvos } from './rodada'
+import { aplicarPontos, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
 import { formatarDinheiro, inteiro, novoId, somarDias, sortear, sortearPonderado } from './util'
 
 export interface Resultado {
@@ -60,7 +60,7 @@ export interface ConfigNovoJogo {
 export function criarNovoJogo(c: ConfigNovoJogo): EstadoJogo {
   const inicial = criarPokemon(c.inicialDex, 5)
   const s: EstadoJogo = {
-    versao: 9,
+    versao: 10,
     // O jogador começa no fundo: a posição provisória fica abaixo de todos os rivais até numerar o ranking.
     jogador: { nome: c.nome, idade: c.idade, cidadeNatal: c.cidadeNatal, regiao: c.regiao, avatar: c.avatar, rank: Infinity, pontos: 100, dinheiro: 0 },
     semana: 1,
@@ -81,12 +81,15 @@ export function criarNovoJogo(c: ConfigNovoJogo): EstadoJogo {
     ultimaBatalha: null,
   }
   numerarRanking(s, true)
+  // Pontos de todos pela posição final (os rivais nascem com posições provisórias); o jogador fica com os da última.
+  for (const r of s.rivais) r.pontos = pontosParaRank(r.rank)
+  s.jogador.pontos = Math.min(pontosParaRank(s.jogador.rank), s.rivais.at(-1)?.pontos ?? Infinity)
   enviarMensagem(
     s,
     'Organização WCS',
     `Bem-vindo à Série Mundial, ${c.nome}!`,
     `Você começa na Classe Normal (rank #${RANK_INICIAL}) ao lado de ${inicial.nome}, sem dinheiro: os prêmios vêm das partidas. ` +
-      `Toda semana a Liga marca uma partida oficial contra um treinador de rank próximo; ela é obrigatória e vale posições no ranking. ` +
+      `Toda semana a Liga marca uma partida oficial contra um treinador de rank próximo; ela é obrigatória e vale pontos: o ranking é a ordem dos pontos, e vencer quem está bem à frente rende mais. ` +
       `Ao chegar à Classe Grande (rank #${RANK_LICENCA}), você poderá comprar a Licença de Líder e fundar o seu próprio ginásio.`,
   )
   marcarPartidaSemanal(s)
@@ -148,30 +151,25 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
 
   const resumo: string[] = []
   const rankAntes = s.jogador.rank
-  const rankRival = rival.rank
-  const alvos: Alvos = new Map()
   let ganho = 150
+  // O vencedor tira pontos do perdedor (mais quando vence quem tem bem mais pontos).
+  const pontos = venceu ? aplicarPontos(s.jogador, rival) : aplicarPontos(rival, s.jogador)
+  rival.dinheiro += premioPartida(!venceu, s.jogador.rank)
   if (venceu) {
-    alvos.set('jogador', rankAntes - escalarDeslocamento(rankAntes, Math.max(5, Math.floor((rankAntes - rankRival) * 0.35) + 60)))
-    s.jogador.pontos += 120
-    const premio = 400 + nivelParaRank(rival.rank) * 30
+    const premio = premioPartida(true, rival.rank)
     ganho = premio
     movimentar(s, premio, `Vitória oficial vs ${rival.nome}`, 'treinador')
     resumo.push(`Prêmio: ${formatarDinheiro(premio)}`)
   } else {
-    alvos.set('jogador', rankAntes + escalarDeslocamento(rankAntes, 18))
-    s.jogador.pontos = Math.max(0, s.jogador.pontos - 40)
     movimentar(s, 150, `Cachê de participação vs ${rival.nome}`, 'treinador')
     resumo.push(`Cachê de participação: ${formatarDinheiro(150)}`)
   }
-  // O adversário também se move no ranking.
-  const d = venceu ? deslocamentoRank(rankAntes, rankRival) : deslocamentoRank(rankRival, rankAntes)
-  alvos.set(rival.id, venceu ? rankRival + d : rankRival - d)
-  rival.pontos = venceu ? Math.max(0, rival.pontos - 10) : rival.pontos + 20
-  // O resto da classe joga a rodada da semana ao mesmo tempo, e os movimentos de todos valem juntos.
-  const outras = jogarRodada(s, [rival.id], alvos)
+  // O resto da classe joga a rodada da semana ao mesmo tempo, e o ranking é reordenado com os pontos de todos.
+  const rankRivalAntes = rival.rank
+  const outras = jogarRodada(s, [rival.id])
+  registrarPartidaRival(rival, { data: s.data, semana: s.semana, adversarioId: 'jogador', venceu: !venceu, rankAntes: rankRivalAntes, rank: rival.rank })
   rival.equipe = equipeGerada(rival.rank, rival.especies)
-  resumo.push(`Rank: #${rankAntes} → #${s.jogador.rank}`)
+  resumo.push(`Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos}) • Rank: #${rankAntes} → #${s.jogador.rank}`)
   ladoA.rankDepois = s.jogador.rank
   ladoB.rankDepois = rival.rank
   resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.participantesA, venceu ? somaNiveis * 9 : somaNiveis * 4))
@@ -209,9 +207,13 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
 
 function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
   const rankAntes = s.jogador.rank
-  aplicarAlvos(s, new Map([['jogador', s.jogador.rank + escalarDeslocamento(s.jogador.rank, 18)]]))
+  // W.O. conta como derrota para o adversário da semana.
+  const adversario = s.rivais.find((r) => r.id === rivalId)
+  const rankAdversario = adversario?.rank ?? 0
+  if (adversario) aplicarPontos(adversario, s.jogador)
+  ordenarPorPontos(s)
+  if (adversario) registrarPartidaRival(adversario, { data: s.data, semana: s.semana, adversarioId: 'jogador', venceu: true, rankAntes: rankAdversario, rank: adversario.rank })
   s.historicoOficial.push({ data: s.data, rivalId, venceu: false, wo: true, semana: s.semana, rankAntes, rank: s.jogador.rank })
-  s.jogador.pontos = Math.max(0, s.jogador.pontos - 40)
   s.calendario = s.calendario.filter((e) => !(e.tipo === 'oficial' && e.data === s.data && e.titulo.startsWith('WCS vs')))
   registrarEvento(s, `Derrota por W.O. vs ${rival}`, 'oficial')
   s.adversarioSemanaId = null

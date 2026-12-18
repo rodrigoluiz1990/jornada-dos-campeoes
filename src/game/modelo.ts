@@ -31,6 +31,17 @@ export interface PokemonResumo {
   nivel: number
 }
 
+/** Partida oficial de um rival (contra outro rival na rodada da semana ou contra você). */
+export interface PartidaRival {
+  data: string
+  semana: number
+  /** Id do adversário; 'jogador' quando foi contra você. */
+  adversarioId: string
+  venceu: boolean
+  rankAntes: number
+  rank: number
+}
+
 export interface Rival {
   id: string
   nome: string
@@ -44,6 +55,17 @@ export interface Rival {
   equipe: PokemonResumo[]
   /** Elenco completo do personagem (dex); o primeiro é o parceiro. Nunca muda; a equipe em campo sai dele. */
   especies: number[]
+  /** Dados da ficha, como os do jogador (estimados pela classe; o dinheiro cresce com os prêmios das partidas). */
+  idade: number
+  cidadeNatal: string
+  dinheiro: number
+  insignias: number
+  ligas: number
+  /** Últimas partidas oficiais (as mais recentes no fim) e os totais; ausentes em saves antigos. */
+  partidas?: PartidaRival[]
+  vitorias?: number
+  derrotas?: number
+  melhorRank?: number
   nomeado: boolean
 }
 
@@ -301,7 +323,7 @@ export interface Batalha {
 // ---------- Estado geral ----------
 
 export interface EstadoJogo {
-  versao: 9
+  versao: 10
   jogador: Jogador
   semana: number
   data: string

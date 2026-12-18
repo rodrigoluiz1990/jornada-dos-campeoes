@@ -1,11 +1,11 @@
-import { useState, type ComponentType } from 'react'
+import type { ComponentType } from 'react'
 import { adversarioDaSemana, avancarSemana, jogarPartidaOficial } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
 import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
-import FichaJogador from '../ui/FichaJogador'
+import FichaAberta from '../ui/FichaAberta'
 import { useAcao } from '../ui/useAcao'
 import Calendario from './Calendario'
 import Elenco from './Elenco'
@@ -45,9 +45,8 @@ const MENU: ItemMenu[] = [
 
 export default function Central() {
   const s = useEstado()
-  const { tela, ir, sairDoJogo, batalha } = useUi()
+  const { tela, ir, sairDoJogo, batalha, abrirFicha } = useUi()
   const acao = useAcao()
-  const [perfil, setPerfil] = useState(false)
 
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
@@ -55,7 +54,13 @@ export default function Central() {
   const Tela = tela === 'partida' ? Partida : (MENU.find((m) => m.id === tela)?.tela ?? PainelResumo)
 
   // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
-  if (tela === 'partida' && batalha) return <Narracao key={batalha.id} batalha={batalha} />
+  if (tela === 'partida' && batalha)
+    return (
+      <>
+        <Narracao key={batalha.id} batalha={batalha} />
+        <FichaAberta />
+      </>
+    )
 
   // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
   const naPrePartida = tela === 'partida' && rival !== null
@@ -70,7 +75,7 @@ export default function Central() {
       <header className="sticky top-0 z-30 painel border-x-0 border-t-0 px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button type="button" onClick={() => setPerfil(true)} title="Ver o seu perfil: insígnias, Hall da Fama, carreira e troféus" className="cursor-pointer rounded-xl hover:ring-2 hover:ring-rose-500/60 transition">
+            <button type="button" onClick={() => abrirFicha('jogador')} title="Ver o seu perfil: insígnias, Hall da Fama, carreira e conquistas" className="cursor-pointer rounded-xl hover:ring-2 hover:ring-rose-500/60 transition">
               <Avatar src={s.jogador.avatar} />
             </button>
             <div>
@@ -110,17 +115,20 @@ export default function Central() {
         <nav className="md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto md:sticky md:top-[65px] md:h-[calc(100vh-65px)]">
           {MENU.map((m) => {
             const contador = m.id === 'rotom' ? naoLidas : m.id === 'ginasio' ? desafiantes : m.id === 'expedicoes' && s.expedicao ? s.expedicao.encontros.filter((e) => e.status === 'livre').length : 0
+            const ativo = tela === m.id
             return (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => ir(m.id)}
-                className={`shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
-                  tela === m.id ? 'bg-rose-600/25 text-forte border border-rose-500/40' : 'text-slate-300 hover:bg-slate-800 border border-transparent'
+                className={`relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
+                  ativo ? 'bg-gradient-to-r from-rose-500/45 via-rose-500/15 to-transparent text-forte' : 'text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                <span className="text-base">{m.icone}</span>
-                <span className="flex-1 whitespace-nowrap">{m.rotulo}</span>
+                {/* Selecionado: barra acesa na borda esquerda, com brilho. */}
+                {ativo && <span className="absolute left-0 inset-y-1.5 w-1 rounded-full bg-rose-400 shadow-[0_0_10px_2px_rgba(251,113,133,0.7)]" />}
+                <span className={`w-6 shrink-0 text-center text-base leading-none ${ativo ? 'drop-shadow-[0_0_6px_rgba(251,113,133,0.9)]' : ''}`}>{m.icone}</span>
+                <span className="flex-1 whitespace-nowrap text-left">{m.rotulo}</span>
                 {contador > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{contador}</span>}
               </button>
             )
@@ -132,7 +140,7 @@ export default function Central() {
         </main>
       </div>
 
-      {perfil && <FichaJogador aoFechar={() => setPerfil(false)} />}
+      <FichaAberta />
     </div>
   )
 }

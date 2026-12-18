@@ -1,6 +1,6 @@
 import { RANK_LICENCA } from '../game/divisao'
 import type { EstadoJogo } from '../game/modelo'
-import { useEstado } from '../store/jogo'
+import { useEstadoFicha } from '../ui/estadoFicha'
 import { Painel, TituloTela } from '../ui/componentes'
 
 interface Conquista {
@@ -29,13 +29,13 @@ const CONQUISTAS: Conquista[] = [
   { icone: '🌍', nome: 'Lenda Mundial', descricao: 'Vença a Elite 4 de todas as regiões com liga.', obtida: (s) => new Set(s.hallDaFama.map((h) => h.regiao)).size >= 8 },
 ]
 
-export default function Trofeus() {
-  const s = useEstado()
+export default function Conquistas() {
+  const s = useEstadoFicha()
   const obtidas = CONQUISTAS.filter((c) => c.obtida(s)).length
 
   return (
     <>
-      <TituloTela titulo="Sala de Troféus" subtitulo={`${obtidas} de ${CONQUISTAS.length} conquistas`} />
+      <TituloTela titulo="Conquistas" subtitulo={`${obtidas} de ${CONQUISTAS.length} conquistas`} />
       <Painel>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {CONQUISTAS.map((c) => {
