@@ -7,7 +7,7 @@ import type { InstalacaoId, ObjetoPlanta, Planta as TPlanta } from '../../game/m
 import { decoracoesNoMapa, entrada, ocupacao, problemaPosicao, problemasPlanta } from '../../game/planta'
 import { formatarDinheiro, novoId } from '../../game/util'
 import { useEstado } from '../../store/jogo'
-import { Botao, Painel } from '../../ui/componentes'
+import { Abas, Botao, Painel } from '../../ui/componentes'
 import MapaGinasio, { celulaDoPonteiro } from '../../ui/planta/MapaGinasio'
 import { AmostraPiso, DesenhoPeca, T, type Tema } from '../../ui/planta/pecas'
 import { useAcao } from '../../ui/useAcao'
@@ -339,19 +339,16 @@ function Editor({ planta, tema, aoSair }: { planta: TPlanta; tema: Tema; aoSair:
         </Painel>
 
         <Painel className="p-3 space-y-3">
-          <div className="flex gap-1">
-            {(
-              [
-                ['decoracao', '🌿 Decoração'],
-                ['instalacoes', '🏗️ Instalações'],
-                ['pisos', '🧱 Pisos'],
-              ] as const
-            ).map(([id, rotulo]) => (
-              <Botao key={id} className="flex-1 px-1 text-[11px] whitespace-nowrap" variante={aba === id ? 'primario' : 'secundario'} onClick={() => setAba(id)}>
-                {rotulo}
-              </Botao>
-            ))}
-          </div>
+          <Abas
+            cheia
+            abas={[
+              { id: 'decoracao', rotulo: '🌿 Decoração' },
+              { id: 'instalacoes', rotulo: '🏗️ Instalações' },
+              { id: 'pisos', rotulo: '🧱 Pisos' },
+            ]}
+            atual={aba}
+            aoMudar={setAba}
+          />
 
           {aba === 'decoracao' && (
             <div className="space-y-1.5 max-h-[560px] overflow-y-auto pr-1">

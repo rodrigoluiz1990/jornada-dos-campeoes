@@ -5,8 +5,10 @@ import { formatarDinheiro } from '../../game/util'
 import { useEstado } from '../../store/jogo'
 import { Avatar, Botao, Insignia, Painel, Sprite, Vazio } from '../../ui/componentes'
 import { useAcao } from '../../ui/useAcao'
+import { useIdTreinador } from '../../ui/idTreinador'
 
 export default function Desafiantes() {
+  const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
   const g = s.ginasio
@@ -21,7 +23,7 @@ export default function Desafiantes() {
         <div className="space-y-3">
           {g.desafiantes.map((d) => (
             <div key={d.id} className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center gap-4">
-              <Avatar src={d.avatar} tamanho={52} />
+              <Avatar src={d.avatar} tamanho={52} treinador={idTreinador(d.nome)} />
               <div className="flex-1 min-w-48">
                 <div className="font-extrabold text-forte">{d.nome}</div>
                 <div className="flex items-center gap-0.5 mt-1" title={`${d.insignias} insígnias`}>

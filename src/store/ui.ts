@@ -21,6 +21,10 @@ interface StoreUi {
   /** Batalha sendo assistida na tela de Partida (null = pré-partida da semana). */
   batalha: Batalha | null
   aviso: Aviso | null
+  /** Ficha de treinador aberta: 'jogador', o id de um rival ou null. */
+  ficha: string | null
+  abrirFicha: (id: string) => void
+  fecharFicha: () => void
   entrarNoJogo: () => void
   sairDoJogo: () => void
   irInicio: (t: TelaInicio) => void
@@ -35,8 +39,11 @@ export const useUi = create<StoreUi>()((set) => ({
   tela: 'painel',
   batalha: null,
   aviso: null,
-  entrarNoJogo: () => set({ emJogo: true, tela: 'painel', batalha: null }),
-  sairDoJogo: () => set({ emJogo: false, telaInicio: 'menu' }),
+  ficha: null,
+  abrirFicha: (ficha) => set({ ficha }),
+  fecharFicha: () => set({ ficha: null }),
+  entrarNoJogo: () => set({ emJogo: true, tela: 'painel', batalha: null, ficha: null }),
+  sairDoJogo: () => set({ emJogo: false, telaInicio: 'menu', ficha: null }),
   irInicio: (telaInicio) => set({ telaInicio }),
   ir: (tela) => set({ tela, batalha: null }),
   assistir: (batalha) => set({ tela: 'partida', batalha }),

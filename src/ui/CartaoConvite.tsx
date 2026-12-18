@@ -6,6 +6,7 @@ import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { Avatar, Botao, Insignia, Sprite } from './componentes'
 import { useAcao } from './useAcao'
+import { useIdTreinador } from './idTreinador'
 
 const STATUS: Record<Exclude<Convite['status'], 'pendente'>, { texto: string; classe: string }> = {
   aceito: { texto: '✓ Desafio disputado', classe: 'text-emerald-400' },
@@ -15,6 +16,7 @@ const STATUS: Record<Exclude<Convite['status'], 'pendente'>, { texto: string; cl
 
 /** Convite de um desafiante para disputar a insígnia do ginásio, com os botões Aceitar / Recusar. */
 export default function CartaoConvite({ convite }: { convite: Convite }) {
+  const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
   const g = s.ginasio
@@ -24,7 +26,7 @@ export default function CartaoConvite({ convite }: { convite: Convite }) {
     const st = STATUS[convite.status === 'pendente' ? 'expirado' : convite.status]
     return (
       <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center gap-3">
-        <Avatar src={convite.avatar} tamanho={36} />
+        <Avatar src={convite.avatar} tamanho={36} treinador={idTreinador(convite.nome)} />
         <div className="flex-1 font-extrabold text-forte text-sm">{convite.nome}</div>
         <span className={`text-xs font-bold ${st.classe}`}>{st.texto}</span>
       </div>
@@ -35,7 +37,7 @@ export default function CartaoConvite({ convite }: { convite: Convite }) {
   const bloqueio = s.expedicao ? `Você está em expedição em ${s.expedicao.regiao}.` : semCondicao ? 'Nenhum titular com HP para lutar.' : null
   return (
     <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center gap-3">
-      <Avatar src={d.avatar} tamanho={48} />
+      <Avatar src={d.avatar} tamanho={48} treinador={idTreinador(d.nome)} />
       <div className="flex-1 min-w-40">
         <div className="font-extrabold text-forte">{d.nome}</div>
         <div className="flex items-center gap-0.5 mt-0.5" title={`${d.insignias} insígnias`}>

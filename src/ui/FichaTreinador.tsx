@@ -1,69 +1,129 @@
-import { especie } from '../data/especies'
+import { useMemo } from 'react'
 import { divisaoDoRank } from '../game/divisao'
+import { ginasioAtivo } from '../game/ginasio'
+import { estadoDoRival } from '../game/estadoRival'
 import type { Rival } from '../game/modelo'
-import { formatarData } from '../game/util'
+import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Avatar, DivisaoTag, Estatistica, Modal, Sprite, TipoTag } from './componentes'
+import { useAtalhosFicha } from './AtalhosFicha'
+import { DivisaoTag, Modal } from './componentes'
+import { EstadoFichaProvider } from './estadoFicha'
+import {
+  Cabecalho,
+  CartoesProximas,
+  Destaque,
+  EquipeHexagono,
+  FUNDO_DESTAQUE,
+  Mini,
+  SpriteDestaque,
+  TabelaPartidas,
+  type LinhaPartida,
+  type ProximoJogo,
+} from './FichaComum'
 
-/** Modal com as informações de um treinador do ranking. */
+/** Modal com as informações de um treinador do ranking, no mesmo formato da sua ficha. */
 export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFechar: () => void }) {
   const s = useEstado()
-  const confrontos = s.historicoOficial.filter((h) => h.rivalId === rival.id)
-  const vitorias = confrontos.filter((h) => h.venceu).length
+  // Insígnias, Hall da Fama, Carreira e Conquistas mostram o jogo visto por ele.
+  const estado = useMemo(() => estadoDoRival(s, rival), [s, rival])
+  const atalhos = useAtalhosFicha()
+  const vitorias = rival.vitorias ?? 0
+  const derrotas = rival.derrotas ?? 0
+  const jogos = vitorias + derrotas
+  const partidas = rival.partidas ?? []
+  let sequencia = 0
+  for (let i = partidas.length - 1; i >= 0 && partidas[i].venceu === partidas.at(-1)!.venceu; i--) sequencia++
 
   return (
-    <Modal titulo={rival.nome} aoFechar={aoFechar}>
-      <div className="flex flex-wrap items-center gap-4 mb-4">
-        <Avatar src={rival.avatar} tamanho={96} />
-        <div className="space-y-1">
-          <div className="text-lg font-black text-forte">{rival.nome}</div>
-          <div className="text-sm text-slate-300">{rival.titulo}</div>
-          <div className="flex items-center gap-2 text-xs text-slate-400">
-            {rival.regiao} <DivisaoTag rank={rival.rank} />
+    <EstadoFichaProvider value={estado}>
+      <Modal titulo={rival.nome} aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
+        <div className="relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white" style={{ background: FUNDO_DESTAQUE }}>
+          <SpriteDestaque avatar={rival.avatar} />
+
+          <div className="order-2 md:order-none flex flex-col items-center px-4 pt-4 pb-2">
+            {atalhos.botoes}
+            <EquipeHexagono equipe={rival.equipe} rank={rival.rank} />
           </div>
-        </div>
-      </div>
 
-      <div className="grid grid-cols-3 gap-2 mb-4">
-        <Estatistica rotulo="Rank" valor={`#${rival.rank}`} cor="text-sky-400" />
-        <Estatistica rotulo="Pontos" valor={rival.pontos} cor="text-emerald-400" />
-        <Estatistica rotulo="Contra você" valor={confrontos.length ? `${vitorias}V / ${confrontos.length - vitorias}D` : '—'} />
-      </div>
-
-      <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Equipe ({divisaoDoRank(rival.rank).nome})</h4>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
-        {rival.equipe.map((p, i) => {
-          const e = especie(p.dex)
-          return (
-            <div key={i} className="flex items-center gap-2 p-2 rounded-xl bg-slate-900 border border-slate-800">
-              <Sprite dex={p.dex} tamanho={48} />
-              <div className="min-w-0">
-                <div className="text-sm font-extrabold text-forte">
-                  {e.nome} <span className="text-amber-300 text-xs">Nv. {p.nivel}</span>
-                  {i === 0 && <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>}
-                </div>
-                <div className="flex gap-1 mt-0.5">{e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+          <div className="order-1 md:order-none p-4 md:pl-0 md:pr-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-widest text-slate-300">Treinador</span>
+              <button
+                type="button"
+                onClick={aoFechar}
+                className="w-8 h-8 rounded-xl bg-white/10 hover:bg-rose-600 text-slate-200 font-bold transition"
+                aria-label="Fechar"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="text-center mt-1">
+              <div className="text-4xl font-black leading-tight">{rival.nome}</div>
+              <div className="text-sm text-slate-300">{rival.titulo}</div>
+              <div className="mt-1.5">
+                <DivisaoTag rank={rival.rank} />
               </div>
             </div>
-          )
-        })}
-      </div>
 
-      {confrontos.length > 0 && (
-        <>
-          <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">Histórico de confrontos</h4>
-          <ul className="text-xs space-y-1">
-            {[...confrontos].reverse().map((h, i) => (
-              <li key={i} className="flex justify-between">
-                <span className="text-slate-400">{formatarData(h.data)}</span>
-                <span className={h.venceu ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>
-                  {h.venceu ? 'Você venceu' : h.wo ? 'Derrota por W.O.' : 'Você perdeu'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </Modal>
+            <div className="grid grid-cols-3 gap-2 mt-4">
+              <Destaque icone="🏆" rotulo="Vitórias" valor={vitorias} estilo="bg-rose-600 border-rose-400 text-rose-100" />
+              <Destaque icone="⚔️" rotulo="Derrotas" valor={derrotas} estilo="bg-white/10 border-white/15 text-slate-300" />
+              <Destaque
+                icone="⭐"
+                rotulo="Aproveit."
+                valor={jogos ? `${Math.round((vitorias / jogos) * 100)}%` : '—'}
+                estilo="bg-slate-50 border-white text-slate-500 [&_b]:text-slate-900"
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              <Mini rotulo="Idade" valor={`${rival.idade} anos`} />
+              <Mini rotulo="Cidade natal" valor={rival.cidadeNatal} />
+              <Mini rotulo="Região" valor={rival.regiao} />
+              <Mini rotulo="Pontos" valor={rival.pontos} />
+              <Mini rotulo="Rank" valor={`#${rival.rank}`} />
+              <Mini rotulo="Dinheiro" valor={formatarDinheiro(rival.dinheiro)} />
+              <Mini rotulo="Insígnias" valor={rival.insignias} />
+              <Mini rotulo="Ligas" valor={rival.ligas} />
+              <Mini rotulo="Sequência" valor={partidas.length ? `${sequencia}${partidas.at(-1)!.venceu ? 'V' : 'D'}` : '—'} />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5">
+          <section className="min-w-0">
+            <Cabecalho titulo="Últimas partidas oficiais" />
+            <UltimasPartidas rival={rival} />
+          </section>
+          <section className="min-w-0">
+            <Cabecalho titulo="Próximas partidas" />
+            <ProximasPartidas rival={rival} />
+          </section>
+        </div>
+      </Modal>
+      {atalhos.modal}
+    </EstadoFichaProvider>
   )
+}
+
+function UltimasPartidas({ rival }: { rival: Rival }) {
+  const s = useEstado()
+  const linhas: LinhaPartida[] = [...(rival.partidas ?? [])].reverse().map((p) => ({
+    ...p,
+    adversario: p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null),
+  }))
+  return <TabelaPartidas partidas={linhas} vazio="Nenhuma partida registrada ainda. Toda semana há a rodada da classe." />
+}
+
+/** A partida da semana: contra você, se ele for o seu adversário; senão, a rodada da classe (adversário a sortear). */
+function ProximasPartidas({ rival }: { rival: Rival }) {
+  const s = useEstado()
+  const jogos: ProximoJogo[] = []
+  if (s.adversarioSemanaId === rival.id) {
+    jogos.push({ id: 'oficial', adversario: { ...s.jogador, id: 'jogador' }, quando: formatarData(s.data), tipo: 'Oficial • contra você', destaque: true })
+  } else {
+    jogos.push({ id: 'rodada', adversario: null, quando: formatarData(s.data), tipo: `Rodada da ${divisaoDoRank(rival.rank).nome}` })
+  }
+  const desafio = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.find((d) => d.id === rival.id) : undefined
+  if (desafio) jogos.push({ id: 'ginasio', adversario: { ...s.jogador, id: 'jogador' }, quando: `${desafio.insignias} insígnias`, tipo: 'Desafio no seu ginásio' })
+  return <CartoesProximas lado={rival} jogos={jogos} vazio="Nenhuma partida marcada." />
 }

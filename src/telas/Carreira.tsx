@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ligaDaRegiao } from '../data/ligas'
 import type { EstadoJogo, FotoPokemon, ResultadoOficial } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
-import { useEstado } from '../store/jogo'
+import { useEstadoFicha } from '../ui/estadoFicha'
 import { Avatar, Estatistica, Insignia, PainelAbas, Sprite, Vazio } from '../ui/componentes'
 
 type AbaCarreira = 'resumo' | 'partidas' | 'rank' | 'jornada'
@@ -31,7 +31,7 @@ function nomeRival(s: EstadoJogo, id: string) {
 }
 
 /** Maior sequência de vitórias e a sequência atual (vitórias ou derrotas seguidas no fim). */
-function sequencias(hist: ResultadoOficial[]) {
+export function sequencias(hist: ResultadoOficial[]) {
   let maior = 0
   let corrida = 0
   for (const h of hist) {
@@ -54,7 +54,7 @@ function maisFrequente(s: EstadoJogo, venceu: boolean) {
 }
 
 function Resumo() {
-  const s = useEstado()
+  const s = useEstadoFicha()
   const hist = s.historicoOficial
   const v = hist.filter((h) => h.venceu).length
   const wo = hist.filter((h) => h.wo).length
@@ -117,7 +117,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 function Partidas() {
-  const s = useEstado()
+  const s = useEstadoFicha()
   if (s.historicoOficial.length === 0) return <Vazio>Nenhuma partida oficial ainda. Toda semana a Liga marca uma.</Vazio>
   return (
     <div className="overflow-x-auto">
@@ -141,7 +141,7 @@ function Partidas() {
                 <td className="py-2 px-2 text-slate-400">{formatarData(h.data)}</td>
                 <td className="py-2 px-2">
                   <div className="flex items-center gap-2">
-                    {r && <Avatar src={r.avatar} tamanho={28} />}
+                    {r && <Avatar src={r.avatar} tamanho={28} treinador={r.id} />}
                     <div>
                       <div className="font-extrabold text-forte">{r?.nome ?? 'Treinador'}</div>
                       {r && <div className="text-[10px] text-slate-400">{r.titulo}</div>}
@@ -172,7 +172,7 @@ function Partidas() {
 
 /** Gráfico de linha do rank depois de cada partida oficial (rank 1 no topo). */
 function EvolucaoRank() {
-  const s = useEstado()
+  const s = useEstadoFicha()
   const [foco, setFoco] = useState<number | null>(null)
   const comRank = s.historicoOficial.filter((h) => h.rank != null && h.semana != null)
   if (comRank.length === 0) {
@@ -249,7 +249,7 @@ function EvolucaoRank() {
 
 /** Linha do tempo das conquistas: insígnias e títulos de liga, do mais recente ao mais antigo. */
 function Jornada() {
-  const s = useEstado()
+  const s = useEstadoFicha()
   const marcos: { data: string; chave: string; icone: ReactNode; titulo: string; texto: string; ouro: boolean; equipe?: FotoPokemon[] }[] = [
     ...s.insignias.map((i) => {
       const g = ligaDaRegiao(i.regiao)?.ginasios.find((x) => x.insignia.id === i.id)

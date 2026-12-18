@@ -24,7 +24,7 @@ CENTRAL DO TREINADOR (hub, como a tela principal do Brasfoot)
  │    ├─ Insígnias ..... estojo de insígnias por região e situação da Elite 4
  │    ├─ Hall da Fama .. troféus de liga e a foto de cada equipe campeã
  │    ├─ Carreira ...... histórico, títulos, estatísticas
- │    └─ Troféus ....... conquistas
+ │    └─ Conquistas .... metas da carreira (troféu fica só para a Elite 4)
  ├─ Elenco ............ equipe titular (6) + banco
  │    └─ Ficha do Pokémon
  ├─ Treinamento ....... plano semanal
@@ -117,8 +117,12 @@ cansado, desafiante esperando, obra concluída).
   | Classe Mestre | 1–8 | campeões, Nv. 75–95 |
 - **Ranking contínuo:** cada posição, de #1 até o último, tem exatamente um treinador, sem números faltando. O fundo do ranking
   é o número de personagens + o jogador (`RANK_PISO` em `game/divisao.ts`); a Classe Grande fica com ~64% de quem está abaixo
-  da Ultra, e o seu fim é o rank da licença. O jogador começa no último lugar. Depois de cada rodada todos os movimentos valem
-  juntos e o ranking é renumerado (`numerarRanking` em `game/rodada.ts`).
+  da Ultra, e o seu fim é o rank da licença. O jogador começa no último lugar.
+- **Ranking pelos pontos:** o rank é sempre a ordem dos pontos (no empate fica na frente quem já estava). Cada partida passa
+  pontos do perdedor para o vencedor como no Elo: vencer quem tem bem mais pontos rende muito, vencer quem tem bem menos
+  rende pouco (o mesmo peso, 32, nas partidas do jogador e nas dos rivais entre si). Os pontos iniciais seguem a posição
+  (`pontosParaRank`), e o ranking é reordenado no fim de cada rodada (`ordenarPorPontos` em `game/rodada.ts`). Saves antigos
+  (v9) têm os pontos refeitos pela posição ao abrir, sem ninguém mudar de lugar.
 - Os Mestres Oito são personagens nomeados. Todos os personagens do anime de `src/data/personagens-anime.ts`
   (tirados da Bulbapedia) também estão no ranking, espalhados por força do elenco abaixo dos curados. Eles também chegam como
   desafiantes do ginásio. Nenhum nome é inventado.
@@ -165,12 +169,61 @@ cansado, desafiante esperando, obra concluída).
   com 6 Pokémon cada (nível do líder + 3, +2 a cada membro), sem Centro Pokémon entre elas (dá para usar a Mochila).
   Perder encerra o desafio do dia. Vencer os quatro: troféu da região, bônus de ₽ 5.000 e registro no Hall da Fama.
 
+### 2.12 Ficha do jogador (implementado, modal)
+- Destaque no topo, em degradê: sprite grande do treinador à esquerda; no meio, os atalhos (Insígnias, Hall da Fama,
+  Carreira, Conquistas) e os 6 titulares nas pontas de um hexágono (★ no parceiro), com o rank apagado ao fundo e, como
+  easter egg, a média dos atributos base da equipe bem fraca no miolo; à direita, "Treinador" e fechar, nome e classe
+  centralizados, cartões de Vitórias, Derrotas e Aproveitamento e, menores, idade, cidade natal, região, pontos, rank,
+  dinheiro, insígnias, ligas e sequência.
+- Embaixo: últimas 6 partidas oficiais (data, adversário, resultado, rank) e as próximas partidas (a oficial da semana
+  e os desafiantes na fila do ginásio). O jogo não guarda placar nem marca oficiais futuras, por isso não aparecem.
+- No celular o sprite grande some e os blocos se empilham.
+
+- Imagens dos treinadores: quem tem ícone e corpo inteiro no Pokémon Masters EX (177 personagens e 19 avatares do
+  jogador, lista em src/data/masters.ts, imagens do Serebii em public/masters) usa o ícone como avatar e o corpo
+  inteiro no destaque da ficha; os demais seguem com o rosto recortado da Bulbapedia ou o sprite do Showdown.
+  Saves antigos são atualizados ao abrir.
+
+- Ficha dos rivais (clique no Ranking ou no confronto): o mesmo formato da sua ficha (src/ui/FichaComum.tsx): equipe no
+  hexágono; nome, título e classe; Vitórias, Derrotas e Aproveitamento; e os mesmos dados da sua ficha: idade, cidade natal,
+  região, pontos, rank, dinheiro, insígnias, ligas e sequência. Cada rival tem um perfil fixo (`perfilRival` em
+  data/treinadores.ts): idade, insígnias e ligas pela classe (campeões e Elite 4 com ao menos uma liga), cidade natal do
+  ginásio para os líderes oficiais (ou uma cidade da região) e dinheiro inicial pelo rank; o dinheiro cresce com os
+  prêmios das partidas, os mesmos do jogador (`premioPartida`). Embaixo, as últimas partidas oficiais dele (cada rival guarda as 6 mais recentes,
+  contra outros rivais ou contra você) e as próximas: contra você, se for o seu adversário da semana, ou a rodada da
+  classe com o adversário a sortear. Sem imagem do Masters, o retrato aparece num quadro.
+- Os atalhos de cima (Insígnias, Hall da Fama, Carreira, Conquistas) também estão na ficha dos rivais
+  (`useAtalhosFicha` em src/ui/AtalhosFicha.tsx). As quatro telas leem o estado da ficha aberta (`useEstadoFicha`); para
+  um rival, `estadoDoRival` (game/estadoRival.ts) monta o jogo visto por ele: as insígnias saem das ligas oficiais, estojo
+  por estojo a partir da região dele, até o número que ele tem; cada liga vencida vira um registro no Hall da Fama com a
+  equipe atual (datas estimadas, antes do início do jogo); a Carreira usa as partidas que ele guarda; líderes dos ginásios
+  oficiais contam como donos de ginásio nas conquistas.
+- Clique em qualquer imagem de treinador abre a ficha dele: topo, Painel (próxima partida), Ranking, tabelas e cartões de
+  partidas das fichas, Carreira, Hall da Fama, desafiantes e convites do ginásio, líderes e Elite 4 nas expedições e os
+  painéis da partida. A ficha aberta fica no store da interface (`ficha` em store/ui.ts) e é desenhada num lugar só
+  (`FichaAberta`); quem só tem o nome (desafiantes, líderes) é achado no ranking por `useIdTreinador`.
+- Abas: todas as barras de abas usam o componente `Abas` (fundo escuro arredondado, aba ativa preenchida em rosa).
+
 ### 2.12a Insígnias (implementado, modal da ficha do jogador)
-- Uma aba por região com liga (🏆 na aba quando a Elite 4 foi vencida); abre na região da expedição ou na natal.
-- Na aba: as 8 insígnias (apagadas até conquistar), líder e cidade, data da conquista, e a Elite 4 da região:
-  bloqueada, liberada (onde ir) ou troféu conquistado.
+- O ícone 🎖️ da ficha abre, embaixo dele, uma fileira de quadradinhos com a Pokédex de cada região com liga, nos ícones de
+  traço branco dos filtros do Pokémon GO (public/pokedex, do repositório PokeMiners/pogo_assets; Kanto usa a Pokédex
+  genérica do GO e Paldea, que no GO só tem um ícone provisório, é desenhada no mesmo estilo). Borda dourada quando o estojo está completo e 🏆
+  quando a Elite 4 foi vencida. Clicar numa região abre só o estojo dela.
+- O modal é só o estojo, sem barra de título, com o fechar flutuando no canto direito e uma seta de cada lado (ou as
+  setas do teclado) para passar ao estojo da região anterior ou seguinte, em ciclo. Cada região tem um formato
+  inspirado no anime: Kanto, estojo de abrir laranja e azul (o do Gary); Johto, o forro azul da jaqueta com costura;
+  Hoenn, maleta prateada com veludo azul; Sinnoh, octogonal com a Pokébola no centro; Unova, dois painéis pretos com
+  encaixes verticais; Kalos, estojo preto de tampa aberta. Galar (listras de estádio e encaixes hexagonais) e Paldea
+  (laranja e roxo, encaixes redondos) têm formato próprio.
+- As insígnias que faltam aparecem só como silhueta apagada. Embaixo do estojo, uma legenda mostra a insígnia sob o
+  mouse (nome, líder, cidade e data) ou, sem nenhuma, o nome do estojo. A situação da Elite 4 fica só no Hall da Fama
+  (troféu apagado, "Liberada" em verde com onde ir na dica, ou aceso quando vencida).
+- Os modais abertos pela ficha ficam por cima dela, com fundo leve, e a ficha continua visível atrás.
 
 ### 2.12b Hall da Fama (implementado, modal da ficha do jogador)
+- Como nas Insígnias, o ícone 🖼️ da ficha abre a fileira de Pokédex (dourada na liga vencida, verde na liberada);
+  cada região abre o Hall dela: o troféu com a Elite 4, a situação (bloqueada, liberada com onde ir, ou vencida e
+  quando) e as fotos das equipes campeãs ali. Setas ‹ › ao lado do troféu (ou do teclado) passam entre as regiões.
 - Prateleira com o troféu de cada região (aceso quando conquistado).
 - Mural de cada vitória sobre a Elite 4: moldura dourada com o treinador e a equipe campeã (espécie e nível no dia),
   data e semana. Vencer de novo a mesma liga gera outro registro.
@@ -373,7 +426,7 @@ Feito na nona etapa:
 
 Feito na décima etapa:
 - Ficha do jogador (clique no avatar do topo ou na linha "(você)" do Ranking), no formato da ficha dos rivais.
-- Insígnias, Hall da Fama, Carreira e Troféus saíram do menu lateral e abrem em modal pela ficha.
+- Insígnias, Hall da Fama, Carreira e Conquistas (antes "Troféus") saíram do menu lateral e abrem em modal pela ficha.
 - Tela de Carreira com abas (seção 2.16).
 - Menu Estratégia removido (as opções vão para a Pré-Partida); "Iniciar partida" passou para o botão do topo.
 - Loja e Mochila com a categoria Evolução: pedras de evolução (já evoluem) e megapedras (seção 2.13).
