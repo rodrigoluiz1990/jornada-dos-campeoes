@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { CATEGORIAS_ITEM, itemSpriteUrl, type CategoriaItem, type ItemInfo } from '../data/itens'
 import { Botao } from './componentes'
 
-const ICONE_RESERVA: Record<CategoriaItem, string> = { cura: '🧪', pokebolas: '🔴', batalha: '🎗️', tm: '💿' }
+const ICONE_RESERVA: Record<CategoriaItem, string> = { cura: '🧪', pokebolas: '🔴', batalha: '🎗️', tm: '💿', evolucao: '💎' }
 
 export function ItemIcone({ item, tamanho = 36 }: { item: ItemInfo; tamanho?: number }) {
   const [falhou, setFalhou] = useState(false)

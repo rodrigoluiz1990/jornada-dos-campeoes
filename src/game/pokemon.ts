@@ -29,6 +29,17 @@ export function criarPokemon(dex: number, nivel: number): Pokemon {
   return p
 }
 
+/** Troca a espécie pela evolução: nome, tipos e stats novos, mantendo nível, golpes e a fração de HP. */
+export function evoluir(p: Pokemon, dex: number): void {
+  const e = especie(dex)
+  const fracao = p.stats.hp ? p.hpAtual / p.stats.hp : 1
+  p.dex = dex
+  p.nome = e.nome
+  p.tipos = [...e.tipos]
+  p.stats = calcularStats(dex, p.nivel)
+  p.hpAtual = p.hpAtual > 0 ? Math.max(1, Math.round(p.stats.hp * fracao)) : 0
+}
+
 export function deResumo(r: PokemonResumo): Pokemon {
   return criarPokemon(r.dex, r.nivel)
 }

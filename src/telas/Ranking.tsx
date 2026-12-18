@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DIVISOES, divisaoDoRank, type DivisaoId } from '../game/divisao'
 import { useEstado } from '../store/jogo'
 import { Avatar, Botao, DivisaoTag, Painel, Sprite, TituloTela, Vazio } from '../ui/componentes'
+import FichaJogador from '../ui/FichaJogador'
 import FichaTreinador from '../ui/FichaTreinador'
 
 interface Linha {
@@ -104,8 +105,8 @@ export default function Ranking() {
                 <tr
                   key={l.id}
                   ref={l.jogador ? linhaJogador : undefined}
-                  onClick={() => !l.jogador && setAberto(l.id)}
-                  className={l.jogador ? 'bg-amber-500/15 outline-2 outline-amber-500/60 -outline-offset-2' : 'cursor-pointer hover:bg-slate-800/50'}
+                  onClick={() => setAberto(l.id)}
+                  className={l.jogador ? 'cursor-pointer bg-amber-500/15 outline-2 outline-amber-500/60 -outline-offset-2' : 'cursor-pointer hover:bg-slate-800/50'}
                 >
                   <td className="py-2 px-3 text-center font-black text-sky-400">#{l.rank}</td>
                   <td className="py-2 px-3">
@@ -130,6 +131,7 @@ export default function Ranking() {
         </div>
         {linhas.length === 0 && <Vazio>Nenhum treinador encontrado.</Vazio>}
       </Painel>
+      {aberto && !rivalAberto && <FichaJogador aoFechar={() => setAberto(null)} />}
       {rivalAberto && <FichaTreinador rival={rivalAberto} aoFechar={() => setAberto(null)} />}
     </>
   )

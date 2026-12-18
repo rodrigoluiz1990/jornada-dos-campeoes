@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { especie } from '../data/especies'
 import { aprendizado } from '../data/golpes'
 import { golpeDoTm, ITENS, type CategoriaItem, type ItemInfo } from '../data/itens'
 import { TIPOS, type Tipo } from '../data/tipos'
@@ -10,6 +11,13 @@ import { Botao, Painel, TituloTela, Vazio } from '../ui/componentes'
 import { AbasCategoria, ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
 
+type GrupoEvolucao = 'evolucao' | 'mega'
+
+const GRUPOS_EVOLUCAO: { id: GrupoEvolucao; nome: string }[] = [
+  { id: 'evolucao', nome: 'Pedras de evolução' },
+  { id: 'mega', nome: 'Pedras de megaevolução' },
+]
+
 export default function Loja() {
   const s = useEstado()
   const acao = useAcao()
@@ -17,6 +25,7 @@ export default function Loja() {
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<Tipo | ''>('')
   const [soCompativeis, setSoCompativeis] = useState(false)
+  const [grupo, setGrupo] = useState<GrupoEvolucao>('evolucao')
   /** Quantidade escolhida em cada item (1 quando não mexida). */
   const [quantidades, setQuantidades] = useState<Record<string, number>>({})
   const maximo = (i: ItemInfo) => Math.max(1, Math.floor(s.jogador.dinheiro / i.preco))
@@ -30,8 +39,16 @@ export default function Loja() {
     const g = golpeDoTm(i.id)
     return s.equipe.filter((p) => aprendizado(p.dex).tms.includes(g.id) && !golpesAprendidos(p).includes(g.id))
   }
+  /** Quem do elenco usa a pedra: "Pikachu → Raichu" nas de evolução, o próprio Pokémon nas megapedras. */
+  const usamNoElenco = (i: ItemInfo): string[] => {
+    const e = i.efeito
+    if (e.tipo === 'evolucao') return s.equipe.flatMap((p) => e.evolucoes.filter(([de]) => de === p.dex).map(([, para]) => `${p.nome} → ${especie(para).nome}`))
+    if (e.tipo === 'mega') return s.equipe.filter((p) => p.dex === e.dex).map((p) => p.nome)
+    return []
+  }
   const itens = ITENS.filter((i) => {
     if (i.categoria !== categoria) return false
+    if (categoria === 'evolucao') return i.efeito.tipo === grupo
     if (categoria !== 'tm') return true
     const g = golpeDoTm(i.id)
     if (busca && !g.nome.toLowerCase().includes(busca.toLowerCase())) return false
@@ -46,6 +63,23 @@ export default function Loja() {
         subtitulo={`Saldo: ${formatarDinheiro(s.jogador.dinheiro)}`}
       />
       <AbasCategoria atual={categoria} aoMudar={setCategoria} />
+      {categoria === 'evolucao' && (
+        <div className="flex flex-wrap gap-1 mb-4 -mt-1 p-1 rounded-xl bg-slate-900/70 border border-slate-800 w-fit">
+          {GRUPOS_EVOLUCAO.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setGrupo(g.id)}
+              className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${grupo === g.id ? 'bg-rose-600/25 text-forte' : 'text-slate-400 hover:text-forte hover:bg-slate-800'}`}
+            >
+              {g.nome}
+            </button>
+          ))}
+        </div>
+      )}
+      {categoria === 'evolucao' && grupo === 'mega' && (
+        <p className="text-xs text-slate-400 mb-3 -mt-2">A Mega Evolução nas batalhas chega com a nova batalha; por enquanto as megapedras ficam guardadas na Mochila.</p>
+      )}
       {categoria === 'tm' && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <input
@@ -81,6 +115,15 @@ export default function Loja() {
                 <div className="font-extrabold text-forte">{i.nome}</div>
                 <div className="text-xs text-slate-400 mt-0.5">{i.descricao}</div>
                 <div className="text-[11px] text-slate-500 mt-1">Na mochila: {s.mochila[i.id] ?? 0}</div>
+                {i.categoria === 'evolucao' && (
+                  <div className="text-[11px] mt-0.5">
+                    {usamNoElenco(i).length > 0 ? (
+                      <span className="text-emerald-400">No elenco: {usamNoElenco(i).join(', ')}</span>
+                    ) : (
+                      <span className="text-slate-500">Ninguém do elenco usa.</span>
+                    )}
+                  </div>
+                )}
                 {i.categoria === 'tm' && (
                   <div className="text-[11px] mt-0.5">
                     {aceitam(i).length > 0 ? (

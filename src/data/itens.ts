@@ -1,13 +1,16 @@
+import { especie } from './especies'
+import { MEGAPEDRAS, PEDRAS_EVOLUCAO } from './evolucao'
 import { golpe, NOME_CATEGORIA, PODER_VARIAVEL, TMS, type Golpe } from './golpes'
 import { TIPO_EN } from './tipos'
 
-export type CategoriaItem = 'cura' | 'pokebolas' | 'batalha' | 'tm'
+export type CategoriaItem = 'cura' | 'pokebolas' | 'batalha' | 'tm' | 'evolucao'
 
 export const CATEGORIAS_ITEM: { id: CategoriaItem; nome: string; icone: string }[] = [
   { id: 'cura', nome: 'Cura', icone: '❤️' },
   { id: 'pokebolas', nome: 'Pokébolas', icone: '🔴' },
   { id: 'batalha', nome: 'Itens de Batalha', icone: '🎗️' },
   { id: 'tm', nome: 'TMs', icone: '💿' },
+  { id: 'evolucao', nome: 'Evolução', icone: '💎' },
 ]
 
 /** Efeitos dos itens que o Pokémon segura durante a batalha (aplicados em game/batalha.ts). */
@@ -27,6 +30,9 @@ export type EfeitoItem =
   | { tipo: 'captura'; chance: number }
   | { tipo: 'segurar'; efeito: EfeitoSegurar }
   | { tipo: 'tm'; golpe: string }
+  /** Pares [dex de origem, dex da evolução]. */
+  | { tipo: 'evolucao'; evolucoes: [number, number][] }
+  | { tipo: 'mega'; dex: number }
 
 interface DefItem {
   id: string
@@ -88,6 +94,28 @@ const ITENS_TM: DefItem[] = TMS.map((id): DefItem => {
   }
 }).sort((a, b) => a.nome.localeCompare(b.nome))
 
+/** Pedras de evolução: usadas na Mochila, evoluem o Pokémon na hora. */
+const ITENS_PEDRA: DefItem[] = PEDRAS_EVOLUCAO.map((p) => ({
+  id: p.id,
+  nome: p.nome,
+  sprite: p.sprite,
+  preco: 3000,
+  categoria: 'evolucao',
+  efeito: { tipo: 'evolucao', evolucoes: p.evolucoes },
+  descricao: `Faz evoluir: ${p.evolucoes.map(([de, para]) => `${especie(de).nome} → ${especie(para).nome}`).join(', ')}.`,
+}))
+
+/** Megapedras: o Pokémon certo Mega Evolui segurando a pedra (efeito na batalha ainda por fazer). */
+const ITENS_MEGA: DefItem[] = MEGAPEDRAS.map((m) => ({
+  id: m.id,
+  nome: m.nome,
+  sprite: m.sprite,
+  preco: 25000,
+  categoria: 'evolucao',
+  efeito: { tipo: 'mega', dex: m.dex },
+  descricao: `Mega Evolução de ${m.especie}${m.forma ? ` (Mega ${m.especie} ${m.forma})` : ''}.`,
+}))
+
 export type ItemId = string
 
 export interface ItemInfo {
@@ -100,7 +128,7 @@ export interface ItemInfo {
   descricao: string
 }
 
-export const ITENS: ItemInfo[] = [...ITENS_BASE, ...ITENS_TM]
+export const ITENS: ItemInfo[] = [...ITENS_BASE, ...ITENS_TM, ...ITENS_PEDRA, ...ITENS_MEGA]
 
 const POR_ID = new Map(ITENS.map((i) => [i.id, i]))
 

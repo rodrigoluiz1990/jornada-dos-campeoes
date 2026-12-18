@@ -14,7 +14,7 @@ import {
 import type { Batalha, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalha, Planta, Pokemon, TipoEvento } from './modelo'
 import { MAX_TITULARES } from './modelo'
 import { decoracoesNoMapa, gerarPlanta, posicionarInstalacao, problemasPlanta } from './planta'
-import { criarPokemon, deResumo, ganharXp, golpesAprendidos, recuperarHp } from './pokemon'
+import { criarPokemon, deResumo, evoluir, ganharXp, golpesAprendidos, recuperarHp } from './pokemon'
 import { aplicarAlvos, deslocamentoRank, escalarDeslocamento, jogarRodada, numerarRanking, type Alvos } from './rodada'
 import { formatarDinheiro, inteiro, novoId, somarDias, sortear, sortearPonderado } from './util'
 
@@ -200,7 +200,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
     destaque: `+${formatarDinheiro(ganho)}`,
   }
   registrarEvento(s, `${venceu ? 'Vitória' : 'Derrota'} vs ${rival.nome}`, 'oficial')
-  s.historicoOficial.push({ data: s.data, rivalId: rival.id, venceu, wo: false })
+  s.historicoOficial.push({ data: s.data, rivalId: rival.id, venceu, wo: false, semana: s.semana, rankAntes, rank: s.jogador.rank })
   s.calendario = s.calendario.filter((e) => !(e.tipo === 'oficial' && e.data === s.data && e.titulo.startsWith('WCS vs')))
   s.adversarioSemanaId = null
   s.ultimaBatalha = batalha
@@ -208,8 +208,9 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
 }
 
 function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
-  s.historicoOficial.push({ data: s.data, rivalId, venceu: false, wo: true })
+  const rankAntes = s.jogador.rank
   aplicarAlvos(s, new Map([['jogador', s.jogador.rank + escalarDeslocamento(s.jogador.rank, 18)]]))
+  s.historicoOficial.push({ data: s.data, rivalId, venceu: false, wo: true, semana: s.semana, rankAntes, rank: s.jogador.rank })
   s.jogador.pontos = Math.max(0, s.jogador.pontos - 40)
   s.calendario = s.calendario.filter((e) => !(e.tipo === 'oficial' && e.data === s.data && e.titulo.startsWith('WCS vs')))
   registrarEvento(s, `Derrota por W.O. vs ${rival}`, 'oficial')
@@ -533,6 +534,10 @@ export function motivoNaoPodeUsar(id: ItemId, p: Pokemon): string | null {
     case 'tm':
       if (golpesAprendidos(p).includes(efeito.golpe)) return 'Já conhece esse golpe.'
       return aprendizado(p.dex).tms.includes(efeito.golpe) ? null : 'Não aprende esse TM.'
+    case 'evolucao':
+      return efeito.evolucoes.some(([de]) => de === p.dex) ? null : 'Não evolui com essa pedra.'
+    case 'mega':
+      return 'A Mega Evolução chega com a nova batalha.'
     case 'captura':
       return null
   }
@@ -569,6 +574,13 @@ export function usarItem(s: EstadoJogo, id: ItemId, uid?: string): Resultado {
       const nome = golpe(efeito.golpe).nome
       return ok(livre ? `${p.nome} aprendeu ${nome}!` : `${p.nome} aprendeu ${nome}. Os espaços estão cheios: troque um golpe na ficha para usá-lo.`)
     }
+    case 'evolucao': {
+      const antes = p.nome
+      evoluir(p, efeito.evolucoes.find(([de]) => de === p.dex)![1])
+      return ok(`${antes} evoluiu para ${p.nome}!`)
+    }
+    case 'mega':
+      return falha('A Mega Evolução chega com a nova batalha.')
   }
 }
 
