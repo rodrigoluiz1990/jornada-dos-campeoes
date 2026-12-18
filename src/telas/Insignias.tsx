@@ -1,40 +1,34 @@
-import { LIGAS, type Liga } from '../data/ligas'
+import { useState } from 'react'
+import { LIGAS, ligaDaRegiao, type Liga } from '../data/ligas'
 import { eliteLiberada } from '../game/liga'
 import { formatarData } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Insignia, Painel, TituloTela } from '../ui/componentes'
+import { Insignia, PainelAbas } from '../ui/componentes'
 
 export default function Insignias() {
   const s = useEstado()
-  const total = LIGAS.length * 8
-  const trofeus = new Set(s.hallDaFama.map((h) => h.regiao)).size
+  // Abre na região da expedição em andamento; senão, na região natal (ou Kanto, se ela não tiver liga).
+  const inicial = ligaDaRegiao(s.expedicao?.regiao ?? '') ?? ligaDaRegiao(s.jogador.regiao) ?? LIGAS[0]
+  const [regiao, setRegiao] = useState(inicial.regiao)
+  const liga = ligaDaRegiao(regiao) ?? inicial
 
   return (
-    <>
-      <TituloTela
-        titulo="Insígnias"
-        subtitulo={`${s.insignias.length} de ${total} insígnias • ${trofeus} troféu${trofeus === 1 ? '' : 's'} de liga. Conquiste-as nas expedições, pedindo batalha aos líderes de ginásio.`}
-      />
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        {LIGAS.map((liga) => (
-          <EstojoRegiao key={liga.regiao} liga={liga} />
-        ))}
-      </div>
-      <p className="text-[11px] text-slate-500 mt-3">Alola não tem ginásios oficiais, por isso não tem estojo de insígnias.</p>
-    </>
+    <PainelAbas
+      abas={LIGAS.map((l) => ({ id: l.regiao, rotulo: `${l.regiao}${s.hallDaFama.some((h) => h.regiao === l.regiao) ? ' 🏆' : ''}` }))}
+      atual={liga.regiao}
+      aoMudar={setRegiao}
+    >
+      <EstojoRegiao liga={liga} />
+    </PainelAbas>
   )
 }
 
 function EstojoRegiao({ liga }: { liga: Liga }) {
   const s = useEstado()
-  const tem = s.insignias.filter((i) => i.regiao === liga.regiao).length
   const campeao = [...s.hallDaFama].reverse().find((h) => h.regiao === liga.regiao)
 
   return (
-    <Painel
-      titulo={liga.regiao}
-      acoes={<span className={`text-xs font-black ${tem === 8 ? 'text-amber-300' : 'text-slate-400'}`}>{tem}/8{campeao && ' • 🏆'}</span>}
-    >
+    <>
       <div className="grid grid-cols-4 gap-2">
         {liga.ginasios.map((g) => {
           const c = s.insignias.find((i) => i.id === g.insignia.id)
@@ -74,6 +68,6 @@ function EstojoRegiao({ liga }: { liga: Liga }) {
           </div>
         </div>
       </div>
-    </Painel>
+    </>
   )
 }

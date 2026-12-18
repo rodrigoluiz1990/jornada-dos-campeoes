@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { spriteHdUrl, spriteUrl } from '../data/especies'
 import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
 import { divisaoDoRank } from '../game/divisao'
@@ -6,6 +6,9 @@ import type { Pokemon } from '../game/modelo'
 
 /** Modais abertos, do mais antigo ao mais recente: o Esc fecha só o de cima. */
 const pilhaModais: symbol[] = []
+
+/** Verdadeiro dentro de um Modal: telas abertas nele não repetem o título (já está no cabeçalho do modal). */
+const DentroDeModal = createContext(false)
 
 export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { titulo: ReactNode; aoFechar: () => void; children: ReactNode; largura?: string }) {
   const fechar = useRef(aoFechar)
@@ -38,9 +41,34 @@ export function Modal({ titulo, aoFechar, children, largura = 'max-w-2xl' }: { t
             ✕
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className="p-5 overflow-y-auto">
+          <DentroDeModal.Provider value={true}>{children}</DentroDeModal.Provider>
+        </div>
       </div>
     </div>
+  )
+}
+
+/** Quadro com uma barra de abas no topo, colada ao conteúdo da aba aberta. */
+export function PainelAbas<T extends string>({ abas, atual, aoMudar, children }: { abas: { id: T; rotulo: ReactNode }[]; atual: T; aoMudar: (id: T) => void; children: ReactNode }) {
+  return (
+    <section className="painel rounded-2xl overflow-hidden">
+      <div className="flex overflow-x-auto overflow-y-hidden border-b border-slate-800 bg-slate-950/40">
+        {abas.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            onClick={() => aoMudar(a.id)}
+            className={`cursor-pointer shrink-0 px-4 py-2.5 text-xs font-extrabold border-b-2 -mb-px transition ${
+              a.id === atual ? 'border-rose-500 text-forte bg-rose-600/15' : 'border-transparent text-slate-400 hover:text-forte hover:bg-slate-800/60'
+            }`}
+          >
+            {a.rotulo}
+          </button>
+        ))}
+      </div>
+      <div className="p-4">{children}</div>
+    </section>
   )
 }
 
@@ -59,10 +87,11 @@ export function Painel({ titulo, acoes, children, className = '' }: { titulo?: R
 }
 
 export function TituloTela({ titulo, subtitulo, acoes }: { titulo: string; subtitulo?: string; acoes?: ReactNode }) {
+  const emModal = useContext(DentroDeModal)
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
-        <h2 className="text-xl sm:text-2xl font-black text-forte">{titulo}</h2>
+        {!emModal && <h2 className="text-xl sm:text-2xl font-black text-forte">{titulo}</h2>}
         {subtitulo && <p className="text-xs text-slate-400 mt-0.5">{subtitulo}</p>}
       </div>
       {acoes}

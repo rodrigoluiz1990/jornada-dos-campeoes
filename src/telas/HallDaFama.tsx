@@ -3,7 +3,7 @@ import { LIGAS } from '../data/ligas'
 import type { RegistroHallDaFama } from '../game/modelo'
 import { formatarData } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Avatar, Painel, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { Avatar, Painel, Sprite, TipoTag, Vazio } from '../ui/componentes'
 
 export default function HallDaFama() {
   const s = useEstado()
@@ -11,12 +11,7 @@ export default function HallDaFama() {
 
   return (
     <>
-      <TituloTela
-        titulo="Hall da Fama"
-        subtitulo={`${s.hallDaFama.length} registro${s.hallDaFama.length === 1 ? '' : 's'}. Cada vitória sobre a Elite 4 deixa aqui a foto da equipe campeã.`}
-      />
-
-      <Painel titulo="Troféus de liga" className="mb-4">
+      <Painel className="mb-4">
         <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
           {LIGAS.map((l) => {
             const ok = campeoes.has(l.regiao)

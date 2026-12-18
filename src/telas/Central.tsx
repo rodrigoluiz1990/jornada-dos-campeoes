@@ -1,19 +1,17 @@
-import type { ComponentType } from 'react'
-import { adversarioDaSemana, avancarSemana } from '../game/acoes'
+import { useState, type ComponentType } from 'react'
+import { adversarioDaSemana, avancarSemana, jogarPartidaOficial } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
 import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
+import FichaJogador from '../ui/FichaJogador'
 import { useAcao } from '../ui/useAcao'
 import Calendario from './Calendario'
-import EmBreve from './EmBreve'
 import Elenco from './Elenco'
 import Expedicoes from './Expedicoes'
 import Financas from './Financas'
 import Ginasio from './ginasio/Ginasio'
-import HallDaFama from './HallDaFama'
-import Insignias from './Insignias'
 import Loja from './Loja'
 import Mochila from './Mochila'
 import Configuracoes from './Configuracoes'
@@ -22,7 +20,6 @@ import Partida, { Narracao } from './Partida'
 import Ranking from './Ranking'
 import Rotom from './Rotom'
 import Treinamento from './Treinamento'
-import Trofeus from './Trofeus'
 
 interface ItemMenu {
   id: TelaJogo
@@ -35,19 +32,14 @@ const MENU: ItemMenu[] = [
   { id: 'painel', rotulo: 'Painel', icone: '🏠', tela: PainelResumo },
   { id: 'elenco', rotulo: 'Pokémons', icone: '📋', tela: Elenco },
   { id: 'treinamento', rotulo: 'Treinamento', icone: '🏋️', tela: Treinamento },
-  { id: 'estrategia', rotulo: 'Estratégia', icone: '🧠', tela: () => <EmBreve id="estrategia" /> },
   { id: 'calendario', rotulo: 'Calendário', icone: '📅', tela: Calendario },
   { id: 'ranking', rotulo: 'Ranking', icone: '🏆', tela: Ranking },
   { id: 'ginasio', rotulo: 'Ginásio', icone: '🏛️', tela: Ginasio },
   { id: 'expedicoes', rotulo: 'Expedições', icone: '🧭', tela: Expedicoes },
-  { id: 'insignias', rotulo: 'Insígnias', icone: '🎖️', tela: Insignias },
   { id: 'loja', rotulo: 'Loja', icone: '🏪', tela: Loja },
   { id: 'mochila', rotulo: 'Mochila', icone: '🎒', tela: Mochila },
   { id: 'financas', rotulo: 'Finanças', icone: '💰', tela: Financas },
   { id: 'rotom', rotulo: 'Rotom Phone', icone: '📱', tela: Rotom },
-  { id: 'trofeus', rotulo: 'Troféus', icone: '🥇', tela: Trofeus },
-  { id: 'halldafama', rotulo: 'Hall da Fama', icone: '🖼️', tela: HallDaFama },
-  { id: 'carreira', rotulo: 'Carreira', icone: '📈', tela: () => <EmBreve id="carreira" /> },
   { id: 'configuracoes', rotulo: 'Configurações', icone: '⚙️', tela: Configuracoes },
 ]
 
@@ -55,6 +47,7 @@ export default function Central() {
   const s = useEstado()
   const { tela, ir, sairDoJogo, batalha } = useUi()
   const acao = useAcao()
+  const [perfil, setPerfil] = useState(false)
 
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
@@ -64,8 +57,11 @@ export default function Central() {
   // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
   if (tela === 'partida' && batalha) return <Narracao key={batalha.id} batalha={batalha} />
 
+  // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
+  const naPrePartida = tela === 'partida' && rival !== null
   function continuar() {
-    if (rival) ir('partida')
+    if (naPrePartida) acao(jogarPartidaOficial)
+    else if (rival) ir('partida')
     else acao(avancarSemana)
   }
 
@@ -74,7 +70,9 @@ export default function Central() {
       <header className="sticky top-0 z-30 painel border-x-0 border-t-0 px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <Avatar src={s.jogador.avatar} />
+            <button type="button" onClick={() => setPerfil(true)} title="Ver o seu perfil: insígnias, Hall da Fama, carreira e troféus" className="cursor-pointer rounded-xl hover:ring-2 hover:ring-rose-500/60 transition">
+              <Avatar src={s.jogador.avatar} />
+            </button>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-black text-forte">{s.jogador.nome}</span>
@@ -97,10 +95,9 @@ export default function Central() {
               variante="sucesso"
               className="px-6 py-2.5 text-sm"
               onClick={continuar}
-              disabled={tela === 'partida' && rival !== null}
-              title={rival ? `Jogar a partida oficial contra ${rival.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {rival ? '⚔️ Jogar partida' : 'CONTINUAR ▶'}
+              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : 'CONTINUAR ▶'}
             </Botao>
             <Botao className="px-4 py-2.5 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
               Sair
@@ -135,6 +132,7 @@ export default function Central() {
         </main>
       </div>
 
+      {perfil && <FichaJogador aoFechar={() => setPerfil(false)} />}
     </div>
   )
 }

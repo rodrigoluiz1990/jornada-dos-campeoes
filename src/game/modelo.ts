@@ -135,6 +135,10 @@ export interface ResultadoOficial {
   rivalId: string
   venceu: boolean
   wo: boolean
+  /** Semana e rank antes/depois da partida (Carreira); ausentes em saves antigos. */
+  semana?: number
+  rankAntes?: number
+  rank?: number
 }
 
 export type CategoriaFinanceira = 'treinador' | 'ginasio'

@@ -4,8 +4,8 @@ import type { Batalha } from '../game/modelo'
 export type TelaInicio = 'menu' | 'novo-jogo'
 
 export type TelaJogo =
-  | 'painel' | 'elenco' | 'treinamento' | 'estrategia' | 'calendario' | 'ranking' | 'ginasio'
-  | 'expedicoes' | 'insignias' | 'loja' | 'mochila' | 'financas' | 'rotom' | 'trofeus' | 'halldafama' | 'carreira' | 'configuracoes'
+  | 'painel' | 'elenco' | 'treinamento' | 'calendario' | 'ranking' | 'ginasio'
+  | 'expedicoes' | 'loja' | 'mochila' | 'financas' | 'rotom' | 'configuracoes'
   | 'partida'
 
 interface Aviso {

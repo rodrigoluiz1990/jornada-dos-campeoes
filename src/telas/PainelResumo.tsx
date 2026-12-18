@@ -45,17 +45,14 @@ export default function PainelResumo() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel titulo="Próxima partida oficial">
+        <Painel titulo="Próxima partida oficial" acoes={rival && <Botao onClick={() => ir('partida')}>⚔️ Iniciar partida</Botao>}>
           {rival ? (
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <Avatar src={rival.avatar} tamanho={52} />
-                <div>
-                  <div className="font-extrabold text-forte">{rival.nome}</div>
-                  <div className="text-xs text-slate-400">{rival.titulo} • Rank #{rival.rank} • {rival.equipe.length} Pokémon</div>
-                </div>
+            <div className="flex items-center gap-3">
+              <Avatar src={rival.avatar} tamanho={52} />
+              <div>
+                <div className="font-extrabold text-forte">{rival.nome}</div>
+                <div className="text-xs text-slate-400">{rival.titulo} • Rank #{rival.rank} • {rival.equipe.length} Pokémon</div>
               </div>
-              <Botao variante="primario" onClick={() => ir('partida')}>⚔️ Ir para a partida</Botao>
             </div>
           ) : exp ? (
             <p className="text-xs text-slate-400">

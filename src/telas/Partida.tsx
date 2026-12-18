@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { especie } from '../data/especies'
 import { efetividade } from '../data/tipos'
-import { adversarioDaSemana, jogarPartidaOficial, titulares } from '../game/acoes'
+import { adversarioDaSemana, titulares } from '../game/acoes'
 import type { Batalha, LinhaBatalha } from '../game/modelo'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado } from '../store/jogo'
@@ -9,7 +9,6 @@ import { useUi } from '../store/ui'
 import { Botao, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
 import { OutrasPartidas } from '../ui/confronto'
 import { Confronto } from '../ui/placares'
-import { useAcao } from '../ui/useAcao'
 
 export default function Partida() {
   const batalha = useUi((u) => u.batalha)
@@ -20,7 +19,6 @@ export default function Partida() {
 
 function PrePartida() {
   const s = useEstado()
-  const acao = useAcao()
   const { ir, assistir } = useUi()
   const rival = adversarioDaSemana(s)
 
@@ -65,6 +63,7 @@ function PrePartida() {
               </div>
             ))}
           </div>
+          <p className="text-[11px] text-slate-500 mt-3">Os titulares entram nessa ordem; Pokémon com HP zerado não lutam. Comece no botão ⚔️ Iniciar partida, no topo.</p>
         </Painel>
         <Painel titulo={`${rival.nome} (Rank #${rival.rank})`}>
           <div className="space-y-2.5">
@@ -82,7 +81,7 @@ function PrePartida() {
             })}
           </div>
         </Painel>
-        <Painel titulo="Análise de tipos">
+        <Painel titulo="Análise de tipos" className="lg:col-span-2">
           <div className="grid grid-cols-2 gap-3 text-xs">
             <div>
               <div className="font-extrabold text-emerald-400 mb-1">Suas vantagens</div>
@@ -93,12 +92,6 @@ function PrePartida() {
               {ameacas.length ? ameacas.map((v) => <div key={v} className="text-slate-300">{v}</div>) : <div className="text-slate-500">Nenhuma</div>}
             </div>
           </div>
-        </Painel>
-        <Painel titulo="Pronto?">
-          <p className="text-xs text-slate-400 mb-3">Os titulares entram na ordem do elenco. Pokémon com HP zerado não lutam.</p>
-          <Botao variante="primario" className="w-full py-3 text-sm" onClick={() => acao(jogarPartidaOficial)}>
-            ⚔️ Iniciar partida
-          </Botao>
         </Painel>
       </div>
     </>

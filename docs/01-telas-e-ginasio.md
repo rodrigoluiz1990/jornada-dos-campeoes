@@ -20,21 +20,22 @@ Tela Inicial
  └─ Opções
 
 CENTRAL DO TREINADOR (hub, como a tela principal do Brasfoot)
+ ├─ [avatar no topo] .. Ficha do jogador (também pela linha "(você)" do Ranking); os atalhos abrem em modal:
+ │    ├─ Insígnias ..... estojo de insígnias por região e situação da Elite 4
+ │    ├─ Hall da Fama .. troféus de liga e a foto de cada equipe campeã
+ │    ├─ Carreira ...... histórico, títulos, estatísticas
+ │    └─ Troféus ....... conquistas
  ├─ Elenco ............ equipe titular (6) + banco
  │    └─ Ficha do Pokémon
  ├─ Treinamento ....... plano semanal
- ├─ Estratégia ........ ordem de entrada e tática de batalha
  ├─ Calendário ........ partidas oficiais, torneios, defesas do ginásio
  ├─ Ranking Mundial ... tabela completa por divisão
  │    └─ Perfil do Treinador rival
  ├─ Ginásio ........... (ver seção 3)
  ├─ Expedições ........ captura de Pokémon, cidades, ginásios oficiais e Elite 4 por região
- ├─ Insígnias ......... estojo de insígnias por região e situação da Elite 4
  ├─ Loja / Mercado
  ├─ Finanças
  ├─ Rotom Phone ....... caixa de mensagens (equivalente aos e-mails do Brasfoot)
- ├─ Hall da Fama ...... troféus de liga e a foto de cada equipe campeã
- ├─ Carreira .......... histórico, títulos, estatísticas
  └─ [ CONTINUAR ► ] ... avança o tempo até o próximo evento
 
 PARTIDA (aberta pelo Calendário ou pelo CONTINUAR)
@@ -62,7 +63,6 @@ Layout fixo em todas as telas internas:
 ├──────────────┬───────────────────────────────────────────────────────┤
 │ Elenco       │                                                       │
 │ Treinamento  │            ÁREA DA TELA SELECIONADA                   │
-│ Estratégia   │                                                       │
 │ Calendário   │                                                       │
 │ Ranking      │                                                       │
 │ Ginásio  (!) │                                                       │
@@ -95,10 +95,11 @@ cansado, desafiante esperando, obra concluída).
 - Como cada nível pede mais XP (10 + 6n + n²/8), Pokémon de nível alto levam mais tempo. Não há nível máximo.
 - Pokémon em treino não lutam; retirar não perde XP.
 
-### 2.7 Estratégia
-- Ordem de entrada dos 6 titulares.
-- Tática geral: Ofensiva / Equilibrada / Defensiva.
-- Regras de troca, por exemplo "trocar se HP < 25%" ou "trocar se tiver desvantagem de tipo".
+### 2.7 Estratégia (sem menu próprio: vai para a Pré-Partida)
+- O menu Estratégia saiu; as opções entram na Pré-Partida (seção 2.11) quando a batalha for refeita:
+  - tática geral: Ofensiva / Equilibrada / Defensiva;
+  - regras de troca, por exemplo "trocar se HP < 25%" ou "trocar se tiver desvantagem de tipo".
+- A ordem de entrada dos titulares continua no Elenco (botão "Mudar ordem" na Pré-Partida).
 
 ### 2.8 Calendário
 - Visão mensal com partidas oficiais WCS, torneios, defesas agendadas do ginásio e fim de obras.
@@ -136,7 +137,9 @@ cansado, desafiante esperando, obra concluída).
 - Avatar, região, rank, equipe conhecida, tática preferida, histórico de confrontos com você.
 
 ### 2.11 Partida (3 etapas)
-1. **Pré-Partida**: lado a lado, as duas equipes com vantagens e desvantagens de tipo. Dá para ajustar ordem e tática.
+1. **Pré-Partida**: lado a lado, as duas equipes com vantagens e desvantagens de tipo. Dá para ajustar a ordem (e, no futuro,
+   a estratégia). A partida começa pelo botão do topo, que nessa tela vira "⚔️ Iniciar partida" (nas outras telas é
+   "⚔️ Jogar partida" e leva até a Pré-Partida).
 2. **Partida Simulada**: narração lance a lance ("Pikachu usou Choque do Trovão! É super efetivo!"), barras de HP. Ocupa a janela toda (sem menu lateral nem barra do topo) até o fim; a velocidade fica nas Configurações (Lenta/Normal/Rápida) e não há pausar nem pular. No fim, CONTINUAR volta ao jogo.
 3. **Pós-Partida**: resultado, pontos de ranking, prêmio em dinheiro, XP, evoluções, novo rank.
 
@@ -162,17 +165,24 @@ cansado, desafiante esperando, obra concluída).
   com 6 Pokémon cada (nível do líder + 3, +2 a cada membro), sem Centro Pokémon entre elas (dá para usar a Mochila).
   Perder encerra o desafio do dia. Vencer os quatro: troféu da região, bônus de ₽ 5.000 e registro no Hall da Fama.
 
-### 2.12a Insígnias (implementado)
-- Um estojo por região com liga: as 8 insígnias (apagadas até conquistar), líder e cidade, data da conquista.
-- Abaixo, a Elite 4 da região: bloqueada, liberada (onde ir) ou troféu conquistado.
+### 2.12a Insígnias (implementado, modal da ficha do jogador)
+- Uma aba por região com liga (🏆 na aba quando a Elite 4 foi vencida); abre na região da expedição ou na natal.
+- Na aba: as 8 insígnias (apagadas até conquistar), líder e cidade, data da conquista, e a Elite 4 da região:
+  bloqueada, liberada (onde ir) ou troféu conquistado.
 
-### 2.12b Hall da Fama (implementado)
+### 2.12b Hall da Fama (implementado, modal da ficha do jogador)
 - Prateleira com o troféu de cada região (aceso quando conquistado).
 - Mural de cada vitória sobre a Elite 4: moldura dourada com o treinador e a equipe campeã (espécie e nível no dia),
   data e semana. Vencer de novo a mesma liga gera outro registro.
 
 ### 2.13 Loja / Mercado
-- Itens (poções, Pokébolas, itens de batalha, pedras de evolução).
+- Itens por categoria: Cura, Pokébolas, Itens de Batalha, TMs e Evolução.
+- Evolução tem duas sub-abas (`src/data/evolucao.ts`):
+  - Pedras de evolução (₽ 3.000): as 10 pedras dos jogos com as evoluções oficiais. Usadas na Mochila, evoluem o
+    Pokémon na hora (nova espécie, tipos e stats; nível, golpes e a fração de HP continuam).
+  - Pedras de megaevolução (₽ 25.000): as 47 megapedras da 6ª e 7ª geração. Ficam guardadas na Mochila até a
+    Mega Evolução entrar na batalha nova.
+- O card mostra quem do elenco usa o item (TMs, pedras e megapedras).
 - Futuro: centro de trocas com outros treinadores.
 
 ### 2.14 Finanças
@@ -184,8 +194,16 @@ cansado, desafiante esperando, obra concluída).
 - Os únicos convites são os **desafios de ginásio** (Aceitar / Recusar no próprio cartão). A partida oficial é obrigatória e
   marcada pela Liga, sem convite.
 
-### 2.16 Carreira
-- Títulos, insígnias conquistadas, recordes, evolução do rank ao longo do tempo.
+### 2.16 Carreira (implementado, modal da ficha do jogador)
+- Abas:
+  - **Resumo**: início, semanas, rank atual e melhor rank; partidas oficiais (jogos, V/D, aproveitamento, W.O.,
+    maior sequência de vitórias, sequência atual, freguês e carrasco); insígnias, estojos completos, títulos de liga,
+    defesas do ginásio; elenco, Pokémon mais forte, total ganho e gasto.
+  - **Partidas oficiais**: tabela da mais recente à mais antiga (semana, data, adversário, resultado, rank e variação).
+  - **Evolução do rank**: gráfico de linha do rank depois de cada partida (rank 1 no topo), com dica ao passar o mouse.
+  - **Jornada**: linha do tempo de insígnias e títulos de liga (com a equipe campeã).
+- Cada partida oficial guarda a semana e o rank antes/depois (campos opcionais; saves antigos ficam sem eles e o
+  gráfico começa na próxima partida).
 
 ---
 
@@ -353,7 +371,13 @@ Feito na nona etapa:
 - Telas novas: Insígnias e Hall da Fama. Conquistas novas em Troféus (primeira insígnia, estojo completo, Hall da Fama, todas as ligas).
 - Save versão 9: insígnias e Hall da Fama vazios; expedição em andamento começa no dia 0, sem cidade.
 
+Feito na décima etapa:
+- Ficha do jogador (clique no avatar do topo ou na linha "(você)" do Ranking), no formato da ficha dos rivais.
+- Insígnias, Hall da Fama, Carreira e Troféus saíram do menu lateral e abrem em modal pela ficha.
+- Tela de Carreira com abas (seção 2.16).
+- Menu Estratégia removido (as opções vão para a Pré-Partida); "Iniciar partida" passou para o botão do topo.
+- Loja e Mochila com a categoria Evolução: pedras de evolução (já evoluem) e megapedras (seção 2.13).
+
 Próximos passos sugeridos:
-1. Batalha com tática, trocas e efeitos dos golpes de status (tela Estratégia).
+1. Batalha com tática, trocas e efeitos dos golpes de status (opções de estratégia na Pré-Partida); Mega Evolução.
 2. Evolução dos Pokémon.
-4. Carreira.
