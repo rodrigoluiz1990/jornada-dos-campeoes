@@ -1,5 +1,5 @@
 import { especie } from '../data/especies'
-import { aceitarDesafiante, recusarDesafiante, titulares } from '../game/acoes'
+import { aceitarDesafiante, jogarDefesa, recusarDesafiante } from '../game/acoes'
 import { insigniasDaRegiao, prestigioPorDerrota, prestigioPorVitoria } from '../game/ginasio'
 import type { Convite, Desafiante } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
@@ -32,9 +32,7 @@ export default function CartaoConvite({ convite }: { convite: Convite }) {
     )
   }
 
-  const semCondicao = !titulares(s).some((p) => p.hpAtual > 0)
-  const bloqueio = s.expedicao ? `Você está em expedição em ${s.expedicao.regiao}.` : semCondicao ? 'Nenhum titular com HP para lutar.' : null
-  return <CartaoDesafiante d={d} bloqueio={bloqueio} className="bg-slate-950/60" />
+  return <CartaoDesafiante d={d} className="bg-slate-950/60" />
 }
 
 /**
@@ -42,7 +40,11 @@ export default function CartaoConvite({ convite }: { convite: Convite }) {
  * de ginásio…), classe e rank, cidade e região; à direita os pokémons, o prestígio, a taxa, o prazo e os botões.
  * Desafiante genérico (sem ficha no ranking) mostra só "Treinador".
  */
-export function CartaoDesafiante({ d, bloqueio, className = '' }: { d: Desafiante; bloqueio: string | null; className?: string }) {
+/**
+ * Com `agendado` (o desafio já aceito), mostra o dia da batalha e, a partir da semana dela, o botão de defender; sem ele,
+ * o prazo para responder e os botões de aceitar (agenda a batalha) e recusar.
+ */
+export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiante; agendado?: string; className?: string }) {
   const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
@@ -82,9 +84,15 @@ export function CartaoDesafiante({ d, bloqueio, className = '' }: { d: Desafiant
           </div>
 
           <div className="truncate">{r && `${r.cidadeNatal} • ${r.regiao}`}</div>
-          <div className="text-right" title={`Espera mais ${d.semanasRestantes} semana(s)`}>
-            Responder até <b className="text-slate-300">{formatarData(somarDias(s.data, d.semanasRestantes * 7))}</b>
-          </div>
+          {agendado ? (
+            <div className="text-right">
+              Batalha em <b className="text-purple-300">{formatarData(agendado)}</b>
+            </div>
+          ) : (
+            <div className="text-right" title={`Espera mais ${d.semanasRestantes} semana(s)`}>
+              Responder até <b className="text-slate-300">{formatarData(somarDias(s.data, d.semanasRestantes * 7))}</b>
+            </div>
+          )}
         </div>
       </div>
 
@@ -97,15 +105,25 @@ export function CartaoDesafiante({ d, bloqueio, className = '' }: { d: Desafiant
             </span>
           ))}
         </div>
-        <div className="flex-1 text-[11px] text-amber-300 font-bold">{bloqueio}</div>
-        <div className="flex gap-1.5">
-          <Botao variante="sucesso" disabled={bloqueio !== null} onClick={() => acao((e) => aceitarDesafiante(e, d.id))}>
-            ⚔️ Aceitar
-          </Botao>
-          <Botao variante="perigo" onClick={() => acao((e) => recusarDesafiante(e, d.id))}>
-            Recusar
-          </Botao>
-        </div>
+        <div className="flex-1" />
+        {agendado ? (
+          agendado <= somarDias(s.data, 6) ? (
+            <Botao variante="sucesso" onClick={() => acao((e) => jogarDefesa(e, d.id))}>
+              ⚔️ Defender agora
+            </Botao>
+          ) : (
+            <span className="px-3 py-2 rounded-xl bg-purple-500/15 border border-purple-500/40 text-xs font-extrabold text-purple-300">📅 Batalha em {formatarData(agendado)}</span>
+          )
+        ) : (
+          <div className="flex gap-1.5">
+            <Botao variante="sucesso" onClick={() => acao((e) => aceitarDesafiante(e, d.id))} title="Marca a batalha para um dia da semana que vem">
+              📅 Aceitar
+            </Botao>
+            <Botao variante="perigo" onClick={() => acao((e) => recusarDesafiante(e, d.id))}>
+              Recusar
+            </Botao>
+          </div>
+        )}
       </div>
     </div>
   )

@@ -28,6 +28,8 @@ interface Cena {
   fim: boolean
   estado: (lado: Lado, i: number) => EstadoMoldura
   vivos: (lado: Lado) => number
+  /** Posições de Pokémon por lado: o tamanho da maior equipe da partida (1, 2, 3 ou 6). */
+  posicoes: number[]
 }
 
 function useCena(batalha: Batalha, passo: number, fim: boolean): Cena {
@@ -45,10 +47,10 @@ function useCena(batalha: Batalha, passo: number, fim: boolean): Cena {
       return linha[lado].ativo === i ? 'ativo' : 'normal'
     },
     vivos: (lado) => linha[lado].hp.filter((h) => h > 0).length,
+    posicoes: Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length) }, (_, i) => i),
   }
 }
 
-const SEIS = [0, 1, 2, 3, 4, 5]
 
 const FORMAS = {
   quadrado: undefined,
@@ -320,7 +322,7 @@ function Indigo({ c }: { c: Cena }) {
         {retrato('b', '#16a34a')}
       </div>
       <div className="mt-9 mb-7 space-y-1">
-        {SEIS.map((i) => (
+        {c.posicoes.map((i) => (
           <div key={i} className="flex items-center gap-2 sm:gap-3">
             {barra('a', i)}
             {linha('a', i)}
@@ -351,8 +353,8 @@ function Laranja({ c }: { c: Cena }) {
       <div className="flex items-start justify-center gap-3 sm:gap-8">
         {lateral('a', '#b91c1c')}
         <div className="flex gap-4">
-          <div className="flex flex-col gap-0.5">{SEIS.map((i) => <Slot key={i} c={c} lado="a" i={i} forma="reto" tam={58} altura={46} semVida tema={temaA} />)}</div>
-          <div className="flex flex-col gap-0.5">{SEIS.map((i) => <Slot key={i} c={c} lado="b" i={i} forma="reto" tam={58} altura={46} semVida tema={temaB} />)}</div>
+          <div className="flex flex-col gap-0.5">{c.posicoes.map((i) => <Slot key={i} c={c} lado="a" i={i} forma="reto" tam={58} altura={46} semVida tema={temaA} />)}</div>
+          <div className="flex flex-col gap-0.5">{c.posicoes.map((i) => <Slot key={i} c={c} lado="b" i={i} forma="reto" tam={58} altura={46} semVida tema={temaB} />)}</div>
         </div>
         {lateral('b', '#15803d')}
       </div>
@@ -366,10 +368,10 @@ const HOENN_RY = 40
 const HOENN_PROPORCAO = 2.1
 
 /**
- * Ângulos (paramétricos) de 12 pontos igualmente espaçados pelo comprimento do contorno da elipse, começando meio passo
+ * Ângulos (paramétricos) de 2n pontos igualmente espaçados pelo comprimento do contorno da elipse, começando meio passo
  * depois do topo e seguindo pela esquerda. Ângulos iguais numa elipse larga deixariam os pontos dos lados mais juntos.
  */
-const ANGULOS_HOENN = (() => {
+const angulosHoenn = (porLado: number) => {
   const rx = HOENN_RX
   const ry = HOENN_RY / HOENN_PROPORCAO // na mesma unidade do rx (% da largura)
   const passos = 2000
@@ -380,19 +382,19 @@ const ANGULOS_HOENN = (() => {
     acumulado.push(acumulado[k - 1] + Math.hypot(rx * (Math.cos(t1) - Math.cos(t0)), ry * (Math.sin(t1) - Math.sin(t0))))
   }
   const total = acumulado[passos]
-  return Array.from({ length: 12 }, (_, n) => {
-    const alvo = ((n + 0.5) / 12) * total
+  return Array.from({ length: porLado * 2 }, (_, n) => {
+    const alvo = ((n + 0.5) / (porLado * 2)) * total
     const k = acumulado.findIndex((l) => l >= alvo)
     return Math.PI / 2 + (k / passos) * 2 * Math.PI
   })
-})()
+}
 
 function Hoenn({ c }: { c: Cena }) {
   const tema = { borda: '#e8dcb0', ativo: '#f97316', fundo: '#1f2937' }
   // Seis círculos de cada lado em volta da pista oval, à mesma distância entre si: A desce pela metade esquerda a partir
   // do topo, B é o espelho na direita.
   const posicao = (lado: Lado, i: number): CSSProperties => {
-    const t = ANGULOS_HOENN[i]
+    const t = angulosHoenn(c.posicoes.length)[i]
     const x = HOENN_RX * Math.cos(t) * (lado === 'a' ? 1 : -1)
     return { position: 'absolute', left: `${50 + x}%`, top: `${50 - HOENN_RY * Math.sin(t)}%`, transform: 'translate(-50%, -50%)' }
   }
@@ -400,8 +402,8 @@ function Hoenn({ c }: { c: Cena }) {
     <div className="rounded-2xl p-3 border border-blue-900" style={{ background: 'linear-gradient(180deg, #1e3a8a, #0f1f4d)' }}>
       <div className="relative mx-auto w-full max-w-3xl aspect-[2.1/1]">
         <div className="absolute inset-[6%_4%] rounded-[50%] border-[14px]" style={{ borderColor: '#e8dcb0', background: '#3157a8' }} />
-        {SEIS.map((i) => <Slot key={`a${i}`} c={c} lado="a" i={i} forma="circulo" tam={52} tema={tema} style={posicao('a', i)} />)}
-        {SEIS.map((i) => <Slot key={`b${i}`} c={c} lado="b" i={i} forma="circulo" tam={52} tema={tema} style={posicao('b', i)} />)}
+        {c.posicoes.map((i) => <Slot key={`a${i}`} c={c} lado="a" i={i} forma="circulo" tam={52} tema={tema} style={posicao('a', i)} />)}
+        {c.posicoes.map((i) => <Slot key={`b${i}`} c={c} lado="b" i={i} forma="circulo" tam={52} tema={tema} style={posicao('b', i)} />)}
         <div className="absolute inset-0 flex items-center justify-center gap-3 sm:gap-5">
           <div className="flex flex-col items-center gap-1 w-28">
             <Retrato lado={c.batalha.a} tam={76} borda="#dc2626" fundo="#7f1d1d" />
@@ -435,8 +437,8 @@ function Sinnoh({ c }: { c: Cena }) {
       style={{ background: 'repeating-conic-gradient(from 0deg at 50% 50%, #f97316 0 6deg, #c2410c 6deg 12deg), radial-gradient(#fde68a, #ea580c)', backgroundBlendMode: 'overlay' }}
     >
       <div className="relative mx-auto w-full max-w-3xl aspect-[2.3/1]">
-        {SEIS.map((i) => <Slot key={`a${i}`} c={c} lado="a" i={i} forma="octogono" tam={54} tema={tema} style={posicao('a', i)} />)}
-        {SEIS.map((i) => <Slot key={`b${i}`} c={c} lado="b" i={i} forma="octogono" tam={54} tema={tema} style={posicao('b', i)} />)}
+        {c.posicoes.map((i) => <Slot key={`a${i}`} c={c} lado="a" i={i} forma="octogono" tam={54} tema={tema} style={posicao('a', i)} />)}
+        {c.posicoes.map((i) => <Slot key={`b${i}`} c={c} lado="b" i={i} forma="octogono" tam={54} tema={tema} style={posicao('b', i)} />)}
         <div className="absolute inset-0 flex items-center justify-center gap-2 sm:gap-4">
           <div className="flex flex-col items-center gap-1 w-28">
             <Retrato lado={c.batalha.a} tam={84} borda="linear-gradient(#fde68a, #b45309)" fundo="#451a03" />
@@ -460,7 +462,7 @@ function Unova({ c }: { c: Cena }) {
   const tema = { borda: '#22d3ee', ativo: '#fde047', fundo: '#0c1a3a' }
   const lado = (l: Lado) => (
     <div className={`flex items-center gap-3 ${l === 'b' ? 'flex-row-reverse' : ''}`}>
-      <div className="flex flex-col gap-1.5">{SEIS.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="circulo" tam={40} tema={tema} />)}</div>
+      <div className="flex flex-col gap-1.5">{c.posicoes.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="circulo" tam={40} tema={tema} />)}</div>
       <div className="w-32 sm:w-40 rounded-xl p-[3px] shadow-[0_0_18px_#22d3ee80]" style={{ background: 'linear-gradient(#67e8f9, #0891b2)' }}>
         <div className="rounded-[9px] bg-gradient-to-b from-sky-900 to-slate-950 p-2 flex flex-col items-center gap-2">
           <img src={c.batalha[l].avatar} alt="" className="w-full aspect-[3/4] object-contain" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
@@ -492,7 +494,7 @@ function Kalos({ c }: { c: Cena }) {
         <Retrato lado={c.batalha[l]} tam={100} forma="hexagono" borda={l === 'a' ? '#1d4ed8' : '#dc2626'} fundo="#f8fafc" />
         <Nome fim={c.fim} lado={c.batalha[l]} alinhar="center" claro={l === 'b'} className="w-28" />
       </div>
-      <div className="grid grid-cols-2 gap-1">{SEIS.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="hexagono" tam={46} tema={tema} />)}</div>
+      <div className="grid grid-cols-2 gap-1">{c.posicoes.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="hexagono" tam={46} tema={tema} />)}</div>
     </div>
   )
   return (
@@ -523,7 +525,7 @@ function Alola({ c }: { c: Cena }) {
           <Nome fim={c.fim} lado={c.batalha[l]} alinhar={l === 'a' ? 'left' : 'right'} />
         </div>
         <div className={`relative mt-auto flex gap-1.5 ${l === 'b' ? 'flex-row-reverse' : ''}`}>
-          {SEIS.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="circulo" tam={40} tema={tema} />)}
+          {c.posicoes.map((i) => <Slot key={i} c={c} lado={l} i={i} forma="circulo" tam={40} tema={tema} />)}
         </div>
       </div>
     )

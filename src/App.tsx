@@ -37,7 +37,7 @@ export default function App() {
       {aviso && (
         <div
           key={aviso.id}
-          className={`fixed bottom-4 right-4 z-50 max-w-sm px-4 py-3 rounded-2xl bg-slate-900 border text-forte text-xs font-bold shadow-2xl ${
+          className={`fixed top-3 left-1/2 -translate-x-1/2 z-[80] max-w-md px-4 py-3 rounded-2xl bg-slate-900 border text-forte text-xs font-bold shadow-2xl ${
             aviso.tipo === 'ok' ? 'border-emerald-500/60' : 'border-rose-500/60'
           }`}
         >

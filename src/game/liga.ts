@@ -4,7 +4,7 @@ import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '.
 import type { Tipo } from '../data/tipos'
 import { montarEquipe } from '../data/treinadores'
 import {
-  aplicarResultadoEquipe, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
+  aplicarResultadoEquipe, comResumo, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
@@ -215,7 +215,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
     s.insignias.push({ id: g.insignia.id, regiao: exp.regiao, cidade: g.cidade, lider: g.lider, data })
     const premio = 300 + info.nivel * 20
     movimentar(s, premio, `Vitória no ginásio de ${g.cidade}`, 'treinador')
-    resumo.push(`Você conquistou a ${g.insignia.nome}!`, `Prêmio: ${formatarDinheiro(premio)}`)
+    resumo.push(`Você conquistou a ${g.insignia.nome}!`, `💰 Prêmio: +${formatarDinheiro(premio)}`)
     destaque = `🎖️ ${g.insignia.nome}`
     registrarEvento(s, `${g.insignia.nome} (${g.lider})`, 'liga', data)
     const liga = ligaDaRegiao(exp.regiao)!
@@ -242,7 +242,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
     data,
     a: ladoA,
     b: ladoB,
-    linhas: sim.linhas,
+    linhas: comResumo(sim.linhas, resumo),
     vencedor: sim.vencedor,
     resumo,
     destaque,
@@ -274,7 +274,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
   if (venceu) {
     const premio = 500 + info.nivel * 25
     movimentar(s, premio, `Vitória sobre ${info.nome} (${liga.nomeElite} de ${exp.regiao})`, 'treinador')
-    resumo.push(`Prêmio: ${formatarDinheiro(premio)}`)
+    resumo.push(`💰 Prêmio: +${formatarDinheiro(premio)}`)
     exp.elite = i + 1
     if (exp.elite < liga.elite.length) {
       resumo.push(`Próximo adversário: ${liga.elite[exp.elite]}. Use itens da Mochila se precisar: aqui não há Centro Pokémon.`)
@@ -319,7 +319,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
     data,
     a: ladoA,
     b: ladoB,
-    linhas: sim.linhas,
+    linhas: comResumo(sim.linhas, resumo),
     vencedor: sim.vencedor,
     resumo,
     destaque,

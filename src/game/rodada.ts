@@ -122,13 +122,27 @@ function formarPares(rivais: Rival[]): [Rival, Rival][] {
   return pares
 }
 
+/** Os 8 melhores do ranking (Classe Mestre): entre eles a partida é a final do mundial, 6x6. */
+export const RANK_FINAL_MUNDIAL = 8
+
+/** Pokémon por lado numa partida oficial: 6x6 entre dois dos 8 melhores; senão 1x1, 2x2 ou 3x3, sorteado. */
+export function formatoPartida(rankA: number, rankB: number): number {
+  return rankA <= RANK_FINAL_MUNDIAL && rankB <= RANK_FINAL_MUNDIAL ? 6 : 1 + Math.floor(Math.random() * 3)
+}
+
+/** Formato da partida oficial do jogador nesta semana (saves antigos: 3x3, ou 6x6 entre os 8 melhores). */
+export function formatoDaSemana(s: EstadoJogo, rankRival: number): number {
+  return s.formatoSemana ?? (s.jogador.rank <= RANK_FINAL_MUNDIAL && rankRival <= RANK_FINAL_MUNDIAL ? 6 : 3)
+}
+
 /** Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). */
 function jogarPartida(a: Rival, b: Rival): PartidaRodada {
+  const n = formatoPartida(a.rank, b.rank)
   const sim = simularBatalha(
-    { nome: a.nome, avatar: a.avatar, equipe: a.equipe.map(deResumo) },
-    { nome: b.nome, avatar: b.avatar, equipe: b.equipe.map(deResumo) },
+    { nome: a.nome, avatar: a.avatar, equipe: a.equipe.slice(0, n).map(deResumo) },
+    { nome: b.nome, avatar: b.avatar, equipe: b.equipe.slice(0, n).map(deResumo) },
   )
-  const lado = (r: Rival) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: r.equipe.map((p) => p.dex) })
+  const lado = (r: Rival) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: r.equipe.slice(0, n).map((p) => p.dex) })
   const [venc, perd] = sim.vencedor === 'a' ? [a, b] : [b, a]
   aplicarPontos(venc, perd)
   venc.dinheiro += premioPartida(true, perd.rank)

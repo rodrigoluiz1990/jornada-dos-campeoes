@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { adversarioDaSemana, avancarSemana, jogarPartidaOficial } from '../game/acoes'
+import { adversarioDaSemana, avancarSemana, defesasDaSemana, jogarDefesa, jogarPartidaOficial } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
@@ -17,6 +17,7 @@ import Ginasio from './ginasio/Ginasio'
 import Loja from './Loja'
 import Mochila from './Mochila'
 import Configuracoes from './Configuracoes'
+import TelaComoJogar from './TelaComoJogar'
 import PainelResumo from './PainelResumo'
 import Partida, { Narracao } from './Partida'
 import Ranking from './Ranking'
@@ -43,6 +44,7 @@ const MENU: ItemMenu[] = [
   { id: 'financas', rotulo: 'Finanças', icone: '💰', tela: Financas },
   { id: 'rotom', rotulo: 'Rotom Phone', icone: '📱', tela: Rotom },
   { id: 'configuracoes', rotulo: 'Configurações', icone: '⚙️', tela: Configuracoes },
+  { id: 'comoJogar', rotulo: 'Como Jogar', icone: '📖', tela: TelaComoJogar },
 ]
 
 export default function Central() {
@@ -53,6 +55,7 @@ export default function Central() {
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
   const rival = adversarioDaSemana(s)
+  const defesa = defesasDaSemana(s)[0]
   const Tela = tela === 'partida' ? Partida : (MENU.find((m) => m.id === tela)?.tela ?? PainelResumo)
 
   // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
@@ -69,6 +72,7 @@ export default function Central() {
   function continuar() {
     if (naPrePartida) acao(jogarPartidaOficial)
     else if (rival) ir('partida')
+    else if (defesa) acao((e) => jogarDefesa(e, defesa.id))
     else acao(avancarSemana)
   }
 
@@ -110,9 +114,9 @@ export default function Central() {
               variante="sucesso"
               className="px-6 py-2.5 text-sm"
               onClick={continuar}
-              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : defesa ? `Defender o ginásio contra ${defesa.nome} (${formatarData(defesa.data)})` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : 'CONTINUAR ▶'}
+              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : defesa ? '🏛️ Defender ginásio' : 'CONTINUAR ▶'}
             </Botao>
             <Botao className="px-4 py-2.5 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
               Sair

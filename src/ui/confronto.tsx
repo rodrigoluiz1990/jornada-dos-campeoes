@@ -7,7 +7,6 @@ import { useUi } from '../store/ui'
 import { Avatar, Painel, Sprite } from './componentes'
 import { useIdTreinador } from './idTreinador'
 
-const MAX_EQUIPE = 6
 export const COR_A = '#10b981'
 export const COR_B = '#f43f5e'
 
@@ -15,7 +14,7 @@ export const COR_B = '#f43f5e'
 
 export type EstadoMoldura = 'vazio' | 'oculto' | 'normal' | 'ativo' | 'ko'
 
-/** Placar redondo: o número de Pokémon de pé de cada lado, com um anel de 6 fatias por lado que apagam a cada nocaute. */
+/** Placar redondo: o número de Pokémon de pé de cada lado, com um anel de uma fatia por Pokémon (meia volta por lado) que apagam a cada nocaute. */
 export function Placar({ vivosA, totalA, vivosB, totalB }: { vivosA: number; totalA: number; vivosB: number; totalB: number }) {
   const raio = 70
   const centro = 74
@@ -27,14 +26,16 @@ export function Placar({ vivosA, totalA, vivosB, totalB }: { vivosA: number; tot
     const [x4, y4] = ponto(inicio, raio - 18)
     return `M${x1},${y1} A${raio},${raio} 0 0 1 ${x2},${y2} L${x3},${y3} A${raio - 18},${raio - 18} 0 0 0 ${x4},${y4} Z`
   }
-  // Lado A ocupa a metade esquerda (de baixo para cima), lado B a direita (de cima para baixo).
-  const fatias = Array.from({ length: MAX_EQUIPE * 2 }, (_, k) => {
-    const ladoA = k < MAX_EQUIPE
-    const i = ladoA ? k : k - MAX_EQUIPE
-    const inicio = ladoA ? 90 + i * 30 : 270 + i * 30
+  // Lado A ocupa a metade esquerda (de baixo para cima), lado B a direita (de cima para baixo); uma fatia por Pokémon.
+  const n = Math.max(1, totalA, totalB)
+  const passo = 180 / n
+  const fatias = Array.from({ length: n * 2 }, (_, k) => {
+    const ladoA = k < n
+    const i = ladoA ? k : k - n
+    const inicio = ladoA ? 90 + i * passo : 270 + i * passo
     const [vivos, total, cor] = ladoA ? [vivosA, totalA, COR_A] : [vivosB, totalB, COR_B]
     const preenchimento = i < vivos ? cor : i < total ? '#334155' : '#1e293b'
-    return <path key={k} d={fatia(inicio + 1.5, inicio + 28.5)} fill={preenchimento} />
+    return <path key={k} d={fatia(inicio + 1.5, inicio + passo - 1.5)} fill={preenchimento} />
   })
   return (
     <svg viewBox="0 0 148 148" className="w-[60px] h-[60px] shrink-0 drop-shadow-lg">
@@ -166,7 +167,7 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
       {/* A segunda linha de cada par sobe 30% da altura (menos uma folga) para o corte dela encaixar no da de cima; a
           moldura externa recua 75% da largura, até onde começa o corte da interna. Entre os pares, um espaço normal. */}
       <div className="mt-2">
-        {Array.from({ length: MAX_EQUIPE }, (_, i) => (
+        {Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length) }, (_, i) => (
           <div key={i} className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${i % 2 ? '-mt-[9px] sm:-mt-[10px]' : i > 0 ? 'mt-1.5' : ''}`}>
             <div className={`flex justify-end ${i % 2 ? '' : 'mr-[60px] sm:mr-[72px]'}`}>{moldura('a', i)}</div>
             <div className="flex items-center gap-1.5">
@@ -201,10 +202,10 @@ function FundoJohto({ children }: { children: ReactNode }) {
 // ---------- Outras partidas da rodada ----------
 
 /** Pokébolas da equipe; o primeiro Pokémon fica mais perto do centro (`espelhado` no lado esquerdo). */
-function Pokebolas({ equipe, kos, espelhado }: { equipe: number[]; kos: Set<number>; espelhado: boolean }) {
+function Pokebolas({ equipe, kos, espelhado, n }: { equipe: number[]; kos: Set<number>; espelhado: boolean; n: number }) {
   return (
     <div className={`flex gap-1 ${espelhado ? 'flex-row-reverse' : ''}`}>
-      {Array.from({ length: MAX_EQUIPE }, (_, i) =>
+      {Array.from({ length: n }, (_, i) =>
         i < equipe.length ? (
           <span
             key={i}
@@ -262,14 +263,14 @@ export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: Part
               <div className="flex justify-end min-w-0">
                 <Treinador {...p.a} rankDepois={p.rankDepois.a} venceu={p.vencedor === 'a'} fim={fim} espelhado={false} aoAbrir={() => abrirFicha(p.a.id)} />
               </div>
-              <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado />
+              <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado n={Math.max(p.a.equipe.length, p.b.equipe.length)} />
               <div className="w-16 text-center">
                 {fim && <div className="text-[9px] font-black text-slate-500 uppercase">Fim</div>}
                 <div className="font-black text-forte">
                   {p.a.equipe.length - kosA.size} × {p.b.equipe.length - kosB.size}
                 </div>
               </div>
-              <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} />
+              <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={Math.max(p.a.equipe.length, p.b.equipe.length)} />
               <div className="flex justify-start min-w-0">
                 <Treinador {...p.b} rankDepois={p.rankDepois.b} venceu={p.vencedor === 'b'} fim={fim} espelhado aoAbrir={() => abrirFicha(p.b.id)} />
               </div>

@@ -326,11 +326,15 @@ export function Vazio({ children }: { children: ReactNode }) {
   return <p className="text-xs text-slate-400 text-center py-6">{children}</p>
 }
 
-export function Estatistica({ rotulo, valor, cor = 'text-forte' }: { rotulo: string; valor: ReactNode; cor?: string }) {
+/** Número em destaque; `extra` aparece ao lado do valor (ex.: a variação na semana). */
+export function Estatistica({ rotulo, valor, cor = 'text-forte', extra }: { rotulo: string; valor: ReactNode; cor?: string; extra?: ReactNode }) {
   return (
     <div className="rounded-xl bg-slate-900/80 border border-slate-800 px-3 py-2">
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{rotulo}</div>
-      <div className={`text-base font-black ${cor}`}>{valor}</div>
+      <div className="flex items-baseline gap-2 flex-wrap">
+        <span className={`text-base font-black ${cor}`}>{valor}</span>
+        {extra}
+      </div>
     </div>
   )
 }

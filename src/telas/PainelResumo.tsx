@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { especie } from '../data/especies'
 import { adversarioDaSemana, titulares } from '../game/acoes'
+import { formatoDaSemana } from '../game/rodada'
 import { RANK_LICENCA } from '../game/divisao'
 import { faixaPrestigio, ginasioAtivo, insigniasDaRegiao, instalacaoInfo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
@@ -8,6 +9,18 @@ import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import CartaoConvite from '../ui/CartaoConvite'
 import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, PokemonLinha, Sprite, TituloTela } from '../ui/componentes'
+
+/** Variação com seta e cor (positivo = melhorou); nada quando não há referência. */
+function variacao(delta: number | undefined, sufixo: string) {
+  if (delta === undefined) return null
+  if (delta === 0) return <span className="text-[11px] font-bold text-slate-500" title="Desde a semana passada">= 0{sufixo}</span>
+  return (
+    <span className={`text-[11px] font-black ${delta > 0 ? 'text-emerald-400' : 'text-rose-400'}`} title="Desde a semana passada">
+      {delta > 0 ? '▲' : '▼'} {Math.abs(delta)}
+      {sufixo}
+    </span>
+  )
+}
 
 export default function PainelResumo() {
   const s = useEstado()
@@ -29,6 +42,11 @@ export default function PainelResumo() {
   const g = s.ginasio
   const equipe = titulares(s)
 
+  // Variação desde o fim da semana passada (ou, em saves antigos, desde antes da última partida oficial).
+  const semanaPassada = s.historicoSemanal?.at(-1)
+  const rankAntes = semanaPassada?.rank ?? s.historicoOficial.at(-1)?.rankAntes
+  const pontosAntes = semanaPassada?.pontos
+
   const alertas: string[] = []
   const cansados = equipe.filter((p) => p.hpAtual < p.stats.hp * 0.3)
   if (cansados.length > 0) alertas.push(`${cansados.map((p) => p.nome).join(', ')} com HP baixo.`)
@@ -39,8 +57,8 @@ export default function PainelResumo() {
       <TituloTela titulo={`Bem-vindo, ${s.jogador.nome}`} subtitulo={`${formatarData(s.data)} • Semana ${s.semana}`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Estatistica rotulo="Rank Mundial" valor={`#${s.jogador.rank}`} cor="text-sky-400" />
-        <Estatistica rotulo="Pontos" valor={s.jogador.pontos} />
+        <Estatistica rotulo="Rank Mundial" valor={`#${s.jogador.rank}`} cor="text-sky-400" extra={variacao(rankAntes === undefined ? undefined : rankAntes - s.jogador.rank, ' pos.')} />
+        <Estatistica rotulo="Pontos" valor={s.jogador.pontos} extra={variacao(pontosAntes === undefined ? undefined : s.jogador.pontos - pontosAntes, ' pts')} />
         <Estatistica rotulo="Dinheiro" valor={formatarDinheiro(s.jogador.dinheiro)} cor="text-emerald-400" />
         <Estatistica rotulo="Prestígio do Ginásio" valor={ginasioAtivo(g) ? g.prestigio : '—'} cor="text-purple-300" />
       </div>
@@ -63,7 +81,12 @@ export default function PainelResumo() {
                       ))}
                     </span>
                   </div>
-                  <div className="font-bold text-slate-300 truncate">{rival.titulo}</div>
+                  <div className="font-bold text-slate-300 truncate">
+                    {rival.titulo}
+                    <span className="ml-2 px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/40 text-sky-300 font-black" title="Pokémon por lado">
+                      {formatoDaSemana(s, rival.rank)}x{formatoDaSemana(s, rival.rank)}
+                    </span>
+                  </div>
                   <div className="flex items-center gap-1.5">
                     <DivisaoTag rank={rival.rank} />
                     <span className="text-sky-400 font-bold">Rank #{rival.rank}</span>
@@ -74,7 +97,7 @@ export default function PainelResumo() {
                 </div>
               </div>
               <div className="flex gap-0.5 mt-2">
-                {rival.equipe.map((p, i) => (
+                {rival.equipe.slice(0, formatoDaSemana(s, rival.rank)).map((p, i) => (
                   <span key={i} title={`${especie(p.dex).nome} Nv. ${p.nivel}`}>
                     <Sprite dex={p.dex} tamanho={32} />
                   </span>
@@ -106,6 +129,18 @@ export default function PainelResumo() {
               {g.obra && (
                 <div>🏗️ Obra: {instalacaoInfo(g.obra.alvo).nome} — {g.obra.semanasRestantes} semana(s)</div>
               )}
+            </div>
+          )}
+          {(g.agendados ?? []).length > 0 && (
+            <div className="mt-3 space-y-1">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">Defesas agendadas</div>
+              {(g.agendados ?? []).map((d) => (
+                <div key={d.id} className="flex items-center gap-2 text-xs text-slate-300">
+                  <Avatar src={d.avatar} tamanho={26} />
+                  <b className="text-forte">{d.nome}</b>
+                  <span className="text-slate-400">• {formatarData(d.data)}</span>
+                </div>
+              ))}
             </div>
           )}
           {convites.length > 0 && (

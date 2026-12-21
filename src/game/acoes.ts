@@ -13,12 +13,12 @@ import {
   insigniaOficial, instalacaoInfo, nivelMaximo, podeComprarLicenca, prestigioPorDerrota, prestigioPorVitoria, recuperacaoSemanal,
   semanasRestantesTreino, sortearChegadas, vagasTreino, xpDiarioTreino, type ConfigFundacao,
 } from './ginasio'
-import type { Batalha, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalha, Planta, Pokemon, TipoEvento } from './modelo'
+import type { Batalha, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalha, LinhaBatalha, Planta, Pokemon, TipoEvento } from './modelo'
 import { MAX_TITULARES } from './modelo'
 import { decoracoesNoMapa, gerarPlanta, posicionarInstalacao, problemasPlanta } from './planta'
 import { criarPokemon, deResumo, evolucaoPorNivel, evoluir, ganharXp, golpesAprendidos, recuperarHp } from './pokemon'
-import { aplicarPontos, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
-import { formatarDinheiro, inteiro, novoId, somarDias, sortear, sortearPonderado } from './util'
+import { aplicarPontos, formatoDaSemana, formatoPartida, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
+import { formatarData, formatarDinheiro, inteiro, limitar, novoId, somarDias, sortear, sortearPonderado } from './util'
 
 export interface Resultado {
   ok: boolean
@@ -109,12 +109,13 @@ export function marcarPartidaSemanal(s: EstadoJogo): void {
   const perto = [...mesmos].sort((a, b) => Math.abs(a.rank - s.jogador.rank) - Math.abs(b.rank - s.jogador.rank)).slice(0, 8)
   const rival = sortear(perto.length > 0 ? perto : s.rivais)
   s.adversarioSemanaId = rival.id
+  s.formatoSemana = formatoPartida(s.jogador.rank, rival.rank)
   registrarEvento(s, `WCS vs ${rival.nome}`, 'oficial')
   enviarMensagem(
     s,
     'Organização WCS',
     `Partida oficial da semana: ${rival.nome}`,
-    `Sua partida oficial desta semana é contra ${rival.nome} (${rival.titulo}, rank #${rival.rank}). Ela é obrigatória: monte a equipe e jogue antes de avançar a semana.`,
+    `Sua partida oficial desta semana é contra ${rival.nome} (${rival.titulo}, rank #${rival.rank}), no formato ${s.formatoSemana}x${s.formatoSemana}: entram os ${s.formatoSemana === 1 ? 'seu primeiro titular' : `seus ${s.formatoSemana} primeiros titulares`} com HP. Ela é obrigatória: monte a equipe e jogue antes de avançar a semana.`,
   )
 }
 
@@ -143,6 +144,13 @@ export function aplicarResultadoEquipe(s: EstadoJogo, hpFinal: number[], xp: num
   return resumo
 }
 
+/** Fecha a narração com o resumo da partida (dinheiro ganho, pontos, prestígio, níveis), no estado final do placar. */
+export function comResumo(linhas: LinhaBatalha[], resumo: string[]): LinhaBatalha[] {
+  const ultima = linhas[linhas.length - 1]
+  if (!ultima) return linhas
+  return [...linhas, ...resumo.map((texto): LinhaBatalha => ({ texto, destaque: 'resumo', a: ultima.a, b: ultima.b }))]
+}
+
 /** EXP por nocaute em cada tipo de batalha: o nível do Pokémon derrotado vezes o fator. */
 export const xpPorNivel = (fator: number) => (derrotado: Pokemon) => derrotado.nivel * fator
 
@@ -151,9 +159,20 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   if (!rival) return falha('A partida oficial desta semana já foi jogada.')
   if (!titulares(s).some((p) => p.hpAtual > 0)) return perderPorWO(s, rival.id, rival.nome)
 
-  const ladoA = ladoJogador(s)
-  const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: rival.equipe.map(deResumo) }
+  // Formato da semana: entram os N primeiros titulares com HP (e os N primeiros da equipe do rival).
+  const n = formatoDaSemana(s, rival.rank)
+  const todos = titulares(s)
+  const indices = todos.map((_, i) => i).filter((i) => todos[i].hpAtual > 0).slice(0, n)
+  const ladoA = { ...ladoJogador(s), equipe: indices.map((i) => structuredClone(todos[i])) }
+  const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: rival.equipe.slice(0, n).map(deResumo) }
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
+  // HP e EXP voltam para a posição de cada um entre os titulares.
+  const hpFinal = todos.map((p) => p.hpAtual)
+  const xpFinal = todos.map(() => 0)
+  indices.forEach((t, i) => {
+    hpFinal[t] = sim.hpFinalA[i]
+    xpFinal[t] = sim.xpA[i]
+  })
   const venceu = sim.vencedor === 'a'
 
   const resumo: string[] = []
@@ -166,20 +185,20 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
     const premio = premioPartida(true, rival.rank)
     ganho = premio
     movimentar(s, premio, `Vitória oficial vs ${rival.nome}`, 'treinador')
-    resumo.push(`Prêmio: ${formatarDinheiro(premio)}`)
+    resumo.push(`💰 Prêmio: +${formatarDinheiro(premio)}`)
   } else {
     movimentar(s, 150, `Cachê de participação vs ${rival.nome}`, 'treinador')
-    resumo.push(`Cachê de participação: ${formatarDinheiro(150)}`)
+    resumo.push(`💰 Cachê de participação: +${formatarDinheiro(150)}`)
   }
   // O resto da classe joga a rodada da semana ao mesmo tempo, e o ranking é reordenado com os pontos de todos.
   const rankRivalAntes = rival.rank
   const outras = jogarRodada(s, [rival.id])
   registrarPartidaRival(rival, { data: s.data, semana: s.semana, adversarioId: 'jogador', venceu: !venceu, rankAntes: rankRivalAntes, rank: rival.rank })
   rival.equipe = equipeGerada(rival.rank, rival.especies)
-  resumo.push(`Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos}) • Rank: #${rankAntes} → #${s.jogador.rank}`)
+  resumo.push(`📈 Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos}) • Rank: #${rankAntes} → #${s.jogador.rank}`)
   ladoA.rankDepois = s.jogador.rank
   ladoB.rankDepois = rival.rank
-  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
+  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal))
 
   if (rankAntes > RANK_LICENCA && s.jogador.rank <= RANK_LICENCA) {
     enviarMensagem(
@@ -193,11 +212,11 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const batalha: Batalha = {
     id: novoId('bat'),
     contexto: 'oficial',
-    titulo: `Partida Oficial WCS — Semana ${s.semana}`,
+    titulo: `Partida Oficial WCS — Semana ${s.semana} • ${n}x${n}${n === 6 ? ' (final do mundial)' : ''}`,
     data: s.data,
     a: ladoA,
     b: ladoB,
-    linhas: sim.linhas,
+    linhas: comResumo(sim.linhas, resumo),
     vencedor: sim.vencedor,
     resumo,
     outras,
@@ -208,6 +227,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   s.historicoOficial.push({ data: s.data, rivalId: rival.id, venceu, wo: false, semana: s.semana, rankAntes, rank: s.jogador.rank })
   s.calendario = s.calendario.filter((e) => !(e.tipo === 'oficial' && e.data === s.data && e.titulo.startsWith('WCS vs')))
   s.adversarioSemanaId = null
+  s.formatoSemana = undefined
   s.ultimaBatalha = batalha
   return batalha
 }
@@ -250,10 +270,13 @@ export function rivaisCapturam(s: EstadoJogo): void {
 
 export function avancarSemana(s: EstadoJogo): Resultado {
   if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de avançar.')
+  const defesa = defesasDaSemana(s)[0]
+  if (defesa) return falha(`Defenda o ginásio contra ${defesa.nome} (${formatarData(defesa.data)}) antes de avançar.`)
   // Se o jogador não jogou nesta semana, a rodada dos rivais acontece agora.
   jogarRodada(s)
   rivaisCapturam(s)
 
+  s.historicoSemanal = [...(s.historicoSemanal ?? []), { semana: s.semana, rank: s.jogador.rank, pontos: s.jogador.pontos }].slice(-52)
   s.semana += 1
   s.data = somarDias(s.data, 7)
   const g = s.ginasio
@@ -477,15 +500,43 @@ export function recusarDesafiante(s: EstadoJogo, id: string): Resultado {
   return ok(`Você recusou o desafio de ${d.nome}.`)
 }
 
-export function aceitarDesafiante(s: EstadoJogo, id: string): Batalha | Resultado {
+/** Último dia da semana atual (a semana começa em s.data). */
+const fimDaSemana = (s: EstadoJogo) => somarDias(s.data, 6)
+
+/** Defesas agendadas que caem nesta semana: precisam ser jogadas antes de avançar. */
+export function defesasDaSemana(s: EstadoJogo) {
+  return (s.ginasio.agendados ?? []).filter((d) => d.data <= fimDaSemana(s))
+}
+
+/**
+ * Aceita o desafio e marca a batalha para um dia da semana seguinte (num dia ainda livre). A taxa entra no dia da
+ * batalha. Dá para aceitar mesmo em expedição: a volta é antes da semana marcada.
+ */
+export function aceitarDesafiante(s: EstadoJogo, id: string): Resultado {
   const g = s.ginasio
   const d = g.desafiantes.find((x) => x.id === id)
   if (!d) return falha('Desafiante não encontrado.')
-  if (s.expedicao) return falha(`Você está em expedição em ${s.expedicao.regiao}. O desafio espera a sua volta.`)
+  const ocupados = new Set((g.agendados ?? []).map((a) => a.data))
+  const dias = [1, 2, 3, 4, 5, 6].map((n) => somarDias(s.data, 7 + n)).filter((dia) => !ocupados.has(dia))
+  const data = dias.length > 0 ? sortear(dias) : somarDias(s.data, 7 + inteiro(1, 6))
+  g.desafiantes = g.desafiantes.filter((x) => x.id !== id)
+  g.agendados = [...(g.agendados ?? []), { ...d, data }].sort((a, b) => a.data.localeCompare(b.data))
+  fecharConvite(s, id, 'aceito')
+  registrarEvento(s, `Defesa vs ${d.nome}`, 'ginasio', data)
+  return ok(`Desafio de ${d.nome} marcado para ${formatarData(data)}.`)
+}
+
+/** Joga a defesa agendada (só a partir da semana dela). */
+export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
+  const g = s.ginasio
+  const d = (g.agendados ?? []).find((x) => x.id === id)
+  if (!d) return falha('Defesa não encontrada.')
+  if (d.data > fimDaSemana(s)) return falha(`A defesa contra ${d.nome} é em ${formatarData(d.data)}.`)
+  if (s.expedicao) return falha(`Você está em expedição em ${s.expedicao.regiao}.`)
   if (!titulares(s).some((p) => p.hpAtual > 0)) return falha('Nenhum Pokémon titular em condições de lutar.')
 
-  g.desafiantes = g.desafiantes.filter((x) => x.id !== id)
-  fecharConvite(s, id, 'aceito')
+  g.agendados = (g.agendados ?? []).filter((x) => x.id !== id)
+  s.calendario = s.calendario.filter((e) => !(e.tipo === 'ginasio' && e.data === d.data && e.titulo === `Defesa vs ${d.nome}`))
   movimentar(s, d.taxa, `Taxa de desafio: ${d.nome}`, 'ginasio')
 
   const ladoB: LadoBatalha = { nome: d.nome, avatar: d.avatar, detalhe: `Desafiante • ${d.insignias} insígnias`, equipe: d.equipe.map(deResumo) }
@@ -501,7 +552,7 @@ export function aceitarDesafiante(s: EstadoJogo, id: string): Batalha | Resultad
   g.historico.unshift({ data: s.data, desafiante: d.nome, insignias: d.insignias, venceu, prestigioDelta: delta })
 
   const resumo = [
-    `Taxa recebida: ${formatarDinheiro(d.taxa)}`,
+    `💰 Taxa recebida: +${formatarDinheiro(d.taxa)}`,
     venceu ? `Defesa bem-sucedida! Prestígio +${delta}` : `${d.nome} conquistou a ${g.insigniaNome}. Prestígio ${delta}`,
     `Prestígio do ginásio: ${g.prestigio}`,
   ]
@@ -509,15 +560,15 @@ export function aceitarDesafiante(s: EstadoJogo, id: string): Batalha | Resultad
   if (faixaDepois !== faixaAntes) resumo.push(`O ginásio agora é ${faixaDepois}!`)
   resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
 
-  registrarEvento(s, `Defesa ${venceu ? 'vencida' : 'perdida'} vs ${d.nome}`, 'ginasio')
+  registrarEvento(s, `Defesa ${venceu ? 'vencida' : 'perdida'} vs ${d.nome}`, 'ginasio', d.data)
   const batalha: Batalha = {
     id: novoId('bat'),
     contexto: 'ginasio',
     titulo: `Defesa do ${g.nome} — ${d.insignias} insígnias`,
-    data: s.data,
+    data: d.data,
     a: ladoA,
     b: ladoB,
-    linhas: sim.linhas,
+    linhas: comResumo(sim.linhas, resumo),
     vencedor: sim.vencedor,
     resumo,
     destaque: `+${formatarDinheiro(d.taxa)} • Prestígio ${delta >= 0 ? '+' : ''}${delta}`,
@@ -705,6 +756,8 @@ export const ENCONTROS_POR_EXPEDICAO = 6
 
 /** Parte para uma semana explorando a região (depois da partida oficial da semana). */
 export function partirEmExpedicao(s: EstadoJogo, regiao: string): Resultado {
+  const defesa = defesasDaSemana(s)[0]
+  if (defesa) return falha(`Há uma defesa do ginásio nesta semana (${defesa.nome}, ${formatarData(defesa.data)}). Jogue-a antes de viajar.`)
   if (s.expedicao) return falha(`Você já está em expedição em ${s.expedicao.regiao}.`)
   if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de partir.')
   const nativos = especiesDaRegiao(regiao)
@@ -715,11 +768,23 @@ export function partirEmExpedicao(s: EstadoJogo, regiao: string): Resultado {
   const pesoTier = { 1: 10, 2: classe === 'normal' ? 1 : classe === 'grande' ? 4 : 6, 3: classe === 'normal' ? 0 : classe === 'grande' ? 0.5 : 2 }
   const encontros = Array.from({ length: ENCONTROS_POR_EXPEDICAO }, () => {
     const e = sortearPonderado(nativos, (x) => pesoTier[x.tier])
-    return { dex: e.dex, nivel: Math.max(2, nivelMedio + inteiro(-5, 2) + (e.tier - 1) * 2), status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
+    // Nível entre 45% e 120% da média da equipe, com o sorteio puxado para baixo (r²): os níveis altos são raros.
+    const r = Math.random()
+    const nivel = Math.round(nivelMedio * (0.45 + 0.75 * r * r)) + (e.tier - 1) * 2
+    return { dex: e.dex, nivel: limitar(nivel, 2, 100), status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
   })
   s.expedicao = { regiao, semana: s.semana, encontros, dia: 0, cidade: null, batalhou: false, elite: null }
   registrarEvento(s, `Expedição em ${regiao}`, 'expedicao')
   return ok(`Você partiu para ${regiao}! A volta é quando a semana virar.`)
+}
+
+/**
+ * Chance de captura: a da Pokébola, menor quanto maior o nível do Pokémon (cheia até o Nv. 10, metade perto do Nv. 50,
+ * no mínimo 10% dela).
+ */
+export function chanceDeCaptura(chanceBola: number, nivel: number): number {
+  const fator = limitar(1.12 - nivel * 0.0125, 0.1, 1)
+  return Math.min(1, chanceBola * fator)
 }
 
 /** Joga uma Pokébola no Pokémon encontrado. Se escapar, ele pode fugir. */
@@ -732,7 +797,7 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
   if ((s.mochila[bola] ?? 0) <= 0) return falha(`Você não tem ${itemInfo(bola).nome}.`)
   s.mochila[bola] -= 1
   const nome = especie(alvo.dex).nome
-  if (Math.random() < efeito.chance) {
+  if (Math.random() < chanceDeCaptura(efeito.chance, alvo.nivel)) {
     alvo.status = 'capturado'
     const p = criarPokemon(alvo.dex, alvo.nivel)
     if (alvo.shiny) p.shiny = true

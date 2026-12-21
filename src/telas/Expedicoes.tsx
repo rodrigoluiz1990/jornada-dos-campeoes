@@ -3,7 +3,7 @@ import { especie, especiesDaRegiao } from '../data/especies'
 import { ITENS, type ItemId } from '../data/itens'
 import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '../data/ligas'
 import { REGIOES } from '../data/regioes'
-import { lancarPokebola, partirEmExpedicao, titulares } from '../game/acoes'
+import { chanceDeCaptura, lancarPokebola, partirEmExpedicao, titulares } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import {
   DIAS_EXPEDICAO, desafiarElite, desafiarLider, destinosDaRegiao, eliteLiberada, forcaDaEquipe, infoElite, infoLider,
@@ -171,6 +171,7 @@ function EmExpedicao() {
                         title={b.descricao}
                       >
                         <ItemIcone item={b} tamanho={18} /> {b.nome}
+                        {b.efeito.tipo === 'captura' && <span className="ml-auto pl-2 text-[10px] font-black text-emerald-300">{Math.round(chanceDeCaptura(b.efeito.chance, e.nivel) * 100)}%</span>}
                       </Botao>
                     ))}
                   </div>

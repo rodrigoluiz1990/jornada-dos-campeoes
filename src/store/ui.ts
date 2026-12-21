@@ -6,7 +6,7 @@ export type TelaInicio = 'menu' | 'novo-jogo'
 
 export type TelaJogo =
   | 'painel' | 'elenco' | 'treinamento' | 'calendario' | 'ranking' | 'ginasio'
-  | 'expedicoes' | 'loja' | 'mochila' | 'financas' | 'rotom' | 'configuracoes'
+  | 'expedicoes' | 'loja' | 'mochila' | 'financas' | 'rotom' | 'configuracoes' | 'comoJogar'
   | 'partida'
 
 interface Aviso {

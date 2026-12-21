@@ -210,6 +210,11 @@ export interface Desafiante {
   semanasRestantes: number
 }
 
+/** Desafio aceito: o desafiante volta no dia marcado para a batalha. */
+export interface DefesaAgendada extends Desafiante {
+  data: string
+}
+
 export interface RegistroDefesa {
   data: string
   desafiante: string
@@ -238,6 +243,8 @@ export interface Ginasio {
   defesasVencidas: number
   defesasPerdidas: number
   desafiantes: Desafiante[]
+  /** Desafios aceitos, cada um marcado para um dia; ausente em saves antigos. */
+  agendados?: DefesaAgendada[]
   historico: RegistroDefesa[]
   /** Mapa do ginásio visto de cima (gerado na fundação). */
   planta: Planta | null
@@ -272,7 +279,7 @@ export interface EstadoLado {
 
 export interface LinhaBatalha {
   texto: string
-  destaque?: 'ko' | 'efetivo' | 'fraco' | 'fim' | 'info' | 'xp'
+  destaque?: 'ko' | 'efetivo' | 'fraco' | 'fim' | 'info' | 'xp' | 'resumo'
   a: EstadoLado
   b: EstadoLado
 }
@@ -341,6 +348,8 @@ export interface EstadoJogo {
   convites: Convite[]
   /** Rival da partida oficial da semana (obrigatória), ainda não jogada. */
   adversarioSemanaId: string | null
+  /** Pokémon por lado na partida oficial da semana (1, 2, 3 ou 6); ausente em saves antigos. */
+  formatoSemana?: number
   /** Expedição em andamento (o treinador está fora até a semana virar). */
   expedicao: Expedicao | null
   /** Insígnias dos ginásios oficiais conquistadas, na ordem. */
@@ -359,6 +368,8 @@ export interface EstadoJogo {
   evolucoes?: EvolucaoPendente[]
   /** Adornos comprados na Loja (ids); ausente em saves antigos. */
   adornos?: string[]
+  /** Rank e pontos no fim de cada semana (para a variação no Painel); ausente em saves antigos. */
+  historicoSemanal?: { semana: number; rank: number; pontos: number }[]
 }
 
 /** Pokémon prestes a evoluir: por nível (ao subir) ou com a pedra usada (que volta para a mochila se cancelar). */

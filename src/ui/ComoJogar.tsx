@@ -45,6 +45,10 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>Toda semana a Liga marca uma <b>partida oficial obrigatória</b> contra um treinador da sua divisão, de rank próximo ao seu. Ela aparece no Calendário e na tela principal, e a semana só avança depois de jogada. Vencer faz você subir no ranking e dá prêmio em dinheiro; perder faz você cair um pouco e paga só um cachê.</p>
+        <p>
+          O formato muda a cada semana: <b>1x1, 2x2 ou 3x3</b>, sorteado; entram os primeiros titulares com HP, nessa ordem. A pré-partida
+          mostra o formato e quem entra em campo. Entre os <b>8 melhores</b> do ranking a partida é a final do mundial, <b>6x6</b>.
+        </p>
         <table className="w-full text-xs my-2">
           <thead>
             <tr className="text-slate-400 text-left">
@@ -82,7 +86,7 @@ const SECOES: Secao[] = [
         </p>
         <p>O HP perdido numa batalha volta aos poucos: os Pokémon recuperam uma parte a cada semana. Para curar na hora, use itens de Cura da Mochila.</p>
         <p>
-          Os Pokémon sobem de nível <b>lutando</b> (XP nas partidas e defesas, mais quando vencem) ou <b>treinando</b> no Centro de Treinamento
+          Os Pokémon sobem de nível <b>lutando</b> (cada Pokémon que nocauteia um adversário ganha EXP na hora, mostrada na narração) ou <b>treinando</b> no Centro de Treinamento
           do seu ginásio (menu Treinamento), que dá {XP_DIA_TREINO.slice(1).join(', ')} XP por dia conforme o nível do Centro. Pokémon em treino não
           lutam até serem retirados, e como cada nível pede mais XP, os de nível alto levam mais tempo. Não existe nível máximo.
         </p>
@@ -91,6 +95,16 @@ const SECOES: Secao[] = [
           espécie aprende por nível e os <b>TMs</b> que ela aceita. Cada Pokémon começa com 1 espaço de golpe e ganha outro nos níveis{' '}
           {NIVEIS_ESPACO.slice(1).join(', ')} (até 10). Golpes novos entram sozinhos nos espaços livres; na ficha dá para trocar quais ficam
           equipados.
+        </p>
+        <p>
+          <b>Evolução:</b> ao chegar ao nível de evoluir, o Pokémon evolui depois da batalha, com a animação dos jogos; dá para cancelar
+          (ele tenta de novo no próximo nível). As pedras de evolução da Loja fazem o mesmo, e a pedra volta se você cancelar. A ficha
+          mostra a cadeia evolutiva e como cada estágio evolui.
+        </p>
+        <p>
+          <b>Shiny:</b> o Pokémon inicial e cada Pokémon encontrado nas expedições têm 1% de chance de ser shiny (cores alternativas, marcado
+          com ✨). <b>Adornos:</b> fantasias do Pokémon GO e Holowear do Pokémon UNITE, compradas na Loja; só mudam o visual e se põem e tiram
+          na ficha. Ao evoluir, o adorno da espécie antiga sai, mas continua guardado.
         </p>
       </>
     ),
@@ -109,7 +123,8 @@ const SECOES: Secao[] = [
           <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano: conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
           <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Fruta Sitrus, Orbe da Vida e outros.</li>
           <li>Golpes de status (Agility, Swords Dance...) ainda não têm efeito na batalha; eles vão funcionar quando a batalha ganhar buffs e debuffs.</li>
-          <li>A tela de Pré-Partida mostra a equipe do adversário e as vantagens e ameaças de tipo antes de começar.</li>
+          <li>A tela de Pré-Partida mostra a equipe do adversário (clique num Pokémon para ver a ficha dele) e as vantagens e ameaças de tipo, e tem o botão de usar itens antes de começar.</li>
+          <li>No fim, a narração mostra o dinheiro ganho, os pontos, o novo rank e os níveis que os Pokémon subiram.</li>
         </ul>
       </>
     ),
@@ -131,8 +146,9 @@ const SECOES: Secao[] = [
           Pokémon (recupera HP mais rápido). É uma obra por vez.
         </p>
         <p>
-          <b>Desafiantes:</b> chegam toda semana como convites no Rotom Phone (são os únicos convites do jogo). Aceitar paga a taxa na hora e a batalha começa, com os seus titulares
-          defendendo. Recusar não tem custo. Quem não recebe resposta em 2 semanas vai embora.
+          <b>Desafiantes:</b> chegam toda semana como convites (no Painel, no Rotom Phone e na aba Desafiantes do ginásio). Aceitar marca a
+          batalha para um dia da semana seguinte, no Calendário; nessa semana o botão do topo vira <b>Defender ginásio</b> e a semana só
+          avança depois da defesa. A taxa entra no dia da batalha. Recusar não tem custo. Quem não recebe resposta em 2 semanas vai embora.
         </p>
         <p>
           <b>Prestígio:</b> começa em 0, sobe quando você defende e cai quando perde. Quanto maior, mais desafiantes chegam, e mais fortes:
@@ -152,16 +168,16 @@ const SECOES: Secao[] = [
     titulo: '🧰 Outras telas',
     conteudo: (
       <ul className="list-disc pl-5 space-y-1">
-        <li><b>Loja:</b> compre itens de Cura, Pokébolas, Itens de Batalha e TMs.</li>
+        <li><b>Loja:</b> compre itens de Cura, Pokébolas, Itens de Batalha, TMs, pedras de evolução e, na aba Adornos, visuais para os seus Pokémon.</li>
         <li><b>Mochila:</b> use os itens, separados pelas mesmas categorias.</li>
-        <li><b>Expedições:</b> depois da partida da semana, escolha uma região no mapa e passe a semana fora. Aparecem Pokémon selvagens da região para capturar com as Pokébolas da mochila. Enquanto você está fora, não chegam desafiantes ao ginásio e a fila fica parada. São 7 dias de viagem, uma cidade por dia, e toda cidade tem Centro Pokémon de graça.</li>
+        <li><b>Expedições:</b> depois da partida da semana, escolha uma região no mapa e passe a semana fora. Aparecem Pokémon selvagens da região, de níveis variados (os mais fortes são raros), para capturar com as Pokébolas da mochila; quanto maior o nível, menor a chance de captura (cada botão mostra a chance). Enquanto você está fora, não chegam desafiantes ao ginásio e a fila fica parada. São 7 dias de viagem, uma cidade por dia, e toda cidade tem Centro Pokémon de graça.</li>
         <li><b>Insígnias:</b> nas cidades com ginásio oficial, peça batalha ao líder (uma por dia). Ele recusa se a sua equipe for fraca demais; os líderes ficam mais fortes conforme o total de insígnias que você tem. Vencendo, a insígnia vai para o seu estojo (menu Insígnias).</li>
         <li><b>Elite 4 e Hall da Fama:</b> com as 8 insígnias de uma região, viaje até a sede da liga e vença os quatro em sequência, sem Centro Pokémon entre eles. O prêmio é o troféu da região e a foto da equipe no Hall da Fama.</li>
         <li><b>Calendário:</b> partidas, defesas e previsão de fim das obras.</li>
-        <li><b>Finanças:</b> extrato de tudo que entrou e saiu, separado entre treinador e ginásio.</li>
+        <li><b>Finanças:</b> receitas e despesas por semana, as fontes de cada uma e o extrato completo (clique no dinheiro, no topo).</li>
         <li><b>Rotom Phone:</b> mensagens da Liga, da Construtora e da recepção do ginásio.</li>
         <li><b>Conquistas:</b> metas da sua carreira, na ficha do treinador (clique no seu avatar).</li>
-        <li><b>Configurações:</b> tema claro ou escuro, salvar e carregar o jogo.</li>
+        <li><b>Configurações:</b> fundo do jogo (escuro, claro ou uma cor sua), velocidade da narração, estilo e cor do placar, salvar e carregar o jogo.</li>
       </ul>
     ),
   },

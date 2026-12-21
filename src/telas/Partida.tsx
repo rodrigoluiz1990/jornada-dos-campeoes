@@ -3,6 +3,7 @@ import { especie } from '../data/especies'
 import { efetividade } from '../data/tipos'
 import { adversarioDaSemana, titulares } from '../game/acoes'
 import type { Batalha, LinhaBatalha } from '../game/modelo'
+import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado } from '../store/jogo'
 import { useUi } from '../store/ui'
@@ -44,8 +45,13 @@ function PrePartida() {
     )
   }
 
-  const meus = titulares(s)
-  const deles = rival.equipe.map((r) => especie(r.dex))
+  // Formato da semana: entram os N primeiros titulares com HP e os N primeiros da equipe do rival.
+  const n = formatoDaSemana(s, rival.rank)
+  const todos = titulares(s)
+  const emCampo = new Set(todos.filter((p) => p.hpAtual > 0).slice(0, n).map((p) => p.uid))
+  const meus = todos.filter((p) => emCampo.has(p.uid))
+  const equipeDele = rival.equipe.slice(0, n)
+  const deles = equipeDele.map((r) => especie(r.dex))
   // Vantagem simples: algum tipo meu é super efetivo contra algum Pokémon dele, e vice-versa.
   const vantagens = meus.flatMap((p) =>
     deles.filter((d) => p.tipos.some((t) => efetividade(t, d.tipos) > 1)).map((d) => `${p.nome} → ${d.nome}`),
@@ -56,7 +62,16 @@ function PrePartida() {
 
   return (
     <>
-      <TituloTela titulo="Pré-Partida" subtitulo={`Partida Oficial WCS — Semana ${s.semana}`} />
+      <TituloTela
+        titulo="Pré-Partida"
+        subtitulo={`Partida Oficial WCS — Semana ${s.semana}`}
+        acoes={
+          <span className="px-4 py-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 font-black text-lg" title="Pokémon por lado">
+            {n}x{n}
+            {n === 6 && <span className="ml-2 text-xs font-extrabold">Final do mundial</span>}
+          </span>
+        }
+      />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Painel
           titulo={`${s.jogador.nome} (Rank #${s.jogador.rank})`}
@@ -68,26 +83,29 @@ function PrePartida() {
           }
         >
           <div className="space-y-1">
-            {meus.map((p, i) => (
+            {todos.map((p, i) => (
               <button
                 key={p.uid}
                 type="button"
                 onClick={() => setMeuAberto(p.uid)}
                 title="Ver a ficha do Pokémon"
-                className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
+                className={`cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition ${emCampo.has(p.uid) ? '' : 'opacity-40'}`}
               >
                 <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
                 <div className="flex-1">
                   <PokemonLinha p={p} />
                 </div>
+                {emCampo.has(p.uid) && <span className="text-[10px] font-black text-sky-300 uppercase">Em campo</span>}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500 mt-3">Os titulares entram nessa ordem; Pokémon com HP zerado não lutam. Comece no botão ⚔️ Iniciar partida, no topo.</p>
+          <p className="text-[11px] text-slate-500 mt-3">
+            Partida {n}x{n}: {n === 1 ? 'entra o primeiro titular' : `entram os ${n} primeiros titulares`} com HP, nessa ordem. Comece no botão ⚔️ Iniciar partida, no topo.
+          </p>
         </Painel>
         <Painel titulo={`${rival.nome} (Rank #${rival.rank})`}>
           <div className="space-y-1">
-            {rival.equipe.map((r, i) => {
+            {equipeDele.map((r, i) => {
               const e = especie(r.dex)
               return (
                 <button
@@ -194,6 +212,7 @@ const COR_DESTAQUE: Record<NonNullable<LinhaBatalha['destaque']>, string> = {
   fim: 'text-emerald-400 font-black',
   info: 'text-sky-300 font-bold',
   xp: 'text-violet-300 font-bold',
+  resumo: 'text-amber-200 font-extrabold',
 }
 
 function LinhaNarrada({ linha }: { linha: LinhaBatalha }) {

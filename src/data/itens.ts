@@ -52,9 +52,9 @@ const ITENS_BASE: DefItem[] = [
   { id: 'reviver', nome: 'Reviver', sprite: 'revive', preco: 1500, categoria: 'cura', efeito: { tipo: 'reviver', fracao: 0.5 }, descricao: 'Reanima um Pokémon nocauteado com 50% do HP.' },
 
   // Pokébolas
-  { id: 'pokebola', nome: 'Pokébola', sprite: 'poke-ball', preco: 200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.45 }, descricao: 'Usada nas expedições para capturar Pokémon selvagens (45%).' },
-  { id: 'greatBall', nome: 'Great Ball', sprite: 'great-ball', preco: 600, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.65 }, descricao: 'Pokébola melhor para as expedições: 65% de chance de captura.' },
-  { id: 'ultraBall', nome: 'Ultra Ball', sprite: 'ultra-ball', preco: 1200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.85 }, descricao: 'Pokébola de alto desempenho para as expedições: 85% de chance de captura.' },
+  { id: 'pokebola', nome: 'Pokébola', sprite: 'poke-ball', preco: 200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.45 }, descricao: 'Usada nas expedições para capturar Pokémon selvagens: até 45% de chance, menos nos níveis altos.' },
+  { id: 'greatBall', nome: 'Great Ball', sprite: 'great-ball', preco: 600, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.65 }, descricao: 'Pokébola melhor para as expedições: até 65% de chance de captura, menos nos níveis altos.' },
+  { id: 'ultraBall', nome: 'Ultra Ball', sprite: 'ultra-ball', preco: 1200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.85 }, descricao: 'Pokébola de alto desempenho para as expedições: até 85% de chance de captura, menos nos níveis altos.' },
 
   // Itens de batalha (o Pokémon segura um)
   { id: 'restos', nome: 'Restos', sprite: 'leftovers', preco: 4000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'restos' }, descricao: 'Recupera 1/16 do HP no fim de cada turno.' },
