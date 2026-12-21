@@ -34,9 +34,9 @@ export default function Mochila() {
                   </div>
                   <div className="text-xs text-slate-400">{i.descricao}</div>
                 </div>
-                {i.categoria !== 'pokebolas' && i.efeito.tipo !== 'mega' && (
+                {i.categoria !== 'pokebolas' && (
                   <Botao variante="sucesso" onClick={() => (itemPrecisaDeAlvo(i.id) ? setUsando(i.id) : usar(i.id))}>
-                    {{ batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar' }[i.categoria]}
+                    {i.efeito.tipo === 'mega' ? 'Equipar' : { batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar' }[i.categoria]}
                   </Botao>
                 )}
               </div>

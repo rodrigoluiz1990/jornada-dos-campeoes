@@ -2,6 +2,13 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 21/12/2026: Megaevolução, placar de nocautes e dia da defesa
+
+- Dia atual dentro da semana: com uma defesa marcada para um dia à frente, o CONTINUAR avança até esse dia antes do Defender ginásio; o topo mostra a data de hoje, e os desafios aceitos são marcados a partir de amanhã.
+- O placar das partidas conta os nocautes de cada lado (ex.: 4 × 0 quando você derrota 4 Pokémon), em vez dos Pokémon que ficaram de pé.
+- Loja de adornos com todos os Pokémon (683 adornos) na ordem da Pokédex, busca pelo nome do Pokémon e imagens enquadradas pela parte visível.
+- Megaevolução: a megapedra é equipada como item segurado, e o Pokémon megaevolui ao entrar em campo (stats, tipos e imagem da forma Mega; um por lado em cada batalha).
+
 ## 20/12/2026: Pré-partida da defesa e ginásio em obra
 
 - Sem barra de rolagem na janela quando não precisa: no computador o topo fica fixo, e o menu e o conteúdo rolam por dentro.

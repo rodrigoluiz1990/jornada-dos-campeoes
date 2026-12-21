@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { adversarioDaSemana, avancarSemana, defesasDaSemana, jogarDefesa, jogarPartidaOficial } from '../game/acoes'
+import { adversarioDaSemana, avancarAteDefesa, avancarSemana, dataAtual, defesasDaSemana, defesasDeHoje, jogarDefesa, jogarPartidaOficial } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
@@ -55,7 +55,9 @@ export default function Central() {
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
   const rival = adversarioDaSemana(s)
-  const defesa = defesasDaSemana(s)[0]
+  // Defesa da semana: a de hoje (pode ser jogada) ou a próxima (o CONTINUAR avança até o dia dela).
+  const defesa = defesasDeHoje(s)[0]
+  const proximaDefesa = defesa ? undefined : defesasDaSemana(s)[0]
   const Tela = tela === 'partida' ? Partida : (MENU.find((m) => m.id === tela)?.tela ?? PainelResumo)
 
   // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
@@ -76,6 +78,7 @@ export default function Central() {
     else if (rival) ir('partida')
     else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
     else if (defesa) prepararDefesa(defesa.id)
+    else if (proximaDefesa) acao(avancarAteDefesa)
     else acao(avancarSemana)
   }
 
@@ -99,7 +102,7 @@ export default function Central() {
                 )}
               </div>
               <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
-                <span>📅 {formatarData(s.data)} • Semana {s.semana}</span>
+                <span>📅 {formatarData(dataAtual(s))} • Semana {s.semana}</span>
                 <span className="text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
               </div>
             </div>
@@ -118,7 +121,7 @@ export default function Central() {
               variante="sucesso"
               className="px-6 py-2.5 text-sm"
               onClick={continuar}
-              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
               {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? '🏛️ Defender ginásio' : 'CONTINUAR ▶'}
             </Botao>

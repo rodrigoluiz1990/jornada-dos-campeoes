@@ -294,6 +294,7 @@ export function avancarSemana(s: EstadoJogo): Resultado {
   s.historicoSemanal = [...(s.historicoSemanal ?? []), { semana: s.semana, rank: s.jogador.rank, pontos: s.jogador.pontos }].slice(-52)
   s.semana += 1
   s.data = somarDias(s.data, 7)
+  s.diaSemana = 0
   const g = s.ginasio
 
   const recuperacao = recuperacaoSemanal(g)
@@ -519,9 +520,29 @@ export function recusarDesafiante(s: EstadoJogo, id: string): Resultado {
 /** Último dia da semana atual (a semana começa em s.data). */
 const fimDaSemana = (s: EstadoJogo) => somarDias(s.data, 6)
 
+/** Hoje: o dia da semana em que o jogador está (a semana começa em s.data, o dia da partida oficial). */
+export function dataAtual(s: EstadoJogo): string {
+  return somarDias(s.data, s.diaSemana ?? 0)
+}
+
 /** Defesas agendadas que caem nesta semana: precisam ser jogadas antes de avançar. */
 export function defesasDaSemana(s: EstadoJogo) {
   return (s.ginasio.agendados ?? []).filter((d) => d.data <= fimDaSemana(s))
+}
+
+/** Defesas cujo dia já chegou (hoje ou antes): são as que dá para jogar agora. */
+export function defesasDeHoje(s: EstadoJogo) {
+  return (s.ginasio.agendados ?? []).filter((d) => d.data <= dataAtual(s))
+}
+
+/** Avança os dias da semana até a próxima defesa agendada (depois da partida oficial). */
+export function avancarAteDefesa(s: EstadoJogo): Resultado {
+  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes.')
+  const proxima = defesasDaSemana(s)[0]
+  if (!proxima) return falha('Nenhuma defesa marcada nesta semana.')
+  const dias = Math.round((Date.parse(proxima.data) - Date.parse(s.data)) / 86400000)
+  s.diaSemana = Math.max(s.diaSemana ?? 0, Math.min(6, dias))
+  return ok(`Hoje é ${formatarData(dataAtual(s))}: dia da defesa contra ${proxima.nome}.`)
 }
 
 /**
@@ -534,7 +555,13 @@ export function aceitarDesafiante(s: EstadoJogo, id: string): Resultado {
   if (!d) return falha('Desafiante não encontrado.')
   if (g.obra) return falha('O ginásio está em obra: os desafios voltam quando a obra terminar.')
   const ocupados = new Set((g.agendados ?? []).map((a) => a.data))
-  const livres = (inicio: number) => [1, 2, 3, 4, 5, 6].map((n) => somarDias(s.data, inicio + n)).filter((dia) => !ocupados.has(dia))
+  // Só dias depois de hoje: nesta semana, a partir de amanhã; sem dia livre, na semana seguinte.
+  const hoje = s.diaSemana ?? 0
+  const livres = (inicio: number) =>
+    [1, 2, 3, 4, 5, 6]
+      .filter((n) => inicio > 0 || n > hoje)
+      .map((n) => somarDias(s.data, inicio + n))
+      .filter((dia) => !ocupados.has(dia))
   const dias = livres(0).length > 0 ? livres(0) : livres(7)
   const data = dias.length > 0 ? dias[0] : somarDias(s.data, 7 + inteiro(1, 6))
   g.desafiantes = g.desafiantes.filter((x) => x.id !== id)
@@ -549,7 +576,7 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   const g = s.ginasio
   const d = (g.agendados ?? []).find((x) => x.id === id)
   if (!d) return falha('Defesa não encontrada.')
-  if (d.data > fimDaSemana(s)) return falha(`A defesa contra ${d.nome} é em ${formatarData(d.data)}.`)
+  if (d.data > dataAtual(s)) return falha(`A defesa contra ${d.nome} é em ${formatarData(d.data)}. Use CONTINUAR para chegar ao dia dela.`)
   if (s.expedicao) return falha(`Você está em expedição em ${s.expedicao.regiao}.`)
   if (!titulares(s).some((p) => p.hpAtual > 0)) return falha('Nenhum Pokémon titular em condições de lutar.')
 
@@ -664,7 +691,8 @@ export function motivoNaoPodeUsar(id: ItemId, p: Pokemon): string | null {
     case 'evolucao':
       return efeito.evolucoes.some(([de]) => de === p.dex) ? null : 'Não evolui com essa pedra.'
     case 'mega':
-      return 'A Mega Evolução chega com a nova batalha.'
+      if (p.dex !== efeito.dex) return `Só ${especie(efeito.dex).nome} megaevolui com ela.`
+      return p.item === id ? 'Já está segurando.' : null
     case 'captura':
       return null
   }
@@ -690,7 +718,8 @@ export function usarItem(s: EstadoJogo, id: ItemId, uid?: string): Resultado {
       recuperarHp(p, efeito.fracao)
       return ok(`${item.nome} usada em ${p.nome}.`)
     case 'segurar':
-      // O item que ele segurava volta para a mochila.
+    case 'mega':
+      // O item que ele segurava volta para a mochila (a megapedra também é segurada).
       if (p.item) s.mochila[p.item] = (s.mochila[p.item] ?? 0) + 1
       p.item = id
       return ok(`${p.nome} agora segura ${item.nome}.`)
@@ -706,8 +735,6 @@ export function usarItem(s: EstadoJogo, id: ItemId, uid?: string): Resultado {
       s.evolucoes = [...(s.evolucoes ?? []).filter((e) => e.uid !== p.uid), { uid: p.uid, para: efeito.evolucoes.find(([de]) => de === p.dex)![1], pedra: id }]
       return ok(`${p.nome} está evoluindo!`)
     }
-    case 'mega':
-      return falha('A Mega Evolução chega com a nova batalha.')
   }
 }
 

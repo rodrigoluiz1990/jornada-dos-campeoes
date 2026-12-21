@@ -180,7 +180,8 @@ function SecaoItem({ p }: { p: Pokemon }) {
 function EscolherItem({ p, aoEquipar }: { p: Pokemon; aoEquipar: () => void }) {
   const s = useEstado()
   const usar = useUsarItem()
-  const itens = ITENS.filter((i) => i.categoria === 'batalha' && (s.mochila[i.id] ?? 0) > 0)
+  // Itens de batalha e a megapedra da espécie (que também é segurada).
+  const itens = ITENS.filter((i) => (i.categoria === 'batalha' || (i.efeito.tipo === 'mega' && i.efeito.dex === p.dex)) && (s.mochila[i.id] ?? 0) > 0)
   if (itens.length === 0) return <Vazio>Nenhum item na mochila.</Vazio>
   return (
     <div className="space-y-2">

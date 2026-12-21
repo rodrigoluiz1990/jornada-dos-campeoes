@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { especie } from '../data/especies'
-import { adversarioDaSemana, titulares } from '../game/acoes'
+import { adversarioDaSemana, dataAtual, titulares } from '../game/acoes'
 import { formatoDaSemana } from '../game/rodada'
 import { RANK_LICENCA } from '../game/divisao'
 import { faixaPrestigio, ginasioAtivo, insigniasDaRegiao, instalacaoInfo } from '../game/ginasio'
@@ -54,7 +54,7 @@ export default function PainelResumo() {
 
   return (
     <>
-      <TituloTela titulo={`Bem-vindo, ${s.jogador.nome}`} subtitulo={`${formatarData(s.data)} • Semana ${s.semana}`} />
+      <TituloTela titulo={`Bem-vindo, ${s.jogador.nome}`} subtitulo={`${formatarData(dataAtual(s))} • Semana ${s.semana}`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <Estatistica rotulo="Rank Mundial" valor={`#${s.jogador.rank}`} cor="text-sky-400" extra={variacao(rankAntes === undefined ? undefined : rankAntes - s.jogador.rank, ' pos.')} />

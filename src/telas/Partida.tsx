@@ -242,7 +242,7 @@ function LinhaVantagem({ de, para }: { de: LadoVantagem; para: LadoVantagem }) {
 function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void }) {
   const s = useEstado()
   const usar = useUsarItem()
-  const itens = ITENS.filter((i) => i.categoria !== 'pokebolas' && i.efeito.tipo !== 'mega' && (s.mochila[i.id] ?? 0) > 0)
+  const itens = ITENS.filter((i) => i.categoria !== 'pokebolas' && (s.mochila[i.id] ?? 0) > 0)
   return (
     <Modal titulo={`🎒 Usar item em ${p.nome}`} aoFechar={aoFechar} largura="max-w-lg">
       <div className="mb-3">
@@ -264,7 +264,7 @@ function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void })
                   <div className="text-[11px] text-slate-400">{motivo ?? i.descricao}</div>
                 </div>
                 <Botao variante="sucesso" disabled={motivo !== null} onClick={() => usar(i.id, p.uid)}>
-                  {{ batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
+                  {i.efeito.tipo === 'mega' ? 'Equipar' : { batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
                 </Botao>
               </div>
             )

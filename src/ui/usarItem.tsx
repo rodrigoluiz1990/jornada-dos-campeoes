@@ -17,7 +17,8 @@ export function useUsarItem() {
     if (ui.usandoItem) return
     const info = itemInfo(item)
     const alvo = uid ? useJogo.getState().jogo?.equipe.find((p) => p.uid === uid)?.nome : undefined
-    ui.definirUsandoItem({ item, texto: `${VERBO[info.categoria]} ${info.nome}${alvo ? ` em ${alvo}` : ''}…` })
+    const verbo = info.efeito.tipo === 'mega' ? 'Equipando' : VERBO[info.categoria]
+    ui.definirUsandoItem({ item, texto: `${verbo} ${info.nome}${alvo ? ` em ${alvo}` : ''}…` })
     setTimeout(() => {
       acao((e) => usarItem(e, item, uid))
       useUi.getState().definirUsandoItem(null)

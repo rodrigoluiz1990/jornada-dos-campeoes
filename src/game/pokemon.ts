@@ -1,5 +1,6 @@
 import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
 import { especie } from '../data/especies'
+import type { StatsBase } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe, golpesAteNivel, PODER_VARIAVEL, type Golpe } from '../data/golpes'
 import type { Tipo } from '../data/tipos'
 import type { Pokemon, PokemonResumo, Stats } from './modelo'
@@ -11,7 +12,11 @@ const hpNoNivel = (base: number, nivel: number) => Math.floor((2 * base * nivel)
 
 /** Fórmula dos jogos (sem IVs, EVs e natureza por enquanto). */
 export function calcularStats(dex: number, nivel: number): Stats {
-  const b = especie(dex).base
+  return calcularStatsBase(especie(dex).base, nivel)
+}
+
+/** Stats no nível a partir de stats base (usado também pelas formas Mega na batalha). */
+export function calcularStatsBase(b: StatsBase, nivel: number): Stats {
   return {
     hp: hpNoNivel(b.hp, nivel),
     atk: statNoNivel(b.atk, nivel),

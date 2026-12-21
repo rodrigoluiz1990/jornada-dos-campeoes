@@ -1,8 +1,9 @@
 import { GOLPE_DESESPERO, PODER_VARIAVEL, type Golpe } from '../data/golpes'
-import { efeitoSegurado, itemInfo, type EfeitoSegurar } from '../data/itens'
+import { efeitoSegurado, itemInfo, megapedraSegurada, type EfeitoSegurar } from '../data/itens'
+import { formaMega } from '../data/megas'
 import { efetividade } from '../data/tipos'
 import type { EstadoLado, LadoBatalha, LinhaBatalha, Pokemon } from './modelo'
-import { golpesDoPokemon } from './pokemon'
+import { calcularStatsBase, golpesDoPokemon } from './pokemon'
 import { aleatorio, chance } from './util'
 
 // Batalha simulada provisória: 1x1 em sequência; cada Pokémon usa, entre os golpes equipados,
@@ -88,6 +89,26 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     b: { ativo: Math.max(0, lados.b.ativo), hp: [...lados.b.hp] },
   })
   const narrar = (texto: string, destaque?: LinhaBatalha['destaque']) => linhas.push({ texto, destaque, ...estado() })
+
+  // Megaevolução: o primeiro Pokémon de cada lado que entra em campo segurando a megapedra dele megaevolui (uma por lado).
+  const megaUsada = { a: false, b: false }
+  const entrar = (id: 'a' | 'b') => {
+    const l = lados[id]
+    const p = l.info.equipe[l.ativo]
+    const pedra = megapedraSegurada(p.item)
+    if (megaUsada[id] || !pedra || pedra.dex !== p.dex) return
+    const forma = formaMega(p.dex, pedra.forma)
+    if (!forma) return
+    megaUsada[id] = true
+    const antes = p.nome
+    // O HP máximo não muda; os outros stats e os tipos passam a ser os da forma Mega.
+    const novos = calcularStatsBase(forma.base, p.nivel)
+    p.stats = { ...novos, hp: p.stats.hp }
+    p.tipos = [...forma.tipos]
+    p.nome = forma.nome
+    p.mega = { id: forma.id, nome: forma.nome, linha: linhas.length }
+    narrar(`${antes} megaevoluiu para ${forma.nome}!`, 'info')
+  }
   const nomeItem = (p: Pokemon) => (p.item ? itemInfo(p.item).nome : '')
 
   if (lados.a.ativo < 0) {
@@ -97,6 +118,8 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
 
   narrar(`${ladoA.nome} chama ${ladoA.equipe[lados.a.ativo].nome}! ${ladoB.nome} manda ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
   participantesA.add(lados.a.ativo)
+  entrar('a')
+  entrar('b')
 
   /**
    * Troca o Pokémon nocauteado pelo próximo. Retorna false se o lado ficou sem Pokémon. Se quem caiu foi do lado B e
@@ -115,6 +138,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     if (l.ativo < 0) return false
     if (id === 'a') participantesA.add(l.ativo)
     narrar(`${l.info.nome} ${id === 'a' ? 'chama' : 'manda'} ${l.info.equipe[l.ativo].nome}!`, 'info')
+    entrar(id)
     return true
   }
 

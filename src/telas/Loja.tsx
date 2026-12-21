@@ -79,7 +79,7 @@ export default function Loja() {
         <Abas className="mb-4 -mt-1" abas={GRUPOS_EVOLUCAO.map((g) => ({ id: g.id, rotulo: g.nome }))} atual={grupo} aoMudar={setGrupo} />
       )}
       {categoria === 'evolucao' && grupo === 'mega' && (
-        <p className="text-xs text-slate-400 mb-3 -mt-2">A Mega Evolução nas batalhas chega com a nova batalha; por enquanto as megapedras ficam guardadas na Mochila.</p>
+        <p className="text-xs text-slate-400 mb-3 -mt-2">Equipe a megapedra no Pokémon (Mochila ou ficha): ele megaevolui quando entra em campo, uma vez por batalha.</p>
       )}
       {categoria === 'tm' && (
         <div className="flex flex-wrap items-center gap-2 mb-4">

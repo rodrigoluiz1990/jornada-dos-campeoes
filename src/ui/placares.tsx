@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { artworkUrl, spriteHdUrl } from '../data/especies'
 import type { Batalha, LadoBatalha, LinhaBatalha } from '../game/modelo'
 import { adornoInfo, imagemAdorno } from '../data/adornos'
+import { useCaixaVisivel } from './caixaVisivel'
 import { useConfig, type EstiloPartida } from '../store/config'
 import { ConfrontoJohto, PlacarFinal, type EstadoMoldura } from './confronto'
 
@@ -28,6 +29,10 @@ interface Cena {
   fim: boolean
   estado: (lado: Lado, i: number) => EstadoMoldura
   vivos: (lado: Lado) => number
+  /** Linha da narração mostrada agora (a forma Mega aparece a partir da linha em que o Pokémon megaevoluiu). */
+  passo: number
+  /** Pontos do lado: quantos Pokémon do adversário ele já nocauteou. */
+  pontos: (lado: Lado) => number
   /** Posições de Pokémon por lado: o tamanho da maior equipe da partida (1, 2, 3 ou 6). */
   posicoes: number[]
 }
@@ -47,6 +52,11 @@ function useCena(batalha: Batalha, passo: number, fim: boolean): Cena {
       return linha[lado].ativo === i ? 'ativo' : 'normal'
     },
     vivos: (lado) => linha[lado].hp.filter((h) => h > 0).length,
+    passo,
+    pontos: (lado) => {
+      const outro = lado === 'a' ? 'b' : 'a'
+      return batalha[outro].equipe.length - linha[outro].hp.filter((h) => h > 0).length
+    },
     posicoes: Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length) }, (_, i) => i),
   }
 }
@@ -70,53 +80,6 @@ interface TemaSlot {
   fundo: string
 }
 
-/** Caixa da parte visível de um sprite, em frações da imagem. */
-interface Caixa {
-  x: number
-  y: number
-  l: number
-  a: number
-}
-
-const caixas = new Map<string, Caixa | null>()
-
-/**
- * Mede onde está o Pokémon dentro do sprite (os do Pokémon HOME têm margens transparentes diferentes: um Camerupt fica
- * mais embaixo, um Gyarados ocupa tudo). O resultado fica em cache por endereço; null enquanto carrega ou se falhar.
- */
-function useCaixaVisivel(url: string, ativo: boolean): Caixa | null {
-  const [, renderizar] = useState(0)
-  useEffect(() => {
-    if (!ativo || caixas.has(url)) return
-    caixas.set(url, null)
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      const lado = 128
-      const tela = document.createElement('canvas')
-      tela.width = lado
-      tela.height = lado
-      const ctx = tela.getContext('2d', { willReadFrequently: true })
-      if (!ctx) return
-      ctx.drawImage(img, 0, 0, lado, lado)
-      const dados = ctx.getImageData(0, 0, lado, lado).data
-      let [x0, y0, x1, y1] = [lado, lado, -1, -1]
-      for (let y = 0; y < lado; y++)
-        for (let x = 0; x < lado; x++)
-          if (dados[(y * lado + x) * 4 + 3] > 24) {
-            x0 = Math.min(x0, x)
-            y0 = Math.min(y0, y)
-            x1 = Math.max(x1, x)
-            y1 = Math.max(y1, y)
-          }
-      if (x1 < 0) return
-      caixas.set(url, { x: x0 / lado, y: y0 / lado, l: (x1 - x0 + 1) / lado, a: (y1 - y0 + 1) / lado })
-      renderizar((n) => n + 1)
-    }
-    img.src = url
-  }, [url, ativo])
-  return caixas.get(url) ?? null
-}
 
 /** Um Pokémon da equipe numa moldura (silhueta até entrar, apagado se nocauteado), com a barra de HP. */
 /**
@@ -142,7 +105,9 @@ function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, sty
   const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
   const borda = estado === 'ativo' ? tema.ativo : tema.borda
   const adorno = p?.adorno ? adornoInfo(p.adorno) : undefined
-  const url = p ? (adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)) : ''
+  // Megaevoluído (a partir da linha em que aconteceu): a imagem da forma Mega; senão o adorno ou o sprite.
+  const mega = p?.mega && c.passo >= p.mega.linha ? p.mega.id : null
+  const url = p ? (mega ? spriteHdUrl(mega, p.shiny) : adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)) : ''
   const caixa = useCaixaVisivel(url, semVida && !!p)
   // Sem a barra de HP: a parte visível do sprite ocupa 90% do retângulo (descontada a borda), centralizada.
   let enquadrado: CSSProperties | undefined
@@ -233,11 +198,11 @@ function Pokebola({ tam = 32 }: { tam?: number }) {
 
 /** Placar ao vivo; no fim vira o resultado. */
 function Marcador({ c, children }: { c: Cena; children?: (texto: string) => ReactNode }) {
-  const texto = `${c.vivos('a')} × ${c.vivos('b')}`
+  const texto = `${c.pontos('a')} × ${c.pontos('b')}`
   if (c.fim) {
     return (
       <div className="w-28">
-        <PlacarFinal venceu={c.batalha.vencedor === 'a'} vivosA={c.vivos('a')} vivosB={c.vivos('b')} destaque={c.batalha.destaque} />
+        <PlacarFinal venceu={c.batalha.vencedor === 'a'} pontosA={c.pontos('a')} pontosB={c.pontos('b')} destaque={c.batalha.destaque} />
       </div>
     )
   }
@@ -313,7 +278,7 @@ function Indigo({ c }: { c: Cena }) {
                     textShadow: '0 2px 4px #0008',
                   }}
                 >
-                  {c.vivos(l)}
+                  {c.pontos(l)}
                 </div>
               ))}
             </div>
@@ -518,7 +483,7 @@ function Alola({ c }: { c: Cena }) {
     return (
       <div className="relative flex-1 min-w-64 min-h-64 overflow-hidden p-3 flex flex-col" style={{ background: l === 'a' ? 'linear-gradient(135deg, #fbbf24, #f97316)' : 'linear-gradient(135deg, #38bdf8, #6366f1)' }}>
         {ativo && c.linha[l].hp[c.linha[l].ativo] > 0 && (
-          <img src={artworkUrl(ativo.dex, ativo.shiny)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
+          <img src={artworkUrl(ativo.mega && c.passo >= ativo.mega.linha ? ativo.mega.id : ativo.dex, ativo.shiny)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
         )}
         <div className={`relative flex items-center gap-2 ${l === 'b' ? 'flex-row-reverse' : ''}`}>
           <Retrato lado={c.batalha[l]} tam={84} forma="circulo" borda="#fff" fundo="#ffffff55" />

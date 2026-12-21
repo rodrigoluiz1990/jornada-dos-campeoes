@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { adornosDaEspecie, imagemAdorno, type Adorno } from '../data/adornos'
+import { ADORNOS, imagemAdorno, type Adorno } from '../data/adornos'
 import { especie } from '../data/especies'
 import { comprarAdorno, equiparAdorno } from '../game/acoes'
 import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Abas, Botao, Painel, Sprite, Vazio } from '../ui/componentes'
+import { Abas, Botao, Painel, Vazio } from '../ui/componentes'
+import { ImagemRecortada } from '../ui/caixaVisivel'
 import { useAcao } from '../ui/useAcao'
 
 type Origem = 'todas' | Adorno['origem']
@@ -14,59 +15,66 @@ const ROTULO_ORIGEM: Record<Adorno['origem'], { nome: string; classe: string }> 
   unite: { nome: 'Pokémon UNITE', classe: 'bg-orange-500/15 text-orange-300 border-orange-500/40' },
 }
 
-/** Aba de adornos da Loja: escolhe uma espécie do elenco e vê as fantasias (GO) e Holowear (UNITE) dela. */
+/** Quantos cartões aparecem de cada vez (o catálogo tem centenas). */
+const POR_PAGINA = 40
+
+/** Sem acentos e em minúsculas, para a busca achar "Flabebe" e "Flabébé". */
+const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+
+/** Aba de adornos da Loja: todos os adornos de todas as espécies, com filtro por origem e busca pelo nome do Pokémon. */
 export default function LojaAdornos() {
   const s = useEstado()
   const acao = useAcao()
-  // Espécies do elenco que têm algum adorno, na ordem da equipe.
-  const especies = [...new Set(s.equipe.map((p) => p.dex))].filter((dex) => adornosDaEspecie(dex).length > 0)
-  const [dex, setDex] = useState<number | null>(null)
   const [origem, setOrigem] = useState<Origem>('todas')
-  const atual = dex !== null && especies.includes(dex) ? dex : (especies[0] ?? null)
+  const [busca, setBusca] = useState('')
+  const [limite, setLimite] = useState(POR_PAGINA)
 
-  if (atual === null) return <Vazio>Nenhum Pokémon do seu elenco tem adornos ainda. Capture ou evolua outras espécies para ver mais.</Vazio>
-
-  const lista = adornosDaEspecie(atual).filter((a) => origem === 'todas' || a.origem === origem)
-  const donos = s.equipe.filter((p) => p.dex === atual)
+  const termo = normalizar(busca.trim())
+  const lista = ADORNOS.filter((a) => (origem === 'todas' || a.origem === origem) && (!termo || normalizar(especie(a.dex).nome).includes(termo)))
+    // Na ordem da Pokédex (no mesmo Pokémon, os do GO antes dos do UNITE).
+    .sort((x, y) => x.dex - y.dex)
 
   return (
     <>
-      <div className="flex flex-wrap gap-2 mb-3">
-        {especies.map((d) => (
-          <button
-            key={d}
-            type="button"
-            onClick={() => setDex(d)}
-            className={`cursor-pointer flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-xl border-2 text-xs font-extrabold text-forte transition ${
-              d === atual ? 'border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600'
-            }`}
-          >
-            <Sprite dex={d} tamanho={30} />
-            {especie(d).nome}
-            <span className="text-slate-500 font-bold">{adornosDaEspecie(d).length}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <Abas
+          abas={[
+            { id: 'todas', rotulo: 'Todos' },
+            { id: 'go', rotulo: 'Pokémon GO' },
+            { id: 'unite', rotulo: 'Pokémon UNITE' },
+          ]}
+          atual={origem}
+          aoMudar={(o) => {
+            setOrigem(o)
+            setLimite(POR_PAGINA)
+          }}
+        />
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-slate-500">{lista.length} adornos</span>
+          <input
+            value={busca}
+            onChange={(e) => {
+              setBusca(e.target.value)
+              setLimite(POR_PAGINA)
+            }}
+            placeholder="🔍 Buscar Pokémon..."
+            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-forte w-56"
+          />
+        </div>
       </div>
-      <Abas
-        className="mb-4"
-        abas={[
-          { id: 'todas', rotulo: 'Todos' },
-          { id: 'go', rotulo: 'Pokémon GO' },
-          { id: 'unite', rotulo: 'Pokémon UNITE' },
-        ]}
-        atual={origem}
-        aoMudar={setOrigem}
-      />
-      {lista.length === 0 && <Vazio>Nenhum adorno dessa origem para {especie(atual).nome}.</Vazio>}
+
+      {lista.length === 0 && <Vazio>Nenhum adorno encontrado.</Vazio>}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
-        {lista.map((a) => {
+        {lista.slice(0, limite).map((a) => {
           const tem = s.adornos?.includes(a.id) ?? false
+          const donos = s.equipe.filter((p) => p.dex === a.dex)
           return (
             <Painel key={a.id}>
-              <div className="h-32 rounded-xl bg-slate-900 border border-slate-800 grid place-items-center overflow-hidden">
-                <img src={imagemAdorno(a)} alt="" loading="lazy" className="max-h-[92%] max-w-[92%] object-contain" />
+              <div className="h-32 grid place-items-center overflow-hidden">
+                <ImagemRecortada src={imagemAdorno(a)} largura={150} altura={120} />
               </div>
-              <div className="mt-2 text-sm font-extrabold text-forte leading-tight">{a.nome}</div>
+              <div className="mt-2 text-[11px] font-bold text-slate-400">{especie(a.dex).nome}</div>
+              <div className="text-sm font-extrabold text-forte leading-tight">{a.nome}</div>
               <span className={`inline-block mt-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${ROTULO_ORIGEM[a.origem].classe}`}>{ROTULO_ORIGEM[a.origem].nome}</span>
               <div className="mt-2 pt-2 border-t border-slate-800 space-y-1.5">
                 {!tem ? (
@@ -76,6 +84,8 @@ export default function LojaAdornos() {
                       Comprar
                     </Botao>
                   </div>
+                ) : donos.length === 0 ? (
+                  <div className="text-[11px] font-bold text-emerald-400">✓ Comprado • nenhum {especie(a.dex).nome} no elenco</div>
                 ) : (
                   donos.map((p) => (
                     <Botao
@@ -94,6 +104,11 @@ export default function LojaAdornos() {
           )
         })}
       </div>
+      {lista.length > limite && (
+        <div className="flex justify-center mt-4">
+          <Botao onClick={() => setLimite((l) => l + POR_PAGINA)}>Mostrar mais ({lista.length - limite} restantes)</Botao>
+        </div>
+      )}
     </>
   )
 }

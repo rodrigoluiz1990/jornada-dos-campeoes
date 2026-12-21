@@ -1,5 +1,5 @@
 import { especie } from '../data/especies'
-import { aceitarDesafiante, recusarDesafiante } from '../game/acoes'
+import { aceitarDesafiante, dataAtual, recusarDesafiante } from '../game/acoes'
 import { insigniasDaRegiao, prestigioPorDerrota, prestigioPorVitoria } from '../game/ginasio'
 import type { Convite, Desafiante } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
@@ -109,7 +109,7 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
         </div>
         <div className="flex-1" />
         {agendado ? (
-          agendado <= somarDias(s.data, 6) ? (
+          agendado <= dataAtual(s) ? (
             <Botao variante="sucesso" onClick={() => prepararDefesa(d.id)}>
               ⚔️ Defender agora
             </Botao>

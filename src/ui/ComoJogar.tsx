@@ -122,6 +122,8 @@ const SECOES: Secao[] = [
           <li>Quem tem mais Velocidade ataca primeiro.</li>
           <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano: conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
           <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Fruta Sitrus, Orbe da Vida e outros.</li>
+          <li><b>Megaevolução:</b> equipe a megapedra da espécie (Loja › Evolução › Pedras de megaevolução) como item segurado. O Pokémon megaevolui quando entra em campo, com os stats e os tipos da forma Mega; só um por lado em cada batalha.</li>
+          <li>O placar conta os nocautes: quantos Pokémon de cada lado já foram derrotados pelo outro.</li>
           <li>Golpes de status (Agility, Swords Dance...) ainda não têm efeito na batalha; eles vão funcionar quando a batalha ganhar buffs e debuffs.</li>
           <li>A tela de Pré-Partida mostra a equipe do adversário (clique num Pokémon para ver a ficha dele) e as vantagens e ameaças de tipo, e tem o botão de usar itens antes de começar.</li>
           <li>No fim, a narração mostra o dinheiro ganho, os pontos, o novo rank e os níveis que os Pokémon subiram.</li>

@@ -27,6 +27,8 @@ export interface Pokemon {
   shiny?: boolean
   /** Adorno equipado (id em data/adornos); só muda o visual. */
   adorno?: string
+  /** Só na batalha: a forma Mega em que ele se transformou e a linha da narração em que isso aconteceu. */
+  mega?: { id: number; nome: string; linha: number }
 }
 
 /** Pokémon de um treinador controlado pelo jogo; vira um Pokemon completo na hora da batalha. */
@@ -348,6 +350,8 @@ export interface EstadoJogo {
   convites: Convite[]
   /** Rival da partida oficial da semana (obrigatória), ainda não jogada. */
   adversarioSemanaId: string | null
+  /** Dias já passados nesta semana (0 = o dia da partida oficial, s.data); ausente em saves antigos. */
+  diaSemana?: number
   /** Pokémon por lado na partida oficial da semana (1, 2, 3 ou 6); ausente em saves antigos. */
   formatoSemana?: number
   /** Expedição em andamento (o treinador está fora até a semana virar). */

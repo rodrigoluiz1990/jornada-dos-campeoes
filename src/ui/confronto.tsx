@@ -14,7 +14,7 @@ export const COR_B = '#f43f5e'
 
 export type EstadoMoldura = 'vazio' | 'oculto' | 'normal' | 'ativo' | 'ko'
 
-/** Placar redondo: o número de Pokémon de pé de cada lado, com um anel de uma fatia por Pokémon (meia volta por lado) que apagam a cada nocaute. */
+/** Placar redondo: os nocautes que cada lado fez, com um anel de uma fatia por Pokémon (meia volta por lado) que apagam a cada nocaute sofrido. */
 export function Placar({ vivosA, totalA, vivosB, totalB }: { vivosA: number; totalA: number; vivosB: number; totalB: number }) {
   const raio = 70
   const centro = 74
@@ -43,19 +43,19 @@ export function Placar({ vivosA, totalA, vivosB, totalB }: { vivosA: number; tot
       {fatias}
       <circle cx={centro} cy={centro} r={raio - 22} fill="#f8f3d4" />
       <text x={centro} y={centro + 12} textAnchor="middle" fontSize="34" fontWeight="900" fill="#0f172a">
-        {vivosA} × {vivosB}
+        {totalB - vivosB} × {totalA - vivosA}
       </text>
     </svg>
   )
 }
 
-/** Resultado no lugar do placar quando a batalha termina. */
-export function PlacarFinal({ venceu, vivosA, vivosB, destaque }: { venceu: boolean; vivosA: number; vivosB: number; destaque?: string }) {
+/** Resultado no lugar do placar quando a batalha termina. O placar é de nocautes: quantos Pokémon cada lado derrubou. */
+export function PlacarFinal({ venceu, pontosA, pontosB, destaque }: { venceu: boolean; pontosA: number; pontosB: number; destaque?: string }) {
   return (
     <div className={`h-[60px] w-full rounded-xl border-2 flex flex-col items-center justify-center leading-tight ${venceu ? 'border-emerald-500 bg-emerald-500/15' : 'border-rose-500 bg-rose-500/15'}`}>
       <div className={`text-sm font-black uppercase ${venceu ? 'text-emerald-400' : 'text-rose-400'}`}>{venceu ? 'Vitória' : 'Derrota'}</div>
       <div className="text-xs font-black text-forte">
-        {vivosA} × {vivosB}
+        {pontosA} × {pontosB}
       </div>
       {destaque && <div className="text-[10px] font-bold text-slate-300">{destaque}</div>}
     </div>
@@ -147,7 +147,9 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
 
   const moldura = (lado: 'a' | 'b', i: number) => {
     const p = batalha[lado].equipe[i]
-    return <Moldura dex={p?.dex} shiny={p?.shiny} adorno={p?.adorno} estado={estado(lado, i)} hp={linha[lado].hp[i] ?? 0} hpMax={p?.stats.hp ?? 0} espelhado={lado === 'b'} externa={i % 2 === 0} />
+    // Megaevoluído (a partir da linha em que aconteceu): a imagem da forma Mega no lugar da espécie e do adorno.
+    const mega = p?.mega && passo >= p.mega.linha ? p.mega.id : undefined
+    return <Moldura dex={mega ?? p?.dex} shiny={p?.shiny} adorno={mega ? undefined : p?.adorno} estado={estado(lado, i)} hp={linha[lado].hp[i] ?? 0} hpMax={p?.stats.hp ?? 0} espelhado={lado === 'b'} externa={i % 2 === 0} />
   }
 
   return (
@@ -156,7 +158,12 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
         <PainelTreinador lado={batalha.a} cor={COR_A} fim={fim} />
         <div className="w-28 flex justify-center">
           {fim ? (
-            <PlacarFinal venceu={batalha.vencedor === 'a'} vivosA={vivos(linha.a.hp)} vivosB={vivos(linha.b.hp)} destaque={batalha.destaque} />
+            <PlacarFinal
+              venceu={batalha.vencedor === 'a'}
+              pontosA={batalha.b.equipe.length - vivos(linha.b.hp)}
+              pontosB={batalha.a.equipe.length - vivos(linha.a.hp)}
+              destaque={batalha.destaque}
+            />
           ) : (
             <Placar vivosA={vivos(linha.a.hp)} totalA={batalha.a.equipe.length} vivosB={vivos(linha.b.hp)} totalB={batalha.b.equipe.length} />
           )}
@@ -267,7 +274,7 @@ export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: Part
               <div className="w-16 text-center">
                 {fim && <div className="text-[9px] font-black text-slate-500 uppercase">Fim</div>}
                 <div className="font-black text-forte">
-                  {p.a.equipe.length - kosA.size} × {p.b.equipe.length - kosB.size}
+                  {kosB.size} × {kosA.size}
                 </div>
               </div>
               <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={Math.max(p.a.equipe.length, p.b.equipe.length)} />

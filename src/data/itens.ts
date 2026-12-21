@@ -32,7 +32,7 @@ export type EfeitoItem =
   | { tipo: 'tm'; golpe: string }
   /** Pares [dex de origem, dex da evolução]. */
   | { tipo: 'evolucao'; evolucoes: [number, number][] }
-  | { tipo: 'mega'; dex: number }
+  | { tipo: 'mega'; dex: number; forma: string }
 
 interface DefItem {
   id: string
@@ -105,14 +105,14 @@ const ITENS_PEDRA: DefItem[] = PEDRAS_EVOLUCAO.map((p) => ({
   descricao: `Faz evoluir: ${p.evolucoes.map(([de, para]) => `${especie(de).nome} → ${especie(para).nome}`).join(', ')}.`,
 }))
 
-/** Megapedras: o Pokémon certo Mega Evolui segurando a pedra (efeito na batalha ainda por fazer). */
+/** Megapedras: o Pokémon certo segura a pedra e megaevolui quando entra em campo na batalha. */
 const ITENS_MEGA: DefItem[] = MEGAPEDRAS.map((m) => ({
   id: m.id,
   nome: m.nome,
   sprite: m.sprite,
   preco: 25000,
   categoria: 'evolucao',
-  efeito: { tipo: 'mega', dex: m.dex },
+  efeito: { tipo: 'mega', dex: m.dex, forma: m.forma },
   descricao: `Mega Evolução de ${m.especie}${m.forma ? ` (Mega ${m.especie} ${m.forma})` : ''}.`,
 }))
 
@@ -149,6 +149,13 @@ export function mochilaVazia(): Record<ItemId, number> {
 }
 
 /** Efeito do item que o Pokémon segura, se houver. */
+/** Megapedra que o Pokémon segura (espécie e forma X/Y), ou null. */
+export function megapedraSegurada(id: ItemId | null): { dex: number; forma: string } | null {
+  if (!id) return null
+  const e = itemInfo(id).efeito
+  return e.tipo === 'mega' ? { dex: e.dex, forma: e.forma } : null
+}
+
 export function efeitoSegurado(id: ItemId | null): EfeitoSegurar | null {
   if (!id) return null
   const e = itemInfo(id).efeito
