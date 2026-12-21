@@ -3,7 +3,7 @@ import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
 import { avatarJogador, avatarUrl } from '../data/avatares'
 import { MASTERS, MASTERS_JOGADOR } from '../data/masters'
 import { PERSONAGENS } from '../data/personagens'
-import { ANIME, avatarDoRival, especiesCurado, forca, gerarRivais, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
+import { ANIME, avatarDoRival, equipeGerada, especiesCurado, forca, gerarRivais, nivelMinimoDe, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
 import { marcarPartidaSemanal } from './acoes'
 import type { EstadoJogo } from './modelo'
 import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
@@ -211,6 +211,14 @@ function garantirPerfilRivais(s: any): void {
   for (const r of s.rivais ?? []) if (r.idade == null) Object.assign(r, perfilRival(r))
 }
 
+/** Líderes de ginásio com a equipe abaixo do nível mínimo deles (saves de antes do piso): refaz a equipe. */
+function ajustarLideres(s: any): void {
+  for (const r of s.rivais ?? []) {
+    const minimo = nivelMinimoDe(r.titulo ?? '')
+    if (minimo > 0 && (r.equipe ?? []).some((p: any) => p.nivel < minimo - 3)) r.equipe = equipeGerada(r.rank, r.especies, minimo)
+  }
+}
+
 /** Atualiza um save de versão antiga para o formato atual. */
 export function migrarSave(dados: unknown): EstadoJogo {
   const s = dados as any
@@ -227,5 +235,6 @@ export function migrarSave(dados: unknown): EstadoJogo {
   garantirPlanta(s.ginasio)
   atualizarAvatares(s)
   garantirPerfilRivais(s)
+  ajustarLideres(s)
   return s as EstadoJogo
 }

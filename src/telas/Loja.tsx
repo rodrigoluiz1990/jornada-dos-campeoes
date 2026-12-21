@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { especie } from '../data/especies'
 import { aprendizado } from '../data/golpes'
-import { golpeDoTm, ITENS, type CategoriaItem, type ItemInfo } from '../data/itens'
+import { ehConsumivel, golpeDoTm, ITENS, LIMITE_CONSUMIVEIS, totalConsumiveis, type CategoriaItem, type ItemInfo } from '../data/itens'
 import { TIPOS, type Tipo } from '../data/tipos'
 import { comprarItem } from '../game/acoes'
 import { golpesAprendidos } from '../game/pokemon'
@@ -30,7 +30,9 @@ export default function Loja() {
   const [grupo, setGrupo] = useState<GrupoEvolucao>('evolucao')
   /** Quantidade escolhida em cada item (1 quando não mexida). */
   const [quantidades, setQuantidades] = useState<Record<string, number>>({})
-  const maximo = (i: ItemInfo) => Math.max(1, Math.floor(s.jogador.dinheiro / i.preco))
+  // Quantidade máxima: o que o dinheiro paga e, nos consumíveis, o espaço que sobra na mochila.
+  const espaco = LIMITE_CONSUMIVEIS - totalConsumiveis(s.mochila)
+  const maximo = (i: ItemInfo) => Math.max(1, Math.min(Math.floor(s.jogador.dinheiro / i.preco), ehConsumivel(i) ? espaco : Infinity))
   // Depois de uma compra o saldo cai, então a quantidade também respeita o novo máximo.
   const qtd = (i: ItemInfo) => Math.min(quantidades[i.id] ?? 1, maximo(i))
   const mudarQtd = (i: ItemInfo, n: number) =>
@@ -62,7 +64,7 @@ export default function Loja() {
     <>
       <TituloTela
         titulo="Loja Pokémon"
-        subtitulo={`Saldo: ${formatarDinheiro(s.jogador.dinheiro)}`}
+        subtitulo={`Saldo: ${formatarDinheiro(s.jogador.dinheiro)} • Mochila: ${totalConsumiveis(s.mochila)}/${LIMITE_CONSUMIVEIS} itens de cura e Pokébolas`}
       />
       <Abas
         className="mb-3"
@@ -161,7 +163,7 @@ export default function Loja() {
                 </div>
                 <Botao
                   variante="primario"
-                  disabled={s.jogador.dinheiro < i.preco * qtd(i)}
+                  disabled={s.jogador.dinheiro < i.preco * qtd(i) || (ehConsumivel(i) && espaco < qtd(i))}
                   onClick={() => acao((e) => comprarItem(e, i.id, qtd(i)))}
                 >
                   Comprar

@@ -1,10 +1,12 @@
+import { criarPokemon } from './pokemon'
+import { CHANCE_SHINY } from '../data/especies'
 import { CIDADES } from '../data/regioes'
 import { ESPECIES_COMUNS, especie, especiesDaRegiao } from '../data/especies'
 import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '../data/ligas'
 import type { Tipo } from '../data/tipos'
 import { montarEquipe } from '../data/treinadores'
 import {
-  aplicarResultadoEquipe, comResumo, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
+  aplicarResultadoEquipe, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
@@ -149,10 +151,27 @@ export function infoElite(s: EstadoJogo, liga: Liga, i: number): InfoDesafio {
 
 // ---------- Ações ----------
 
+/** Um passo para cada ovo (uma cidade visitada); os que completam chocam e entram no elenco. Devolve quem nasceu. */
+export function avancarOvos(s: EstadoJogo): string[] {
+  const nasceram: string[] = []
+  for (const o of s.ovos ?? []) {
+    o.cidades -= 1
+    if (o.cidades > 0) continue
+    const p = criarPokemon(o.dex, 1)
+    if (Math.random() < CHANCE_SHINY) p.shiny = true
+    s.equipe.push(p)
+    nasceram.push(`${p.shiny ? '✨ ' : ''}${p.nome}`)
+    enviarMensagem(s, 'Centro de Treinamento', `O ovo chocou: ${p.nome}!`, `Depois de ${CIDADES_PARA_CHOCAR} cidades, nasceu um ${p.nome}${p.shiny ? ' shiny' : ''}. Ele já está no seu elenco.`)
+  }
+  s.ovos = (s.ovos ?? []).filter((o) => o.cidades > 0)
+  return nasceram
+}
+
 /** Viaja para outra cidade da região (ou para a sede da liga). Gasta um dia da expedição. */
 export function viajarPara(s: EstadoJogo, destino: string): Resultado {
   const exp = s.expedicao
   if (!exp) return falha('Você não está em expedição.')
+  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de viajar.')
   if (exp.dia >= DIAS_EXPEDICAO) return falha('Os dias da expedição acabaram. Use CONTINUAR para voltar para casa.')
   if (destino === exp.cidade) return falha(`Você já está em ${destino}.`)
   if (!destinosDaRegiao(exp.regiao).includes(destino)) return falha('Destino fora da região.')
@@ -163,7 +182,11 @@ export function viajarPara(s: EstadoJogo, destino: string): Resultado {
   exp.cidade = destino
   exp.batalhou = false
   exp.elite = sede ? 0 : null
-  return ok(`Dia ${exp.dia}: você chegou a ${destino}.`)
+  exp.trajeto = (exp.trajeto ?? []).filter((c) => c !== destino)
+  exp.visitadas = [...(exp.visitadas ?? []), { dia: exp.dia, cidade: destino }]
+  exp.encontros = gerarEncontros(s, exp.regiao, destino)
+  const chocados = avancarOvos(s)
+  return ok(`Dia ${exp.dia}: você chegou a ${destino}.${chocados.length ? ` 🥚 Chocou: ${chocados.join(', ')}!` : ''}`)
 }
 
 /** Centro Pokémon da cidade: recupera o HP de toda a equipe, de graça. Na liga, só antes do primeiro duelo. */
@@ -233,7 +256,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   } else {
     resumo.push(`${g.lider} venceu. Recupere a equipe e tente de novo em outro dia.`)
   }
-  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
+  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, g.lider, 'liga')))
 
   const batalha: Batalha = {
     id: novoId('bat'),
@@ -285,7 +308,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
       const bonus = 5000
       movimentar(s, bonus, `Troféu da ${liga.nomeElite} de ${exp.regiao}`, 'treinador')
       // A foto do Hall da Fama mostra a equipe depois da batalha final (com os níveis ganhos nela).
-      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
+      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, info.nome, 'liga')))
       s.hallDaFama.unshift({
         id: novoId('hall'),
         regiao: exp.regiao,
@@ -310,7 +333,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
     exp.batalhou = true
     resumo.push(`${info.nome} venceu: o desafio da ${liga.nomeElite} acabou. Para tentar de novo, volte à ${liga.sede} em outro dia.`)
   }
-  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
+  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, info.nome, 'liga')))
 
   const batalha: Batalha = {
     id: novoId('bat'),

@@ -79,12 +79,20 @@ export function evoluidoNoNivel(dex: number, nivel: number): number {
   }
 }
 
+/** Nível mínimo dos Pokémon dos líderes de ginásio (nos ranks baixos eles ficariam fracos demais para líderes). */
+export const NIVEL_MINIMO_LIDER = 30
+
+/** Nível mínimo da equipe pelo título do treinador: líderes de ginásio têm um piso; os outros, não. */
+export function nivelMinimoDe(titulo: string): number {
+  return /^Líder/.test(titulo) ? NIVEL_MINIMO_LIDER : 0
+}
+
 /**
  * Pokémon em campo de um treinador nesse rank: o que cabe na classe, tirado do elenco dele, já evoluídos pelo nível
- * (as evoluções por pedra, troca ou amizade ficam como no elenco).
+ * (as evoluções por pedra, troca ou amizade ficam como no elenco). `nivelMinimo`: piso de nível (líderes de ginásio).
  */
-export function equipeGerada(rank: number, especies: number[]): PokemonResumo[] {
-  const nivelBase = nivelParaRank(rank)
+export function equipeGerada(rank: number, especies: number[], nivelMinimo = 0): PokemonResumo[] {
+  const nivelBase = Math.max(nivelParaRank(rank), nivelMinimo)
   return montarEquipe(especies, divisaoDoRank(rank).tamanhoEquipe[1]).map((dex, i) => {
     // O primeiro Pokémon é o parceiro, um pouco mais forte.
     const nivel = limitar(nivelBase + (i === 0 ? 1 : inteiro(-3, 0)), 3, 100)
@@ -146,7 +154,7 @@ export function rivalDoAnime(p: PersonagemAnime, rank: number): Rival {
     rank,
     pontos: pontosParaRank(rank),
     avatar: p.avatar,
-    equipe: equipeGerada(rank, p.especies),
+    equipe: equipeGerada(rank, p.especies, nivelMinimoDe(p.titulo)),
     especies: p.especies,
     nomeado: true,
   }
@@ -163,7 +171,7 @@ export function rivalCurado(p: Personagem, rank: number): Rival {
     rank,
     pontos: pontosParaRank(rank),
     avatar: avatarDe(p.id, p.nome, p.sprite),
-    equipe: equipeGerada(rank, especies),
+    equipe: equipeGerada(rank, especies, nivelMinimoDe(p.titulo)),
     especies,
     nomeado: true,
   }
@@ -205,5 +213,6 @@ export function gerarRivais(): Rival[] {
     ...posicoesPorForca(ordem.slice(vagasUltra), 100, 1500),
   ])
   const anime = ANIME.map((p) => rivalDoAnime(p, posicoes.get(p.id)!))
-  return [...curados, ...anime].sort((a, b) => a.rank - b.rank)
+  // Todos começam sem insígnias e vão conquistando ao longo do jogo (veja rivaisProgridem).
+  return [...curados, ...anime].map((r) => ({ ...r, insignias: 0 })).sort((a, b) => a.rank - b.rank)
 }

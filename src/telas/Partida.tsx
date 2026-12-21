@@ -305,7 +305,7 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
             className="px-6 py-2.5 text-sm"
             disabled={!fim}
             title={fim ? undefined : 'A partida ainda está em andamento'}
-            onClick={() => ir(batalha.contexto === 'ginasio' ? 'ginasio' : batalha.contexto === 'liga' ? 'expedicoes' : 'painel')}
+            onClick={() => ir(batalha.contexto === 'ginasio' ? 'ginasio' : batalha.contexto === 'liga' || batalha.contexto === 'selvagem' ? 'expedicoes' : 'painel')}
           >
             CONTINUAR ▶
           </Botao>

@@ -9,7 +9,7 @@ export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; an
     <li className={`flex items-center gap-2 text-xs py-1 ${apagado ? 'opacity-45' : ''}`}>
       {antes}
       <span className="w-[84px] shrink-0 flex justify-center">
-        <TipoTag tipo={g.tipo} />
+        <TipoTag tipo={g.tipo} larguraFixa />
       </span>
       <span className="font-bold text-forte flex-1 min-w-24 truncate" title={g.nome}>
         {g.nome}

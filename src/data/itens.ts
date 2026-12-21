@@ -15,6 +15,7 @@ export const CATEGORIAS_ITEM: { id: CategoriaItem; nome: string; icone: string }
 
 /** Efeitos dos itens que o Pokémon segura durante a batalha (aplicados em game/batalha.ts). */
 export type EfeitoSegurar =
+  | 'expShare'
   | 'restos'
   | 'faixaEscolhida'
   | 'oculosEscolhidos'
@@ -57,6 +58,7 @@ const ITENS_BASE: DefItem[] = [
   { id: 'ultraBall', nome: 'Ultra Ball', sprite: 'ultra-ball', preco: 1200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.85 }, descricao: 'Pokébola de alto desempenho para as expedições: até 85% de chance de captura, menos nos níveis altos.' },
 
   // Itens de batalha (o Pokémon segura um)
+  { id: 'expShare', nome: 'Exp. Share', sprite: 'exp-share', preco: 6000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'expShare' }, descricao: 'Quem segura ganha 30% da EXP das batalhas mesmo sem lutar (precisa estar entre os titulares). Um por equipe.' },
   { id: 'restos', nome: 'Restos', sprite: 'leftovers', preco: 4000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'restos' }, descricao: 'Recupera 1/16 do HP no fim de cada turno.' },
   { id: 'faixaEscolhida', nome: 'Faixa Escolhida', sprite: 'choice-band', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'faixaEscolhida' }, descricao: 'Golpes físicos causam 50% a mais de dano.' },
   { id: 'oculosEscolhidos', nome: 'Óculos Escolhidos', sprite: 'choice-specs', preco: 5000, categoria: 'batalha', efeito: { tipo: 'segurar', efeito: 'oculosEscolhidos' }, descricao: 'Golpes especiais causam 50% a mais de dano.' },
@@ -118,6 +120,16 @@ const ITENS_MEGA: DefItem[] = MEGAPEDRAS.map((m) => ({
 
 export type ItemId = string
 
+/** Limite de itens consumíveis (cura e Pokébolas, somados) que o treinador carrega na mochila. */
+export const LIMITE_CONSUMIVEIS = 50
+
+export const ehConsumivel = (i: { categoria: string }) => i.categoria === 'cura' || i.categoria === 'pokebolas'
+
+/** Quantos consumíveis (cura e Pokébolas) estão na mochila. */
+export function totalConsumiveis(mochila: Record<string, number>): number {
+  return ITENS.filter(ehConsumivel).reduce((t, i) => t + (mochila[i.id] ?? 0), 0)
+}
+
 export interface ItemInfo {
   id: ItemId
   nome: string
@@ -129,6 +141,31 @@ export interface ItemInfo {
 }
 
 export const ITENS: ItemInfo[] = [...ITENS_BASE, ...ITENS_TM, ...ITENS_PEDRA, ...ITENS_MEGA]
+
+/**
+ * Loja de uma cidade da expedição: Poção e Pokébola em todas, mais uma seleção fixa de cada cidade (cura, Pokébolas
+ * melhores, itens de batalha, uma pedra de evolução e TMs), escolhida pelo nome da cidade.
+ */
+export function itensDaLojaDaCidade(regiao: string, cidade: string): ItemInfo[] {
+  let h = 2166136261
+  for (const c of `loja/${regiao}/${cidade}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
+  const sortear = (lista: ItemInfo[], n: number, sal: number) =>
+    lista
+      .map((i, k) => ({ i, chave: (Math.imul(h ^ (sal * 7919 + k + 1), 2654435761) >>> 0) / 4294967296 }))
+      .sort((a, b) => a.chave - b.chave)
+      .slice(0, n)
+      .map((x) => x.i)
+  const fixos = ITENS.filter((i) => i.id === 'pocao' || i.id === 'pokebola')
+  const de = (f: (i: ItemInfo) => boolean) => ITENS.filter((i) => !fixos.includes(i) && f(i))
+  return [
+    ...fixos,
+    ...sortear(de((i) => i.categoria === 'cura'), 2, 1),
+    ...sortear(de((i) => i.categoria === 'pokebolas'), 1, 2),
+    ...sortear(de((i) => i.categoria === 'batalha'), 2, 3),
+    ...sortear(de((i) => i.efeito.tipo === 'evolucao'), 1, 4),
+    ...sortear(de((i) => i.categoria === 'tm'), 3, 5),
+  ]
+}
 
 const POR_ID = new Map(ITENS.map((i) => [i.id, i]))
 

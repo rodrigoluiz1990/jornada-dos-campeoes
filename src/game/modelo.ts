@@ -27,6 +27,12 @@ export interface Pokemon {
   shiny?: boolean
   /** Adorno equipado (id em data/adornos); só muda o visual. */
   adorno?: string
+  /** Macho, fêmea ou null (sem gênero); ausente em saves antigos (veja generoDe). */
+  genero?: 'M' | 'F' | null
+  /** Batalhas em que lutou, da mais recente para a mais antiga (até 30); ausente em saves antigos. */
+  batalhas?: BatalhaDoPokemon[]
+  /** Data e Pokébola da captura (ausentes no inicial, nos chocados e em saves antigos). */
+  captura?: { data: string; bola: string }
   /** Só na batalha: a forma Mega em que ele se transformou e a linha da narração em que isso aconteceu. */
   mega?: { id: number; nome: string; linha: number }
 }
@@ -112,7 +118,7 @@ export interface Encontro {
   dex: number
   nivel: number
   shiny?: boolean
-  status: 'livre' | 'capturado' | 'fugiu'
+  status: 'livre' | 'capturado' | 'fugiu' | 'derrotado'
 }
 
 /** Semana fora explorando uma região: sem desafios de ginásio, com Pokémon para capturar e cidades para visitar. */
@@ -128,6 +134,12 @@ export interface Expedicao {
   batalhou: boolean
   /** Desafio da Elite 4 em andamento na sede da liga: quantos membros já venceu. */
   elite: number | null
+  /** Cidades escolhidas para visitar, na ordem; a primeira é o próximo destino. Ausente em saves antigos. */
+  trajeto?: string[]
+  /** Cidades já visitadas, com o dia da viagem (para o calendário). Ausente em saves antigos. */
+  visitadas?: { dia: number; cidade: string }[]
+  /** Nomes dos Pokémon capturados na expedição (para o diário da volta). Ausente em saves antigos. */
+  capturas?: string[]
 }
 
 /** Insígnia de ginásio oficial conquistada numa expedição. */
@@ -319,7 +331,7 @@ export interface LadoRodada {
 
 export interface Batalha {
   id: string
-  contexto: 'oficial' | 'ginasio' | 'liga'
+  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem'
   titulo: string
   data: string
   a: LadoBatalha
@@ -370,10 +382,34 @@ export interface EstadoJogo {
   ultimaBatalha: Batalha | null
   /** Evoluções esperando o jogador assistir (e confirmar ou cancelar); ausente em saves antigos. */
   evolucoes?: EvolucaoPendente[]
+  /** Expedição marcada para começar na semana seguinte (região); ausente se não houver. */
+  expedicaoAgendada?: string | null
+  /** Ovos gerados no treino, esperando chocar (cada cidade visitada numa expedição conta um passo). */
+  ovos?: Ovo[]
   /** Adornos comprados na Loja (ids); ausente em saves antigos. */
   adornos?: string[]
   /** Rank e pontos no fim de cada semana (para a variação no Painel); ausente em saves antigos. */
   historicoSemanal?: { semana: number; rank: number; pontos: number }[]
+}
+
+/** Uma batalha na história de um Pokémon: quando, contra quem, que tipo, o resultado e o que ele fez. */
+export interface BatalhaDoPokemon {
+  data: string
+  adversario: string
+  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem'
+  venceu: boolean
+  /** Pokémon adversários que ele nocauteou. */
+  nocautes: number
+  /** Terminou a batalha nocauteado. */
+  caiu: boolean
+}
+
+/** Ovo: a espécie que vai nascer e quantas cidades ainda faltam visitar para chocar. */
+export interface Ovo {
+  id: string
+  dex: number
+  cidades: number
+  data: string
 }
 
 /** Pokémon prestes a evoluir: por nível (ao subir) ou com a pedra usada (que volta para a mochila se cancelar). */

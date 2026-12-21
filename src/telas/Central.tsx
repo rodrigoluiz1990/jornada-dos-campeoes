@@ -11,7 +11,7 @@ import { CarregandoItem } from '../ui/usarItem'
 import { useAcao } from '../ui/useAcao'
 import Calendario from './Calendario'
 import Elenco from './Elenco'
-import Expedicoes from './Expedicoes'
+import Expedicoes, { TelaExpedicao } from './Expedicoes'
 import Financas from './Financas'
 import Ginasio from './ginasio/Ginasio'
 import Loja from './Loja'
@@ -69,6 +69,17 @@ export default function Central() {
       </>
     )
 
+  // Expedição em andamento: tela própria, sem menus (a pré-partida e a batalha continuam abrindo por cima).
+  if (s.expedicao && tela !== 'partida')
+    return (
+      <>
+        <TelaExpedicao />
+        <FichaAberta />
+        <CarregandoItem />
+        <TelaEvolucao />
+      </>
+    )
+
   // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
   // A partida oficial vem antes; depois, a defesa do ginásio da semana (com a própria pré-partida).
   const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null
@@ -92,18 +103,16 @@ export default function Central() {
               <Avatar src={s.jogador.avatar} />
             </button>
             <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-black text-forte">{s.jogador.nome}</span>
+              {/* Nome em cima; embaixo, a classe e o rank (e o selo de líder, se tiver ginásio). */}
+              <div className="font-black text-forte leading-tight">{s.jogador.nome}</div>
+              <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <DivisaoTag rank={s.jogador.rank} />
+                <span className="text-[11px] text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
                 {ginasioAtivo(s.ginasio) && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-purple-500/20 text-purple-300 border-purple-500/40">
                     🏛️ Líder • {s.ginasio.tipo}
                   </span>
                 )}
-              </div>
-              <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
-                <span>📅 {formatarData(dataAtual(s))} • Semana {s.semana}</span>
-                <span className="text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
               </div>
             </div>
           </div>
@@ -116,6 +125,19 @@ export default function Central() {
             >
               <span className="text-xl leading-none">💰</span>
               <span className="text-xl font-black text-emerald-400 tabular-nums">{formatarDinheiro(s.jogador.dinheiro)}</span>
+            </button>
+            {/* Data de hoje e semana, ao lado do botão que faz o tempo andar; o clique abre o Calendário. */}
+            <button
+              type="button"
+              onClick={() => ir('calendario')}
+              title="Ver o calendário"
+              className="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
+            >
+              <span className="text-xl leading-none">📅</span>
+              <span className="leading-tight">
+                <span className="block text-sm font-black text-forte tabular-nums">{formatarData(dataAtual(s))}</span>
+                <span className="block text-[10px] font-bold text-sky-300">Semana {s.semana}</span>
+              </span>
             </button>
             <Botao
               variante="sucesso"

@@ -1,11 +1,11 @@
 import { adornoInfo } from '../data/adornos'
-import { CHANCE_SHINY, especie, especiesDaRegiao } from '../data/especies'
+import { CHANCE_SHINY, especie, especiesDaRegiao, spriteHdUrl } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe } from '../data/golpes'
-import { itemInfo, mochilaVazia, type ItemId } from '../data/itens'
+import { efeitoSegurado, ehConsumivel, itemInfo, LIMITE_CONSUMIVEIS, mochilaVazia, totalConsumiveis, type ItemId } from '../data/itens'
 import { PORTE_INFO } from '../data/regioes'
 import { decoracaoExiste, peca } from '../data/decoracoes'
 import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
-import { equipeGerada, gerarRivais, pontosParaRank } from '../data/treinadores'
+import { equipeGerada, evoluidoNoNivel, nivelMinimoDe, gerarRivais, pontosParaRank } from '../data/treinadores'
 import { simularBatalha } from './batalha'
 import { divisaoDoRank, RANK_INICIAL, RANK_LICENCA } from './divisao'
 import {
@@ -13,10 +13,12 @@ import {
   insigniaOficial, instalacaoInfo, nivelMaximo, podeComprarLicenca, prestigioPorDerrota, prestigioPorVitoria, recuperacaoSemanal,
   semanasRestantesTreino, sortearChegadas, vagasTreino, xpDiarioTreino, type ConfigFundacao,
 } from './ginasio'
-import type { Batalha, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalha, LinhaBatalha, Planta, Pokemon, TipoEvento } from './modelo'
+import type { Batalha, BatalhaDoPokemon, CategoriaFinanceira, EstadoJogo, InstalacaoId, LadoBatalha, LinhaBatalha, Planta, Pokemon, TipoEvento } from './modelo'
 import { MAX_TITULARES } from './modelo'
 import { decoracoesNoMapa, gerarPlanta, posicionarInstalacao, problemasPlanta } from './planta'
-import { criarPokemon, deResumo, evolucaoPorNivel, evoluir, ganharXp, golpesAprendidos, recuperarHp } from './pokemon'
+import { DITTO, generoDe } from '../data/generos'
+import { criarPokemon, deResumo, evolucaoPorNivel, evoluir, ganharXp, golpesAprendidos, raizEvolutiva, recuperarHp } from './pokemon'
+import { ginasioDaCidade } from '../data/ligas'
 import { aplicarPontos, formatoDaSemana, formatoPartida, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
 import { formatarData, formatarDinheiro, inteiro, limitar, novoId, somarDias, sortear, sortearPonderado } from './util'
 
@@ -134,14 +136,18 @@ function ladoEscalado(s: EstadoJogo, n: number) {
   const todos = titulares(s)
   const indices = escalados(s, n)
   const lado = { ...ladoJogador(s), equipe: indices.map((i) => structuredClone(todos[i])) }
-  const devolver = (hp: number[], xp: number[]) => {
+  const devolver = (hp: number[], xp: number[], sim?: { vencedor: 'a' | 'b'; participantesA: number[]; nocautesA: number[] }, info?: Pick<HistoricoDaBatalha, 'data' | 'adversario' | 'contexto'>) => {
     const hpFinal = todos.map((p) => p.hpAtual)
     const xpFinal = todos.map(() => 0)
+    const nocautes = todos.map(() => 0)
     indices.forEach((t, i) => {
       hpFinal[t] = hp[i]
       xpFinal[t] = xp[i]
+      nocautes[t] = sim?.nocautesA[i] ?? 0
     })
-    return { hpFinal, xpFinal }
+    const historico: HistoricoDaBatalha | undefined =
+      sim && info ? { ...info, venceu: sim.vencedor === 'a', participantes: sim.participantesA.map((i) => indices[i]), nocautes } : undefined
+    return { hpFinal, xpFinal, historico }
   }
   return { lado, devolver }
 }
@@ -150,9 +156,46 @@ export function ladoJogador(s: EstadoJogo): LadoBatalha {
   return { nome: s.jogador.nome, avatar: s.jogador.avatar, rank: s.jogador.rank, equipe: structuredClone(titulares(s)) }
 }
 
-/** Aplica HP final e EXP da batalha à equipe real do jogador: cada Pokémon recebe a EXP dos nocautes que fez. */
-export function aplicarResultadoEquipe(s: EstadoJogo, hpFinal: number[], xp: number[]): string[] {
+/** O que vai para o histórico de cada Pokémon que lutou (índices entre os titulares). */
+export interface HistoricoDaBatalha {
+  data: string
+  adversario: string
+  contexto: BatalhaDoPokemon['contexto']
+  venceu: boolean
+  participantes: number[]
+  nocautes: number[]
+}
+
+/** Histórico de uma batalha em que a equipe do lado A é a dos titulares, na mesma ordem (ginásios da liga, Elite 4). */
+export function historicoDosTitulares(sim: { vencedor: 'a' | 'b'; participantesA: number[]; nocautesA: number[] }, data: string, adversario: string, contexto: BatalhaDoPokemon['contexto']): HistoricoDaBatalha {
+  return { data, adversario, contexto, venceu: sim.vencedor === 'a', participantes: sim.participantesA, nocautes: sim.nocautesA }
+}
+
+/** Parte da EXP da batalha que vai para quem segura o Exp. Share. */
+const FRACAO_EXP_SHARE = 0.3
+
+/**
+ * Aplica HP final e EXP da batalha à equipe real do jogador: cada Pokémon recebe a EXP dos nocautes que fez, e o
+ * titular com Exp. Share ganha também uma parte da EXP total, mesmo sem ter lutado.
+ */
+export function aplicarResultadoEquipe(s: EstadoJogo, hpFinal: number[], xp: number[], historico?: HistoricoDaBatalha): string[] {
   const resumo: string[] = []
+  // Cada titular que lutou ganha a batalha no histórico dele.
+  if (historico) {
+    titulares(s).forEach((p, i) => {
+      if (!historico.participantes.includes(i)) return
+      const registro = { data: historico.data, adversario: historico.adversario, contexto: historico.contexto, venceu: historico.venceu, nocautes: historico.nocautes[i] ?? 0, caiu: hpFinal[i] === 0 }
+      p.batalhas = [registro, ...(p.batalhas ?? [])].slice(0, 30)
+    })
+  }
+  const total = xp.reduce((t, x) => t + x, 0)
+  const comShare = titulares(s).findIndex((p) => efeitoSegurado(p.item) === 'expShare')
+  if (comShare >= 0 && total > 0) {
+    xp = [...xp]
+    const extra = Math.round(total * FRACAO_EXP_SHARE)
+    xp[comShare] = (xp[comShare] ?? 0) + extra
+    resumo.push(`${titulares(s)[comShare].nome} ganhou ${extra} de EXP com o Exp. Share.`)
+  }
   titulares(s).forEach((p, i) => {
     p.hpAtual = hpFinal[i]
     if (xp[i] > 0) {
@@ -187,7 +230,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const { lado: ladoA, devolver } = ladoEscalado(s, n)
   const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: rival.equipe.slice(0, n).map(deResumo) }
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
-  const { hpFinal, xpFinal } = devolver(sim.hpFinalA, sim.xpA)
+  const { hpFinal, xpFinal, historico } = devolver(sim.hpFinalA, sim.xpA, sim, { data: s.data, adversario: rival.nome, contexto: 'oficial' })
   const venceu = sim.vencedor === 'a'
 
   const resumo: string[] = []
@@ -209,11 +252,11 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const rankRivalAntes = rival.rank
   const outras = jogarRodada(s, [rival.id])
   registrarPartidaRival(rival, { data: s.data, semana: s.semana, adversarioId: 'jogador', venceu: !venceu, rankAntes: rankRivalAntes, rank: rival.rank })
-  rival.equipe = equipeGerada(rival.rank, rival.especies)
+  rival.equipe = equipeGerada(rival.rank, rival.especies, nivelMinimoDe(rival.titulo))
   resumo.push(`📈 Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos}) • Rank: #${rankAntes} → #${s.jogador.rank}`)
   ladoA.rankDepois = s.jogador.rank
   ladoB.rankDepois = rival.rank
-  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal))
+  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal, historico))
 
   if (rankAntes > RANK_LICENCA && s.jogador.rank <= RANK_LICENCA) {
     enviarMensagem(
@@ -264,6 +307,11 @@ function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
 
 // ---------- Capturas dos rivais ----------
 
+/** Chance por semana de um rival conquistar uma insígnia, pela classe (os mais fortes viajam e vencem mais). */
+const CHANCE_INSIGNIA_RIVAL: Record<string, number> = { mestre: 0.25, ultra: 0.18, grande: 0.1, normal: 0.05 }
+/** Máximo de insígnias: as 8 de cada uma das 8 regiões com liga. */
+const MAX_INSIGNIAS_RIVAL = 64
+
 /** Chance por semana de um rival com elenco menor que 6 capturar um Pokémon novo. */
 const CHANCE_CAPTURA_RIVAL = 0.08
 
@@ -273,11 +321,13 @@ const CHANCE_CAPTURA_RIVAL = 0.08
  */
 export function rivaisCapturam(s: EstadoJogo): void {
   for (const r of s.rivais) {
+    // Insígnias: cada semana, uma chance de conquistar mais uma, conforme a classe.
+    if (r.insignias < MAX_INSIGNIAS_RIVAL && Math.random() < (CHANCE_INSIGNIA_RIVAL[divisaoDoRank(r.rank).id] ?? 0.05)) r.insignias += 1
     if (r.especies.length >= MAX_TITULARES || Math.random() >= CHANCE_CAPTURA_RIVAL) continue
     const opcoes = especiesDaRegiao(r.regiao).filter((e) => !EVOLUCOES_DADOS.some(([, para]) => para === e.dex) && !r.especies.includes(e.dex))
     if (opcoes.length === 0) continue
     r.especies = [...r.especies, sortear(opcoes).dex]
-    r.equipe = equipeGerada(r.rank, r.especies)
+    r.equipe = equipeGerada(r.rank, r.especies, nivelMinimoDe(r.titulo))
   }
 }
 
@@ -307,6 +357,8 @@ export function avancarSemana(s: EstadoJogo): Resultado {
   // Com o treinador fora, a fila do ginásio fica parada e não chegam desafiantes novos.
   const fora = s.expedicao !== null
   if (fora) voltarDaExpedicao(s)
+  // Expedição marcada para esta semana: começa agora.
+  if (s.expedicaoAgendada) comecarExpedicao(s, s.expedicaoAgendada)
 
   // Com o ginásio em obra (fundação ou melhoria), também não chegam desafiantes e a fila fica parada.
   if (ginasioAtivo(g) && !fora && !g.obra) {
@@ -340,8 +392,41 @@ export function avancarSemana(s: EstadoJogo): Resultado {
 
 // ---------- Centro de Treinamento ----------
 
+/** Chance por dia de o casal no treino deixar um ovo. */
+export const CHANCE_OVO_DIA = 0.01
+/** Cidades a visitar (nas expedições) para o ovo chocar. */
+export const CIDADES_PARA_CHOCAR = 5
+
+/**
+ * Espécie do ovo que dois Pokémon geram juntos no treino, ou null: mesma espécie com gêneros diferentes, ou um Ditto
+ * com qualquer outro (que não seja Ditto). Nasce o primeiro estágio da cadeia evolutiva.
+ */
+export function especieDoOvo(a: Pokemon, b: Pokemon): number | null {
+  if (a.dex === DITTO && b.dex === DITTO) return null
+  if (a.dex === DITTO || b.dex === DITTO) return raizEvolutiva(a.dex === DITTO ? b.dex : a.dex)
+  const ga = generoDe(a)
+  const gb = generoDe(b)
+  if (a.dex !== b.dex || ga === null || gb === null || ga === gb) return null
+  return raizEvolutiva(a.dex)
+}
+
 function processarTreino(s: EstadoJogo): void {
   const g = s.ginasio
+  // Um casal no treino: 1% de chance por dia de deixar um ovo.
+  const casal = s.equipe.filter((p) => p.treino)
+  const ovo = casal.length === 2 ? especieDoOvo(casal[0], casal[1]) : null
+  if (ovo !== null) {
+    for (let dia = 0; dia < 7; dia++) {
+      if (Math.random() >= CHANCE_OVO_DIA) continue
+      s.ovos = [...(s.ovos ?? []), { id: novoId('ovo'), dex: ovo, cidades: CIDADES_PARA_CHOCAR, data: somarDias(s.data, dia) }]
+      enviarMensagem(
+        s,
+        'Centro de Treinamento',
+        'Apareceu um ovo!',
+        `${casal[0].nome} e ${casal[1].nome} deixaram um ovo no treino. Ele choca depois de visitar ${CIDADES_PARA_CHOCAR} cidades nas expedições.`,
+      )
+    }
+  }
   for (const p of s.equipe) {
     if (!p.treino) continue
     const xp = xpDiarioTreino(g, p) * 7
@@ -364,11 +449,10 @@ export function colocarEmTreino(s: EstadoJogo, uid: string): Resultado {
   if (!p) return falha('Pokémon não encontrado.')
   if (p.treino) return falha(`${p.nome} já está treinando.`)
   const vagas = vagasTreino(s.ginasio)
-  if (vagas === 0) return falha('Construa o Centro de Treinamento no seu ginásio primeiro.')
-  if (s.equipe.filter((x) => x.treino).length >= vagas) return falha('Todas as vagas do Centro de Treinamento estão ocupadas.')
+  if (s.equipe.filter((x) => x.treino).length >= vagas) return falha(`O treino tem ${vagas} vagas, e as duas estão ocupadas.`)
   if (s.equipe.filter((x) => !x.treino).length <= 1) return falha('Deixe pelo menos um Pokémon fora do treino para lutar.')
   p.treino = { xp: 0 }
-  return ok(`${p.nome} começou a treinar. Ele não luta enquanto estiver no Centro de Treinamento.`)
+  return ok(`${p.nome} começou a treinar. Ele não luta enquanto estiver no treino.`)
 }
 
 export function retirarDoTreino(s: EstadoJogo, uid: string): Resultado {
@@ -588,7 +672,7 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   // Formato NxN pelo tamanho da equipe do desafiante: entram os N primeiros titulares com HP.
   const { lado: ladoA, devolver } = ladoEscalado(s, d.equipe.length)
   const sim = simularBatalha(ladoA, ladoB, { bonusA: (p) => bonusCampo(g, p), xpPorNocaute: xpPorNivel(2) })
-  const { hpFinal, xpFinal } = devolver(sim.hpFinalA, sim.xpA)
+  const { hpFinal, xpFinal, historico } = devolver(sim.hpFinalA, sim.xpA, sim, { data: d.data, adversario: d.nome, contexto: 'ginasio' })
   const venceu = sim.vencedor === 'a'
 
   const faixaAntes = faixaPrestigio(g.prestigio).nome
@@ -605,7 +689,7 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   ]
   const faixaDepois = faixaPrestigio(g.prestigio).nome
   if (faixaDepois !== faixaAntes) resumo.push(`O ginásio agora é ${faixaDepois}!`)
-  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal))
+  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal, historico))
 
   registrarEvento(s, `Defesa ${venceu ? 'vencida' : 'perdida'} vs ${d.nome}`, 'ginasio', d.data)
   const batalha: Batalha = {
@@ -637,9 +721,18 @@ export function comprarItem(s: EstadoJogo, id: ItemId, quantidade = 1): Resultad
   const item = itemInfo(id)
   const total = item.preco * quantidade
   if (s.jogador.dinheiro < total) return falha('Dinheiro insuficiente.')
+  if (ehConsumivel(item) && totalConsumiveis(s.mochila) + quantidade > LIMITE_CONSUMIVEIS) {
+    return falha(`A mochila leva até ${LIMITE_CONSUMIVEIS} itens de cura e Pokébolas (você tem ${totalConsumiveis(s.mochila)}).`)
+  }
   movimentar(s, -total, `Loja: ${quantidade}× ${item.nome}`, 'treinador')
   s.mochila[id] = (s.mochila[id] ?? 0) + quantidade
   return ok(`Você comprou ${quantidade}× ${item.nome}.`)
+}
+
+/** Troca o avatar do jogador (galeria de treinadores). */
+export function trocarAvatar(s: EstadoJogo, avatar: string): Resultado {
+  s.jogador.avatar = avatar
+  return ok('Avatar trocado.')
 }
 
 // ---------- Adornos ----------
@@ -684,7 +777,8 @@ export function motivoNaoPodeUsar(id: ItemId, p: Pokemon): string | null {
     case 'reviver':
       return p.hpAtual > 0 ? 'Não está nocauteado.' : null
     case 'segurar':
-      return p.item === id ? 'Já está segurando.' : null
+      if (p.item === id) return 'Já está segurando.'
+      return null
     case 'tm':
       if (golpesAprendidos(p).includes(efeito.golpe)) return 'Já conhece esse golpe.'
       return aprendizado(p.dex).tms.includes(efeito.golpe) ? null : 'Não aprende esse TM.'
@@ -719,6 +813,10 @@ export function usarItem(s: EstadoJogo, id: ItemId, uid?: string): Resultado {
       return ok(`${item.nome} usada em ${p.nome}.`)
     case 'segurar':
     case 'mega':
+      if (efeito.tipo === 'segurar' && efeito.efeito === 'expShare' && s.equipe.some((x) => x.uid !== p.uid && x.item === id)) {
+        s.mochila[id] += 1
+        return falha('Só um Exp. Share por equipe: tire o que outro Pokémon está segurando antes.')
+      }
       // O item que ele segurava volta para a mochila (a megapedra também é segurada).
       if (p.item) s.mochila[p.item] = (s.mochila[p.item] ?? 0) + 1
       p.item = id
@@ -802,27 +900,147 @@ export function removerGolpe(s: EstadoJogo, uid: string, id: string): Resultado 
 export const ENCONTROS_POR_EXPEDICAO = 6
 
 /** Parte para uma semana explorando a região (depois da partida oficial da semana). */
-export function partirEmExpedicao(s: EstadoJogo, regiao: string): Resultado {
-  const defesa = defesasDaSemana(s)[0]
-  if (defesa) return falha(`Há uma defesa do ginásio nesta semana (${defesa.nome}, ${formatarData(defesa.data)}). Jogue-a antes de viajar.`)
+/** Marca a expedição para a semana seguinte: ela começa quando a semana virar. */
+export function agendarExpedicao(s: EstadoJogo, regiao: string): Resultado {
+  if (especiesDaRegiao(regiao).length === 0) return falha('Região desconhecida.')
   if (s.expedicao) return falha(`Você já está em expedição em ${s.expedicao.regiao}.`)
-  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de partir.')
-  const nativos = especiesDaRegiao(regiao)
-  if (nativos.length === 0) return falha('Região desconhecida.')
+  s.expedicaoAgendada = regiao
+  return ok(`Expedição em ${regiao} marcada para a semana ${s.semana + 1} (${formatarData(somarDias(s.data, 7))}).`)
+}
+
+export function cancelarExpedicao(s: EstadoJogo): Resultado {
+  const regiao = s.expedicaoAgendada
+  if (!regiao) return falha('Nenhuma expedição marcada.')
+  s.expedicaoAgendada = null
+  s.calendario = s.calendario.filter((e) => !(e.tipo === 'expedicao' && e.titulo === `Expedição em ${regiao}` && e.data > s.data))
+  return ok(`Expedição em ${regiao} cancelada.`)
+}
+
+/** Começa a expedição marcada (na virada da semana). Defesas do ginásio desta semana passam para a seguinte. */
+function comecarExpedicao(s: EstadoJogo, regiao: string): void {
+  for (const d of defesasDaSemana(s)) {
+    s.calendario = s.calendario.filter((e) => !(e.tipo === 'ginasio' && e.data === d.data && e.titulo === `Defesa vs ${d.nome}`))
+    d.data = somarDias(d.data, 7)
+    registrarEvento(s, `Defesa vs ${d.nome}`, 'ginasio', d.data)
+  }
+  s.expedicao = { regiao, semana: s.semana, encontros: [], dia: 0, cidade: null, batalhou: false, elite: null, trajeto: [], capturas: [], visitadas: [] }
+  s.expedicaoAgendada = null
+  enviarMensagem(s, 'Diário de Viagem', `Expedição em ${regiao}`, `A expedição começou. Depois da partida oficial da semana, monte o trajeto escolhendo as cidades e siga viagem: cada cidade tem os seus Pokémon selvagens.`)
+}
+
+/** Quantas espécies vivem em cada cidade (sorteadas entre as nativas da região, sempre as mesmas para a cidade). */
+const ESPECIES_POR_CIDADE = 10
+
+/** Nas cidades com ginásio, quantas das espécies são do tipo dele (Cerulean, ginásio de Água: Pokémon de Água). */
+const DO_TIPO_DO_GINASIO = 7
+
+/**
+ * Pokémon que vivem na cidade: um grupo fixo de espécies nativas da região (no primeiro estágio; evoluem pelo nível no
+ * encontro), escolhido pelo nome da cidade. Nas cidades com ginásio, a maioria é do tipo do ginásio.
+ */
+export function especiesDaCidade(regiao: string, cidade: string) {
+  const raizes = [...new Set(especiesDaRegiao(regiao).map((e) => raizEvolutiva(e.dex)))].map((dex) => especie(dex)).filter((e) => !e.lendario)
+  let h = 2166136261
+  for (const c of `${regiao}/${cidade}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
+  const ordem = raizes.map((e, i) => ({ e, chave: (Math.imul(h ^ (i + 1), 2654435761) >>> 0) / 4294967296 })).sort((a, b) => a.chave - b.chave).map((x) => x.e)
+  const tipo = ginasioDaCidade(regiao, cidade)?.insignia.tipo
+  // Para o tipo, vale a espécie que é do tipo em algum estágio (Magikarp conta como Água; Gastly, como Fantasma).
+  const doTipo = tipo ? ordem.filter((e) => e.tipos.includes(tipo) || evoluidoNoNivel(e.dex, 100) !== e.dex && especie(evoluidoNoNivel(e.dex, 100)).tipos.includes(tipo)) : []
+  const escolhidas = doTipo.slice(0, DO_TIPO_DO_GINASIO)
+  return [...escolhidas, ...ordem.filter((e) => !escolhidas.includes(e))].slice(0, ESPECIES_POR_CIDADE)
+}
+
+/** Selvagens que aparecem ao chegar na cidade: 2 a 3 das espécies dela, com níveis variados (os altos são raros). */
+export function gerarEncontros(s: EstadoJogo, regiao: string, cidade: string) {
+  const daCidade = especiesDaCidade(regiao, cidade)
+  if (daCidade.length === 0) return []
   const nivelMedio = Math.round(titulares(s).reduce((t, p) => t + p.nivel, 0) / Math.max(1, titulares(s).length))
   // Quanto mais alta a classe, mais chance de achar Pokémon evoluídos.
   const classe = divisaoDoRank(s.jogador.rank).id
   const pesoTier = { 1: 10, 2: classe === 'normal' ? 1 : classe === 'grande' ? 4 : 6, 3: classe === 'normal' ? 0 : classe === 'grande' ? 0.5 : 2 }
-  const encontros = Array.from({ length: ENCONTROS_POR_EXPEDICAO }, () => {
-    const e = sortearPonderado(nativos, (x) => pesoTier[x.tier])
+  return Array.from({ length: inteiro(2, 3) }, () => {
+    const e = sortearPonderado(daCidade, (x) => pesoTier[x.tier] || 0.2)
     // Nível entre 45% e 120% da média da equipe, com o sorteio puxado para baixo (r²): os níveis altos são raros.
     const r = Math.random()
-    const nivel = Math.round(nivelMedio * (0.45 + 0.75 * r * r)) + (e.tier - 1) * 2
-    return { dex: e.dex, nivel: limitar(nivel, 2, 100), status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
+    const nivel = limitar(Math.round(nivelMedio * (0.45 + 0.75 * r * r)) + (e.tier - 1) * 2, 2, 100)
+    return { dex: evoluidoNoNivel(e.dex, nivel), nivel, status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
   })
-  s.expedicao = { regiao, semana: s.semana, encontros, dia: 0, cidade: null, batalhou: false, elite: null }
-  registrarEvento(s, `Expedição em ${regiao}`, 'expedicao')
-  return ok(`Você partiu para ${regiao}! A volta é quando a semana virar.`)
+}
+
+/** Volta para casa antes do fim da expedição (o resto da semana fica em casa). */
+export function encerrarExpedicao(s: EstadoJogo): Resultado {
+  if (!s.expedicao) return falha('Você não está em expedição.')
+  const regiao = s.expedicao.regiao
+  voltarDaExpedicao(s)
+  return ok(`Você voltou de ${regiao}.`)
+}
+
+/**
+ * Eventos da expedição para o calendário, dia a dia: a semana da expedição marcada e, na expedição em andamento, a cidade
+ * de cada dia (as já visitadas e as do trajeto planejado).
+ */
+export function eventosDaExpedicao(s: EstadoJogo): { data: string; titulo: string }[] {
+  const eventos: { data: string; titulo: string }[] = []
+  if (s.expedicaoAgendada) {
+    for (let d = 0; d < 7; d++) eventos.push({ data: somarDias(s.data, 7 + d), titulo: d === 0 ? `🧭 Expedição em ${s.expedicaoAgendada}` : '🧭 Expedição' })
+  }
+  const exp = s.expedicao
+  if (exp) {
+    const planejadas = exp.trajeto ?? []
+    for (let d = 0; d < 7; d++) {
+      const visitada = exp.visitadas?.find((v) => v.dia === d)?.cidade
+      const planejada = d > exp.dia ? planejadas[d - exp.dia - 1] : undefined
+      eventos.push({ data: somarDias(s.data, d), titulo: visitada ? `📍 ${visitada}` : planejada ? `🗺️ ${planejada}` : d === 0 ? `🧭 Expedição em ${exp.regiao}` : '🧭 Expedição' })
+    }
+  }
+  return eventos
+}
+
+/** Põe uma cidade no fim do trajeto da expedição. */
+export function escolherCidade(s: EstadoJogo, cidade: string): Resultado {
+  const exp = s.expedicao
+  if (!exp) return falha('Você não está em expedição.')
+  const trajeto = exp.trajeto ?? []
+  if (trajeto.includes(cidade)) return falha(`${cidade} já está no trajeto.`)
+  exp.trajeto = [...trajeto, cidade]
+  return ok(`${cidade} entrou no trajeto (${exp.trajeto.length}ª parada).`)
+}
+
+export function tirarDoTrajeto(s: EstadoJogo, cidade: string): Resultado {
+  const exp = s.expedicao
+  if (!exp) return falha('Você não está em expedição.')
+  exp.trajeto = (exp.trajeto ?? []).filter((c) => c !== cidade)
+  return ok(`${cidade} saiu do trajeto.`)
+}
+
+/** Batalha contra o selvagem: até 6x1 (os titulares com HP contra ele), com um pouco de EXP pelo nocaute. */
+export function batalharSelvagem(s: EstadoJogo, indice: number): Batalha | Resultado {
+  const exp = s.expedicao
+  const alvo = exp?.encontros[indice]
+  if (!exp || !alvo || alvo.status !== 'livre') return falha('Esse Pokémon não está mais por perto.')
+  if (!titulares(s).some((p) => p.hpAtual > 0)) return falha('Nenhum Pokémon titular em condições de lutar.')
+  const selvagem = criarPokemon(alvo.dex, alvo.nivel)
+  if (alvo.shiny) selvagem.shiny = true
+  const { lado: ladoA, devolver } = ladoEscalado(s, 6)
+  const ladoB: LadoBatalha = { nome: `${selvagem.nome} selvagem`, avatar: spriteHdUrl(alvo.dex, alvo.shiny), detalhe: `Nv. ${alvo.nivel}`, equipe: [selvagem] }
+  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(3) })
+  const venceu = sim.vencedor === 'a'
+  alvo.status = venceu ? 'derrotado' : 'fugiu'
+  const { hpFinal, xpFinal, historico } = devolver(sim.hpFinalA, sim.xpA, sim, { data: somarDias(s.data, exp.dia), adversario: `${selvagem.nome} selvagem`, contexto: 'selvagem' })
+  const resumo = [venceu ? `${selvagem.nome} foi derrotado.` : `${selvagem.nome} venceu e fugiu.`, ...aplicarResultadoEquipe(s, hpFinal, xpFinal, historico)]
+  const batalha: Batalha = {
+    id: novoId('bat'),
+    contexto: 'selvagem',
+    titulo: `${selvagem.nome} selvagem — ${exp.cidade ?? exp.regiao}`,
+    data: somarDias(s.data, exp.dia),
+    a: ladoA,
+    b: ladoB,
+    linhas: comResumo(sim.linhas, resumo),
+    vencedor: sim.vencedor,
+    resumo,
+  }
+  s.ultimaBatalha = batalha
+  return batalha
 }
 
 /**
@@ -848,7 +1066,10 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
     alvo.status = 'capturado'
     const p = criarPokemon(alvo.dex, alvo.nivel)
     if (alvo.shiny) p.shiny = true
+    // A data é a do dia da viagem em que ele foi capturado.
+    p.captura = { data: somarDias(s.data, exp.dia), bola }
     s.equipe.push(p)
+    exp.capturas = [...(exp.capturas ?? []), p.nome]
     return ok(`Você capturou ${alvo.shiny ? '✨ ' : ''}${p.nome}${alvo.shiny ? ' shiny' : ''} (Nv. ${p.nivel}) com a ${itemInfo(bola).nome}!`)
   }
   if (Math.random() < 0.5) {
@@ -860,7 +1081,7 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
 
 function voltarDaExpedicao(s: EstadoJogo): void {
   const exp = s.expedicao!
-  const capturados = exp.encontros.filter((e) => e.status === 'capturado').map((e) => especie(e.dex).nome)
+  const capturados = exp.capturas ?? exp.encontros.filter((e) => e.status === 'capturado').map((e) => especie(e.dex).nome)
   enviarMensagem(
     s,
     'Diário de Viagem',

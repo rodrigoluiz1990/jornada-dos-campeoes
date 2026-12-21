@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { NIVEIS_ESPACO } from '../data/golpes'
 import { DIVISOES, RANK_INICIAL, RANK_LICENCA } from '../game/divisao'
-import { CUSTO_LICENCA, FAIXAS_PRESTIGIO, XP_DIA_TREINO } from '../game/ginasio'
+import { CUSTO_LICENCA, FAIXAS_PRESTIGIO, XP_DIA_BASE, XP_DIA_TREINO } from '../game/ginasio'
 import { formatarDinheiro } from '../game/util'
 import { Botao } from './componentes'
 
@@ -86,9 +86,13 @@ const SECOES: Secao[] = [
         </p>
         <p>O HP perdido numa batalha volta aos poucos: os Pokémon recuperam uma parte a cada semana. Para curar na hora, use itens de Cura da Mochila.</p>
         <p>
-          Os Pokémon sobem de nível <b>lutando</b> (cada Pokémon que nocauteia um adversário ganha EXP na hora, mostrada na narração) ou <b>treinando</b> no Centro de Treinamento
-          do seu ginásio (menu Treinamento), que dá {XP_DIA_TREINO.slice(1).join(', ')} XP por dia conforme o nível do Centro. Pokémon em treino não
-          lutam até serem retirados, e como cada nível pede mais XP, os de nível alto levam mais tempo. Não existe nível máximo.
+          Os Pokémon sobem de nível <b>lutando</b> (cada Pokémon que nocauteia um adversário ganha EXP na hora, mostrada na narração) ou <b>treinando</b> (menu Treinamento): até 2 Pokémon por vez ganham um pouco de EXP por dia ({XP_DIA_BASE} sem o Centro de
+          Treinamento do ginásio; o Centro soma {XP_DIA_TREINO.slice(1).join(', ')} conforme o nível). Pokémon em treino não lutam até serem
+          retirados. Não existe nível máximo.
+        </p>
+        <p>
+          <b>Ovos:</b> dois Pokémon da mesma espécie e de gêneros diferentes no treino (ou um Ditto com qualquer outro) têm 1% de chance por
+          dia de deixar um ovo. Ele choca depois de visitar 5 cidades nas expedições e nasce o primeiro estágio da espécie, no nível 1.
         </p>
         <p>
           Clique num Pokémon para abrir a ficha: stats, o <b>item de batalha</b> que ele segura, os <b>golpes</b> equipados, os golpes que a
@@ -172,8 +176,8 @@ const SECOES: Secao[] = [
     conteudo: (
       <ul className="list-disc pl-5 space-y-1">
         <li><b>Loja:</b> compre itens de Cura, Pokébolas, Itens de Batalha, TMs, pedras de evolução e, na aba Adornos, visuais para os seus Pokémon.</li>
-        <li><b>Mochila:</b> use os itens, separados pelas mesmas categorias.</li>
-        <li><b>Expedições:</b> depois da partida da semana, escolha uma região no mapa e passe a semana fora. Aparecem Pokémon selvagens da região, de níveis variados (os mais fortes são raros), para capturar com as Pokébolas da mochila; quanto maior o nível, menor a chance de captura (cada botão mostra a chance). Enquanto você está fora, não chegam desafiantes ao ginásio e a fila fica parada. São 7 dias de viagem, uma cidade por dia, e toda cidade tem Centro Pokémon de graça.</li>
+        <li><b>Mochila:</b> use os itens, separados pelas mesmas categorias. Ela leva até 50 itens de cura e Pokébolas somados. O <b>Exp. Share</b> (item de batalha) dá ao titular que o segura 30% da EXP das batalhas, mesmo sem lutar; um por equipe.</li>
+        <li><b>Expedições:</b> escolha uma região e marque a expedição para a semana seguinte; ela começa quando a semana virar. Depois da partida oficial, toque nas cidades para ver o que há nelas e escolha as do trajeto; <b>Seguir para…</b> viaja para a próxima (1 dia, até 7). Durante a expedição o jogo fica numa tela própria, com o Centro Pokémon, os Pokémons, a Mochila, o Calendário (com a cidade de cada dia) e o botão de encerrar a viagem antes da hora. Cada cidade tem Centro Pokémon de graça e os seus próprios Pokémon selvagens (nas cidades com ginásio, principalmente do tipo dele), que aparecem quando você chega e só vêm evoluídos acima do nível de evolução: dá para <b>batalhar</b> (até 6x1, com um pouco de EXP) ou <b>capturar</b> escolhendo a Pokébola (quanto maior o nível, menor a chance). O capturado guarda a data e a Pokébola. Enquanto você está fora, não chegam desafiantes e as defesas daquela semana passam para a seguinte.</li>
         <li><b>Insígnias:</b> nas cidades com ginásio oficial, peça batalha ao líder (uma por dia). Ele recusa se a sua equipe for fraca demais; os líderes ficam mais fortes conforme o total de insígnias que você tem. Vencendo, a insígnia vai para o seu estojo (menu Insígnias).</li>
         <li><b>Elite 4 e Hall da Fama:</b> com as 8 insígnias de uma região, viaje até a sede da liga e vença os quatro em sequência, sem Centro Pokémon entre eles. O prêmio é o troféu da região e a foto da equipe no Hall da Fama.</li>
         <li><b>Calendário:</b> partidas, defesas e previsão de fim das obras.</li>

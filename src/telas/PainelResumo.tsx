@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { especie } from '../data/especies'
 import { adversarioDaSemana, dataAtual, titulares } from '../game/acoes'
 import { formatoDaSemana } from '../game/rodada'
 import { RANK_LICENCA } from '../game/divisao'
@@ -8,7 +7,9 @@ import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import CartaoConvite from '../ui/CartaoConvite'
-import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, PokemonLinha, Sprite, TituloTela } from '../ui/componentes'
+import FichaPokemon from '../ui/FichaPokemon'
+import SpriteFicha from '../ui/SpriteFicha'
+import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, PokemonLinha, TituloTela } from '../ui/componentes'
 
 /** Variação com seta e cor (positivo = melhorou); nada quando não há referência. */
 function variacao(delta: number | undefined, sufixo: string) {
@@ -27,6 +28,7 @@ export default function PainelResumo() {
   const ir = useUi((u) => u.ir)
   const executar = useJogo((j) => j.executar)
   const [mensagemId, setMensagemId] = useState<string | null>(null)
+  const [pokemonAberto, setPokemonAberto] = useState<string | null>(null)
   const mensagem = s.mensagens.find((m) => m.id === mensagemId)
 
   const abrirMensagem = (id: string) => {
@@ -74,8 +76,8 @@ export default function PainelResumo() {
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-extrabold text-forte">{rival.nome}</span>
                     <span className="flex items-center gap-0.5" title={`${rival.insignias} insígnias`}>
-                      {insigniasDaRegiao(rival.regiao).map((ins, i) => (
-                        <span key={ins.id} className={i < rival.insignias ? '' : 'opacity-35'}>
+                      {insigniasDaRegiao(rival.regiao).slice(0, rival.insignias).map((ins) => (
+                        <span key={ins.id}>
                           <Insignia id={ins.id} tamanho={16} titulo={ins.nome} />
                         </span>
                       ))}
@@ -98,9 +100,7 @@ export default function PainelResumo() {
               </div>
               <div className="flex gap-0.5 mt-2">
                 {rival.equipe.slice(0, formatoDaSemana(s, rival.rank)).map((p, i) => (
-                  <span key={i} title={`${especie(p.dex).nome} Nv. ${p.nivel}`}>
-                    <Sprite dex={p.dex} tamanho={32} />
-                  </span>
+                  <SpriteFicha key={i} p={p} rival={rival} />
                 ))}
               </div>
             </div>
@@ -154,7 +154,11 @@ export default function PainelResumo() {
 
         <Painel titulo="Equipe titular" acoes={<Botao onClick={() => ir('elenco')}>Pokémons</Botao>}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {equipe.map((p) => <PokemonLinha key={p.uid} p={p} />)}
+            {equipe.map((p) => (
+              <button key={p.uid} type="button" onClick={() => setPokemonAberto(p.uid)} title="Ver a ficha do Pokémon" className="cursor-pointer text-left rounded-xl p-1 -m-1 hover:bg-slate-800/60 transition">
+                <PokemonLinha p={p} />
+              </button>
+            ))}
           </div>
         </Painel>
 
@@ -178,6 +182,7 @@ export default function PainelResumo() {
         </Painel>
       </div>
 
+      {pokemonAberto && <FichaPokemon uid={pokemonAberto} aoFechar={() => setPokemonAberto(null)} />}
       {mensagem && (
         <Modal titulo={mensagem.titulo} aoFechar={() => setMensagemId(null)} largura="max-w-lg">
           <div className="space-y-3">

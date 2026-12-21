@@ -1,4 +1,4 @@
-import { equipeGerada } from '../data/treinadores'
+import { equipeGerada, nivelMinimoDe } from '../data/treinadores'
 import { simularBatalha } from './batalha'
 import { divisaoDoRank, nivelParaRank } from './divisao'
 import type { EstadoJogo, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
@@ -49,7 +49,7 @@ export function ordenarPorPontos(s: EstadoJogo): void {
     const r = t.rival
     const mudouClasse = divisaoDoRank(Math.round(r.rank)).id !== divisaoDoRank(novo).id
     r.rank = novo
-    if (mudouClasse) r.equipe = equipeGerada(novo, r.especies)
+    if (mudouClasse) r.equipe = equipeGerada(novo, r.especies, nivelMinimoDe(r.titulo))
   })
   s.rivais.sort((a, b) => a.rank - b.rank)
 }
@@ -73,7 +73,7 @@ export function numerarRanking(s: EstadoJogo, regenerar = false): void {
     const r = t.rival
     const mudouClasse = divisaoDoRank(Math.round(r.rank)).id !== divisaoDoRank(novo).id
     r.rank = novo
-    if (regenerar || mudouClasse) r.equipe = equipeGerada(novo, r.especies)
+    if (regenerar || mudouClasse) r.equipe = equipeGerada(novo, r.especies, nivelMinimoDe(r.titulo))
   })
   s.rivais.sort((a, b) => a.rank - b.rank)
 }
@@ -177,7 +177,7 @@ export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[]
     registrarPartidaRival(j.b, { data: s.data, semana: s.semana, adversarioId: j.a.id, venceu: !venceuA, rankAntes: j.partida.b.rank, rank: j.b.rank })
   }
   // Quem jogou entra em campo na semana seguinte com outra formação do elenco.
-  for (const j of jogos) for (const r of [j.a, j.b]) r.equipe = equipeGerada(r.rank, r.especies)
+  for (const j of jogos) for (const r of [j.a, j.b]) r.equipe = equipeGerada(r.rank, r.especies, nivelMinimoDe(r.titulo))
 
   const partidas = jogos.map((j) => j.partida)
   const distancia = (p: PartidaRodada) => Math.min(Math.abs(p.a.rank - rankJogador), Math.abs(p.b.rank - rankJogador))

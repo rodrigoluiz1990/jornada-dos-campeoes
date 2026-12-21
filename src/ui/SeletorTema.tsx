@@ -4,6 +4,7 @@ import { avatarJogador, AVATAR_PADRAO } from '../data/avatares'
 import { adversarioDaSemana, titulares } from '../game/acoes'
 import type { Batalha, EstadoJogo } from '../game/modelo'
 import { criarPokemon, deResumo } from '../game/pokemon'
+import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA, type EstiloPartida, type Tema } from '../store/config'
 import { useJogo } from '../store/jogo'
 import { Modal } from './componentes'
@@ -65,10 +66,13 @@ export function SeletorVelocidade() {
 
 /** Batalha de amostra para a prévia: a última jogada (no meio), a equipe atual contra o adversário da semana ou uma partida fixa. */
 function batalhaDeAmostra(s: EstadoJogo | null): { batalha: Batalha; passo: number } {
-  if (s?.ultimaBatalha) return { batalha: s.ultimaBatalha, passo: Math.floor(s.ultimaBatalha.linhas.length / 2) }
+  // A última partida, se já foi no formato atual (até 3x3); senão uma amostra no formato da semana (3x3 sem jogo).
+  const ultima = s?.ultimaBatalha
+  if (ultima && Math.max(ultima.a.equipe.length, ultima.b.equipe.length) <= 3) return { batalha: ultima, passo: Math.floor(ultima.linhas.length / 2) }
   const rival = s ? (adversarioDaSemana(s) ?? s.rivais.find((r) => r.rank === s.jogador.rank - 1)) : undefined
-  const equipeA = s && titulares(s).length > 0 ? titulares(s) : [25, 6, 9, 3, 143, 131].map((dex) => criarPokemon(dex, 40))
-  const equipeB = rival ? rival.equipe.map(deResumo) : [94, 149, 130, 65, 68, 248].map((dex) => criarPokemon(dex, 40))
+  const n = s && rival ? formatoDaSemana(s, rival.rank) : 3
+  const equipeA = (s && titulares(s).length > 0 ? titulares(s) : [25, 6, 9, 3, 143, 131].map((dex) => criarPokemon(dex, 40))).slice(0, n)
+  const equipeB = (rival ? rival.equipe.map(deResumo) : [94, 149, 130, 65, 68, 248].map((dex) => criarPokemon(dex, 40))).slice(0, n)
   const lado = (equipe: typeof equipeA) => ({ ativo: 0, hp: equipe.map((p) => p.stats.hp) })
   return {
     passo: 0,

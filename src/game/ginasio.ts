@@ -91,13 +91,13 @@ export const INSTALACOES: InstalacaoInfo[] = [
     id: 'treino',
     nome: 'Centro de Treinamento',
     icone: '💪',
-    descricao: 'Deixe Pokémon treinando: ganham XP todo dia. Enquanto treinam, não lutam. Pokémon do tipo do ginásio ganham 50% a mais.',
+    descricao: 'Aumenta a EXP por dia dos Pokémon no treino (2 vagas sempre). Os do tipo do ginásio ganham 50% a mais.',
     nivelInicial: 0,
     niveis: [
       { custo: 0, semanas: 0, efeito: 'Não construído' },
-      { custo: 2000, semanas: 2, efeito: '1 vaga • 15 XP/dia' },
-      { custo: 4000, semanas: 2, efeito: '2 vagas • 25 XP/dia' },
-      { custo: 7000, semanas: 3, efeito: '3 vagas • 40 XP/dia' },
+      { custo: 2000, semanas: 2, efeito: '+15 XP/dia no treino' },
+      { custo: 4000, semanas: 2, efeito: '+25 XP/dia no treino' },
+      { custo: 7000, semanas: 3, efeito: '+40 XP/dia no treino' },
     ],
   },
   {
@@ -124,7 +124,6 @@ export function nivelMaximo(id: InstalacaoId): number {
 
 const BONUS_ARENA = [1, 1.05, 1.1, 1.15]
 const MULT_ARQUIBANCADA = [1, 1, 1.4, 1.8]
-const VAGAS_TREINO = [0, 1, 2, 3]
 /** XP que cada Pokémon em treino ganha por dia, por nível do Centro de Treinamento. */
 export const XP_DIA_TREINO = [0, 15, 25, 40]
 const RECUPERACAO_CENTRO = [0.5, 0.75, 1]
@@ -135,13 +134,19 @@ export function bonusCampo(g: Ginasio, p: Pokemon): number {
 
 // ---------- Centro de Treinamento ----------
 
-export function vagasTreino(g: Ginasio): number {
-  return ginasioAtivo(g) ? VAGAS_TREINO[g.instalacoes.treino] : 0
+/** Vagas do treino: sempre 2 (dá para treinar e, com um casal, gerar ovos). */
+export function vagasTreino(_g: Ginasio): number {
+  return VAGAS_TREINO_FIXAS
 }
 
-/** XP por dia que o Pokémon ganha no Centro (o do tipo do ginásio ganha 50% a mais). */
+const VAGAS_TREINO_FIXAS = 2
+/** EXP por dia no treino sem o Centro de Treinamento do ginásio. */
+export const XP_DIA_BASE = 6
+
+/** EXP por dia no treino: uma base pequena, mais a do Centro do ginásio (e 50% a mais para o tipo do ginásio). */
 export function xpDiarioTreino(g: Ginasio, p: Pokemon): number {
-  return Math.round(XP_DIA_TREINO[g.instalacoes.treino] * (p.tipos.includes(g.tipo) ? 1.5 : 1))
+  if (!ginasioAtivo(g) || g.instalacoes.treino === 0) return XP_DIA_BASE
+  return Math.round((XP_DIA_BASE + XP_DIA_TREINO[g.instalacoes.treino]) * (p.tipos.includes(g.tipo) ? 1.5 : 1))
 }
 
 /** Semanas (arredondadas para cima) até o próximo nível treinando. Como cada nível pede mais XP, o tempo cresce com o nível. */

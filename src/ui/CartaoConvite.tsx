@@ -1,11 +1,11 @@
-import { especie } from '../data/especies'
 import { aceitarDesafiante, dataAtual, recusarDesafiante } from '../game/acoes'
 import { insigniasDaRegiao, prestigioPorDerrota, prestigioPorVitoria } from '../game/ginasio'
 import type { Convite, Desafiante } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { useUi } from '../store/ui'
-import { Avatar, Botao, DivisaoTag, Insignia, Sprite } from './componentes'
+import { Avatar, Botao, DivisaoTag, Insignia } from './componentes'
+import SpriteFicha from './SpriteFicha'
 import { useAcao } from './useAcao'
 import { useIdTreinador } from './idTreinador'
 
@@ -60,8 +60,8 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
           <div className="col-span-2 flex items-center gap-2 flex-wrap min-w-0">
             <span className="text-sm font-extrabold text-forte">{d.nome}</span>
             <span className="flex items-center gap-0.5" title={`${d.insignias} insígnias`}>
-              {insigniasDaRegiao(s.ginasio.regiao).map((ins, i) => (
-                <span key={ins.id} className={i < d.insignias ? '' : 'opacity-35'}>
+              {insigniasDaRegiao(s.ginasio.regiao).slice(0, d.insignias).map((ins) => (
+                <span key={ins.id}>
                   <Insignia id={ins.id} tamanho={16} titulo={ins.nome} />
                 </span>
               ))}
@@ -102,9 +102,7 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <div className="flex gap-0.5">
           {d.equipe.map((p, i) => (
-            <span key={i} title={`${especie(p.dex).nome} Nv. ${p.nivel}`}>
-              <Sprite dex={p.dex} tamanho={32} />
-            </span>
+            <SpriteFicha key={i} p={p} />
           ))}
         </div>
         <div className="flex-1" />

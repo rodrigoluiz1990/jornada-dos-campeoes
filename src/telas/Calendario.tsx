@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { TipoEvento } from '../game/modelo'
+import { eventosDaExpedicao } from '../game/acoes'
 import { useEstado } from '../store/jogo'
 import { Botao, Painel, TituloTela } from '../ui/componentes'
 
@@ -22,6 +23,8 @@ export default function Calendario() {
   const diasNoMes = new Date(ref.ano, ref.mes, 0).getDate()
   const celulas: (number | null)[] = [...Array(primeiro.getDay()).fill(null), ...Array.from({ length: diasNoMes }, (_, i) => i + 1)]
 
+  // A expedição aparece dia a dia: a semana marcada e as cidades (visitadas e planejadas).
+  const expedicao = eventosDaExpedicao(s)
   const chave = (d: number) => `${ref.ano}-${String(ref.mes).padStart(2, '0')}-${String(d).padStart(2, '0')}`
   const mudar = (delta: number) => {
     const m = ref.mes + delta
@@ -48,7 +51,10 @@ export default function Calendario() {
           {celulas.map((d, i) => {
             if (d === null) return <div key={`v${i}`} />
             const data = chave(d)
-            const eventos = s.calendario.filter((e) => e.data === data)
+            const eventos = [
+              ...s.calendario.filter((e) => e.data === data),
+              ...expedicao.filter((e) => e.data === data).map((e, k) => ({ id: `exp${data}${k}`, data, titulo: e.titulo, tipo: 'expedicao' as const })),
+            ]
             const hoje = data === s.data
             return (
               <div key={data} className={`min-h-[70px] p-1.5 rounded-lg border ${hoje ? 'bg-emerald-500/15 border-emerald-400' : 'bg-slate-900/80 border-slate-800'}`}>

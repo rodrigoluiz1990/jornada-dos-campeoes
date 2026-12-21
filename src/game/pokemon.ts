@@ -1,3 +1,4 @@
+import { generoAleatorio } from '../data/generos'
 import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
 import { especie } from '../data/especies'
 import type { StatsBase } from '../data/especies'
@@ -32,7 +33,17 @@ export function criarPokemon(dex: number, nivel: number): Pokemon {
   const stats = calcularStats(dex, nivel)
   const p: Pokemon = { uid: novoId('pkm'), dex, nome: s.nome, tipos: [...s.tipos], nivel, xp: 0, hpAtual: stats.hp, stats, item: null, golpes: [], tms: [] }
   preencherGolpes(p)
+  p.genero = generoAleatorio(dex)
   return p
+}
+
+/** Primeiro estágio da cadeia evolutiva (o que nasce do ovo). */
+export function raizEvolutiva(dex: number): number {
+  for (let atual = dex; ; ) {
+    const anterior = EVOLUCOES_DADOS.find(([, para]) => para === atual)
+    if (!anterior) return atual
+    atual = anterior[0]
+  }
 }
 
 /** Espécie em que evolui por nível, se já chegou ao nível de evoluir (a primeira, quando há mais de uma). */

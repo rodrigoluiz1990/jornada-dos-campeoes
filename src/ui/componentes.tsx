@@ -176,9 +176,13 @@ export function TipoIcone({ tipo, tamanho = 14, className = '' }: { tipo: Tipo; 
   return <img src={tipoIconeUrl(tipo)} alt={tipo} title={tipo} width={tamanho} height={tamanho} className={`inline-block shrink-0 ${className}`} />
 }
 
-export function TipoTag({ tipo }: { tipo: Tipo }) {
+/** Etiqueta do tipo. `larguraFixa`: todas do mesmo comprimento (o do nome mais longo), para alinhar em tabelas. */
+export function TipoTag({ tipo, larguraFixa = false }: { tipo: Tipo; larguraFixa?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: TIPO_COR[tipo] }}>
+    <span
+      className={`inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-[10px] font-bold text-white ${larguraFixa ? 'w-[78px]' : ''}`}
+      style={{ backgroundColor: TIPO_COR[tipo] }}
+    >
       <TipoIcone tipo={tipo} tamanho={14} className="ring-1 ring-white/40 rounded-full" />
       {tipo}
     </span>

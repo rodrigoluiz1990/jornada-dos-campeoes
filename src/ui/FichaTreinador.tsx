@@ -13,7 +13,7 @@ import {
   CartoesProximas,
   Destaque,
   EquipeHexagono,
-  FUNDO_DESTAQUE,
+  FUNDO_DESTAQUE, FUNDO_PARTE_BAIXA,
   Mini,
   SpriteDestaque,
   TabelaPartidas,
@@ -89,7 +89,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
             <Cabecalho titulo="Últimas partidas oficiais" />
             <UltimasPartidas rival={rival} />

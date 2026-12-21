@@ -8,6 +8,9 @@ import { Avatar, Sprite, Vazio } from './componentes'
 
 /** Peças da ficha de treinador (a sua e a dos rivais): destaque em degradê, sprite, hexágono da equipe e cartões. */
 
+/** Fundo da parte de baixo das fichas: as mesmas cores do destaque (vinho, roxo e azul), sem os brilhos. */
+export const FUNDO_PARTE_BAIXA = 'linear-gradient(120deg, #34091f 0%, #261048 50%, #0e2447 100%)'
+
 export const FUNDO_DESTAQUE = 'radial-gradient(ellipse at 18% 40%, #e11d4855 0, transparent 55%), radial-gradient(ellipse at 60% 30%, #7c3aed55 0, transparent 60%), linear-gradient(120deg, #3b0a24 0%, #2a1250 50%, #10284f 100%)'
 
 /**
@@ -160,7 +163,7 @@ export function TabelaPartidas({ partidas, vazio }: { partidas: LinhaPartida[]; 
           {partidas.map((h, i) => {
             const delta = h.rank != null && h.rankAntes != null ? h.rankAntes - h.rank : null
             return (
-              <tr key={i} className="[&>td]:bg-slate-900 [&>td]:py-2 [&>td]:px-3 [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl">
+              <tr key={i} className="[&>td]:bg-black/25 [&>td]:py-2 [&>td]:px-3 [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl">
                 <td className="font-bold text-slate-300 whitespace-nowrap">{formatarData(h.data)}</td>
                 <td>
                   <div className="flex items-center gap-2 font-extrabold text-forte">
@@ -205,7 +208,7 @@ export function CartoesProximas({ lado, jogos, vazio }: { lado: { nome: string; 
       {jogos.slice(0, 4).map((g) => (
         <div
           key={g.id}
-          className={`grid grid-cols-[72px_1fr_72px] items-center rounded-2xl border px-3 py-2.5 ${g.destaque ? 'border-rose-500/40 bg-gradient-to-r from-rose-950 to-violet-950 text-white' : 'border-slate-800 bg-slate-900'}`}
+          className={`grid grid-cols-[72px_1fr_72px] items-center rounded-2xl border px-3 py-2.5 ${g.destaque ? 'border-rose-500/40 bg-gradient-to-r from-rose-950 to-violet-950 text-white' : 'border-white/10 bg-black/25'}`}
         >
           <Lado avatar={lado.avatar} nome={lado.nome} id={lado.id} />
           <div className="text-center">

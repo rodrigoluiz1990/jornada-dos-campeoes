@@ -7,7 +7,7 @@ import { sequencias } from '../telas/Carreira'
 import { useAtalhosFicha } from './AtalhosFicha'
 import { useIdTreinador } from './idTreinador'
 import { DivisaoTag, Modal } from './componentes'
-import { Cabecalho, CartoesProximas, Destaque, EquipeHexagono, FUNDO_DESTAQUE, Mini, SpriteDestaque, TabelaPartidas, type ProximoJogo } from './FichaComum'
+import { Cabecalho, CartoesProximas, Destaque, EquipeHexagono, FUNDO_DESTAQUE, FUNDO_PARTE_BAIXA, Mini, SpriteDestaque, TabelaPartidas, type ProximoJogo } from './FichaComum'
 
 /** Modal com as informações do próprio treinador: destaque com sprite, equipe e números; embaixo, partidas. */
 export default function FichaJogador({ aoFechar }: { aoFechar: () => void }) {
@@ -78,7 +78,7 @@ export default function FichaJogador({ aoFechar }: { aoFechar: () => void }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
             <Cabecalho titulo="Últimas partidas oficiais" acao={{ rotulo: 'Ver carreira ›', aoClicar: atalhos.abrirCarreira }} />
             <UltimasPartidas />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { itemInfo, ITENS, type CategoriaItem, type ItemId } from '../data/itens'
+import { itemInfo, ITENS, LIMITE_CONSUMIVEIS, totalConsumiveis, type CategoriaItem, type ItemId } from '../data/itens'
 import { itemPrecisaDeAlvo, motivoNaoPodeUsar } from '../game/acoes'
 import { useEstado } from '../store/jogo'
 import { BarraHp, Botao, Modal, Painel, Sprite, TituloTela, Vazio } from '../ui/componentes'
@@ -18,7 +18,7 @@ export default function Mochila() {
 
   return (
     <>
-      <TituloTela titulo="Mochila" subtitulo="Seus itens, separados por categoria." />
+      <TituloTela titulo="Mochila" subtitulo={`Itens de cura e Pokébolas: ${totalConsumiveis(s.mochila)}/${LIMITE_CONSUMIVEIS}`} />
       <AbasCategoria atual={categoria} aoMudar={setCategoria} contagem={totalCategoria} />
       <Painel>
         {itens.length === 0 ? (

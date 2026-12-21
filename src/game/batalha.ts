@@ -27,6 +27,8 @@ export interface ResultadoSimulacao {
   participantesA: number[]
   /** EXP ganha por cada Pokémon do lado A (na ordem da equipe), somando os nocautes que ele fez. */
   xpA: number[]
+  /** Quantos Pokémon do lado B cada Pokémon do lado A nocauteou. */
+  nocautesA: number[]
 }
 
 const MAX_TURNOS = 300
@@ -82,6 +84,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
   lados.b.ativo = lados.b.hp.findIndex((h) => h > 0)
   const participantesA = new Set<number>()
   const xpA = ladoA.equipe.map(() => 0)
+  const nocautesA = ladoA.equipe.map(() => 0)
   const linhas: LinhaBatalha[] = []
 
   const estado = (): { a: EstadoLado; b: EstadoLado } => ({
@@ -113,7 +116,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
 
   if (lados.a.ativo < 0) {
     narrar(`${ladoA.nome} não tem Pokémon em condições de lutar!`, 'fim')
-    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], xpA }
+    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], xpA, nocautesA }
   }
 
   narrar(`${ladoA.nome} chama ${ladoA.equipe[lados.a.ativo].nome}! ${ladoB.nome} manda ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
@@ -129,6 +132,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     const l = lados[id]
     const caido = l.info.equipe[l.ativo]
     narrar(`${caido.nome} foi nocauteado!`, 'ko')
+    if (id === 'b' && lados.a.hp[lados.a.ativo] > 0) nocautesA[lados.a.ativo] += 1
     const xp = id === 'b' && lados.a.hp[lados.a.ativo] > 0 ? (opcoes.xpPorNocaute?.(caido) ?? 0) : 0
     if (xp > 0) {
       xpA[lados.a.ativo] += xp
@@ -240,5 +244,5 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     lados.b.ativo < 0 ? 'a' : lados.a.ativo < 0 ? 'b' : total(lados.a.hp) >= total(lados.b.hp) ? 'a' : 'b'
   narrar(`${vencedor === 'a' ? ladoA.nome : ladoB.nome} vence a batalha!`, 'fim')
 
-  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], xpA }
+  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], xpA, nocautesA }
 }
