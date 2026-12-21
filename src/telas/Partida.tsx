@@ -1,16 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { especie } from '../data/especies'
 import { efetividade } from '../data/tipos'
-import { adversarioDaSemana, titulares } from '../game/acoes'
-import type { Batalha, LinhaBatalha } from '../game/modelo'
+import { ITENS } from '../data/itens'
+import type { Tipo } from '../data/tipos'
+import { adversarioDaSemana, motivoNaoPodeUsar, moverNaEquipe, titulares } from '../game/acoes'
+import { formatarData } from '../game/util'
+import type { Batalha, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
 import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado } from '../store/jogo'
 import { useUi } from '../store/ui'
-import { Botao, Modal, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { Avatar, Botao, Modal, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { ItemIcone } from '../ui/itens'
+import { useAcao } from '../ui/useAcao'
+import { useUsarItem } from '../ui/usarItem'
 import FichaInicial from '../ui/FichaInicial'
 import FichaPokemon from '../ui/FichaPokemon'
-import Mochila from './Mochila'
 import { OutrasPartidas } from '../ui/confronto'
 import { Confronto } from '../ui/placares'
 
@@ -23,11 +28,21 @@ export default function Partida() {
 
 function PrePartida() {
   const s = useEstado()
-  const { ir, assistir } = useUi()
+  const { assistir, preDefesa } = useUi()
   const rival = adversarioDaSemana(s)
-  const [meuAberto, setMeuAberto] = useState<string | null>(null)
-  const [deleAberto, setDeleAberto] = useState<number | null>(null)
-  const [mochila, setMochila] = useState(false)
+  const defesa = preDefesa ? s.ginasio.agendados?.find((d) => d.id === preDefesa) : undefined
+
+  // Defesa do ginásio: formato pelo tamanho da equipe do desafiante.
+  if (defesa) {
+    return (
+      <PreConfronto
+        tipo={`Defesa do ${s.ginasio.nome}`}
+        data={defesa.data}
+        n={defesa.equipe.length}
+        adversario={{ nome: defesa.nome, avatar: defesa.avatar, id: s.rivais.find((r) => r.nome === defesa.nome)?.id ?? null, rotulo: `${defesa.insignias} insígnias`, equipe: defesa.equipe }}
+      />
+    )
+  }
 
   if (!rival) {
     return (
@@ -45,110 +60,218 @@ function PrePartida() {
     )
   }
 
-  // Formato da semana: entram os N primeiros titulares com HP e os N primeiros da equipe do rival.
   const n = formatoDaSemana(s, rival.rank)
+  return (
+    <PreConfronto
+      tipo="Partida Oficial WCS"
+      data={s.data}
+      n={n}
+      final={n === 6}
+      adversario={{ nome: rival.nome, avatar: rival.avatar, id: rival.id, rotulo: `Rank #${rival.rank}`, equipe: rival.equipe.slice(0, n) }}
+    />
+  )
+}
+
+interface Adversario {
+  nome: string
+  avatar: string
+  /** Id da ficha (rival do ranking) ou null. */
+  id: string | null
+  /** Ao lado do nome: o rank (partida oficial) ou as insígnias (desafiante). */
+  rotulo: string
+  equipe: PokemonResumo[]
+}
+
+/**
+ * Pré-partida de qualquer confronto NxN (partida oficial ou defesa do ginásio): o formato, os seus titulares (entram os N
+ * primeiros com HP; dá para mudar a ordem e usar itens), a equipe do adversário e a análise de tipos.
+ */
+function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: string; data: string; n: number; final?: boolean; adversario: Adversario }) {
+  const s = useEstado()
+  const acao = useAcao()
+  const [meuAberto, setMeuAberto] = useState<string | null>(null)
+  const [deleAberto, setDeleAberto] = useState<number | null>(null)
+  const [usandoEm, setUsandoEm] = useState<string | null>(null)
+
   const todos = titulares(s)
   const emCampo = new Set(todos.filter((p) => p.hpAtual > 0).slice(0, n).map((p) => p.uid))
   const meus = todos.filter((p) => emCampo.has(p.uid))
-  const equipeDele = rival.equipe.slice(0, n)
-  const deles = equipeDele.map((r) => especie(r.dex))
+  const equipeDele = adversario.equipe.map((r) => ({ ...r, especie: especie(r.dex) }))
   // Vantagem simples: algum tipo meu é super efetivo contra algum Pokémon dele, e vice-versa.
-  const vantagens = meus.flatMap((p) =>
-    deles.filter((d) => p.tipos.some((t) => efetividade(t, d.tipos) > 1)).map((d) => `${p.nome} → ${d.nome}`),
-  )
-  const ameacas = deles.flatMap((d) =>
-    meus.filter((p) => d.tipos.some((t) => efetividade(t, p.tipos) > 1)).map((p) => `${d.nome} → ${p.nome}`),
-  )
+  const vantagens = meus.flatMap((p) => equipeDele.filter((d) => p.tipos.some((t) => efetividade(t, d.especie.tipos) > 1)).map((d) => ({ de: p, para: d })))
+  const ameacas = equipeDele.flatMap((d) => meus.filter((p) => d.especie.tipos.some((t) => efetividade(t, p.tipos) > 1)).map((p) => ({ de: d, para: p })))
+  const pokemonUsando = s.equipe.find((p) => p.uid === usandoEm)
+  const semana = s.semana + Math.floor((Date.parse(data) - Date.parse(s.data)) / (7 * 86400000))
 
   return (
     <>
       <TituloTela
         titulo="Pré-Partida"
-        subtitulo={`Partida Oficial WCS — Semana ${s.semana}`}
+        subtitulo={
+          <>
+            <span className="block text-sm font-extrabold text-slate-200">{tipo}</span>
+            <span className="block">
+              {formatarData(data)} • Semana {semana}
+            </span>
+          </>
+        }
         acoes={
-          <span className="px-4 py-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-sky-300 font-black text-lg" title="Pokémon por lado">
-            {n}x{n}
-            {n === 6 && <span className="ml-2 text-xs font-extrabold">Final do mundial</span>}
-          </span>
+          <div className="px-4 py-2 rounded-xl bg-sky-500/15 border border-sky-500/40 text-right" title="Pokémon por lado">
+            <div className="text-[10px] font-extrabold uppercase tracking-wider text-sky-300/80">Estilo de batalha</div>
+            <div className="text-sky-300 font-black text-lg leading-tight">
+              {n}x{n}
+              <span className="ml-2 text-xs font-extrabold">{final ? 'Final do mundial' : n === 1 ? '1 Pokémon de cada lado' : `${n} Pokémon de cada lado`}</span>
+            </div>
+          </div>
         }
       />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel
-          titulo={`${s.jogador.nome} (Rank #${s.jogador.rank})`}
-          acoes={
-            <div className="flex gap-2">
-              <Botao onClick={() => setMochila(true)}>🎒 Usar item</Botao>
-              <Botao onClick={() => ir('elenco')}>Mudar ordem</Botao>
-            </div>
-          }
-        >
+        <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />}>
           <div className="space-y-1">
             {todos.map((p, i) => (
+              <div key={p.uid} className={`flex items-center gap-2 p-1 rounded-xl hover:bg-slate-800/50 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
+                <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
+                <button type="button" onClick={() => setMeuAberto(p.uid)} title={emCampo.has(p.uid) ? 'Em campo • ver a ficha' : 'Fica de fora nesta partida • ver a ficha'} className="cursor-pointer flex-1 min-w-36 text-left">
+                  <PokemonLinha p={p} />
+                </button>
+                <div className="hidden sm:flex gap-1 shrink-0">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+                <Botao className="px-2.5 py-1 shrink-0" onClick={() => setUsandoEm(p.uid)} title={`Usar um item em ${p.nome}`}>
+                  🎒 Usar
+                </Botao>
+                <div className="flex shrink-0">
+                  <Botao variante="fantasma" className="px-2" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir">
+                    ▲
+                  </Botao>
+                  <Botao variante="fantasma" className="px-2" disabled={i === todos.length - 1} onClick={() => acao((e) => moverNaEquipe(e, p.uid, 1))} title="Descer">
+                    ▼
+                  </Botao>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Painel>
+        <Painel titulo={<TituloTreinador avatar={adversario.avatar} id={adversario.id} nome={adversario.nome} rotulo={adversario.rotulo} />}>
+          <div className="space-y-1">
+            {equipeDele.map((r, i) => (
               <button
-                key={p.uid}
+                key={i}
                 type="button"
-                onClick={() => setMeuAberto(p.uid)}
+                onClick={() => setDeleAberto(i)}
                 title="Ver a ficha do Pokémon"
-                className={`cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition ${emCampo.has(p.uid) ? '' : 'opacity-40'}`}
+                className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
               >
                 <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
-                <div className="flex-1">
-                  <PokemonLinha p={p} />
-                </div>
-                {emCampo.has(p.uid) && <span className="text-[10px] font-black text-sky-300 uppercase">Em campo</span>}
+                <Sprite dex={r.dex} tamanho={36} />
+                <span className="text-xs font-extrabold text-forte">{r.especie.nome}</span>
+                <span className="text-xs text-amber-300 font-bold">Nv. {r.nivel}</span>
+                <div className="flex gap-1">{r.especie.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500 mt-3">
-            Partida {n}x{n}: {n === 1 ? 'entra o primeiro titular' : `entram os ${n} primeiros titulares`} com HP, nessa ordem. Comece no botão ⚔️ Iniciar partida, no topo.
-          </p>
-        </Painel>
-        <Painel titulo={`${rival.nome} (Rank #${rival.rank})`}>
-          <div className="space-y-1">
-            {equipeDele.map((r, i) => {
-              const e = especie(r.dex)
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setDeleAberto(i)}
-                  title="Ver a ficha do Pokémon"
-                  className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
-                >
-                  <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
-                  <Sprite dex={r.dex} tamanho={36} />
-                  <span className="text-xs font-extrabold text-forte">{e.nome}</span>
-                  <span className="text-xs text-amber-300 font-bold">Nv. {r.nivel}</span>
-                  <div className="flex gap-1">{e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
-                </button>
-              )
-            })}
-          </div>
         </Painel>
         <Painel titulo="Análise de tipos" className="lg:col-span-2">
-          <div className="grid grid-cols-2 gap-3 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div>
-              <div className="font-extrabold text-emerald-400 mb-1">Suas vantagens</div>
-              {vantagens.length ? vantagens.map((v) => <div key={v} className="text-slate-300">{v}</div>) : <div className="text-slate-500">Nenhuma</div>}
+              <div className="font-extrabold text-emerald-400 mb-1.5">Suas vantagens</div>
+              {vantagens.length ? (
+                <div className="space-y-1.5">
+                  {vantagens.map((v, k) => (
+                    <LinhaVantagem key={k} de={{ dex: v.de.dex, shiny: v.de.shiny, nome: v.de.nome, tipos: v.de.tipos }} para={{ dex: v.para.dex, nome: v.para.especie.nome, tipos: v.para.especie.tipos }} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-slate-500">Nenhuma</div>
+              )}
             </div>
             <div>
-              <div className="font-extrabold text-rose-400 mb-1">Ameaças</div>
-              {ameacas.length ? ameacas.map((v) => <div key={v} className="text-slate-300">{v}</div>) : <div className="text-slate-500">Nenhuma</div>}
+              <div className="font-extrabold text-rose-400 mb-1.5">Ameaças</div>
+              {ameacas.length ? (
+                <div className="space-y-1.5">
+                  {ameacas.map((v, k) => (
+                    <LinhaVantagem key={k} de={{ dex: v.de.dex, nome: v.de.especie.nome, tipos: v.de.especie.tipos }} para={{ dex: v.para.dex, shiny: v.para.shiny, nome: v.para.nome, tipos: v.para.tipos }} />
+                  ))}
+                </div>
+              ) : (
+                <div className="text-slate-500">Nenhuma</div>
+              )}
             </div>
           </div>
         </Painel>
       </div>
 
       {meuAberto && <FichaPokemon uid={meuAberto} aoFechar={() => setMeuAberto(null)} />}
-      {deleAberto !== null && rival.equipe[deleAberto] && (
-        <FichaInicial dex={rival.equipe[deleAberto].dex} nivel={rival.equipe[deleAberto].nivel} aoFechar={() => setDeleAberto(null)} />
+      {deleAberto !== null && adversario.equipe[deleAberto] && (
+        <FichaInicial dex={adversario.equipe[deleAberto].dex} nivel={adversario.equipe[deleAberto].nivel} aoFechar={() => setDeleAberto(null)} />
       )}
-      {mochila && (
-        <Modal titulo="🎒 Mochila" aoFechar={() => setMochila(false)} largura="max-w-3xl">
-          <Mochila />
-        </Modal>
-      )}
+      {pokemonUsando && <ItensParaPokemon p={pokemonUsando} aoFechar={() => setUsandoEm(null)} />}
     </>
+  )
+}
+
+/** Avatar (abre a ficha do treinador, se houver), nome e rank (ou insígnias) no título dos painéis da pré-partida. */
+function TituloTreinador({ avatar, id, nome, rotulo }: { avatar: string; id: string | null; nome: string; rotulo: string }) {
+  return (
+    <span className="flex items-center gap-2">
+      <Avatar src={avatar} tamanho={30} treinador={id} />
+      {nome} ({rotulo})
+    </span>
+  )
+}
+
+type LadoVantagem = { dex: number; shiny?: boolean; nome: string; tipos: Tipo[] }
+
+/** "Pokémon (tipos) → Pokémon (tipos)" da análise de tipos. */
+function LinhaVantagem({ de, para }: { de: LadoVantagem; para: LadoVantagem }) {
+  const lado = (x: LadoVantagem) => (
+    <span className="flex items-center gap-1.5 min-w-0">
+      <Sprite dex={x.dex} shiny={x.shiny} tamanho={28} />
+      <span className="font-bold text-slate-200">{x.nome}</span>
+      <span className="flex gap-1">{x.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</span>
+    </span>
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {lado(de)}
+      <span className="text-slate-500 font-black">→</span>
+      {lado(para)}
+    </div>
+  )
+}
+
+/** Itens da mochila que dá para usar neste Pokémon (cura, item de batalha, TM, pedra), com a barra de carregamento. */
+function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void }) {
+  const s = useEstado()
+  const usar = useUsarItem()
+  const itens = ITENS.filter((i) => i.categoria !== 'pokebolas' && i.efeito.tipo !== 'mega' && (s.mochila[i.id] ?? 0) > 0)
+  return (
+    <Modal titulo={`🎒 Usar item em ${p.nome}`} aoFechar={aoFechar} largura="max-w-lg">
+      <div className="mb-3">
+        <PokemonLinha p={p} />
+      </div>
+      {itens.length === 0 ? (
+        <Vazio>Nenhum item na mochila. Compre na Loja.</Vazio>
+      ) : (
+        <div className="space-y-2">
+          {itens.map((i) => {
+            const motivo = motivoNaoPodeUsar(i.id, p)
+            return (
+              <div key={i.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
+                <ItemIcone item={i} />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-extrabold text-forte">
+                    {i.nome} <span className="text-sky-400 text-xs">×{s.mochila[i.id]}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-400">{motivo ?? i.descricao}</div>
+                </div>
+                <Botao variante="sucesso" disabled={motivo !== null} onClick={() => usar(i.id, p.uid)}>
+                  {{ batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
+                </Botao>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </Modal>
   )
 }
 

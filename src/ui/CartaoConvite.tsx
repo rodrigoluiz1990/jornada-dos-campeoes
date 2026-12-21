@@ -1,9 +1,10 @@
 import { especie } from '../data/especies'
-import { aceitarDesafiante, jogarDefesa, recusarDesafiante } from '../game/acoes'
+import { aceitarDesafiante, recusarDesafiante } from '../game/acoes'
 import { insigniasDaRegiao, prestigioPorDerrota, prestigioPorVitoria } from '../game/ginasio'
 import type { Convite, Desafiante } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
 import { useEstado } from '../store/jogo'
+import { useUi } from '../store/ui'
 import { Avatar, Botao, DivisaoTag, Insignia, Sprite } from './componentes'
 import { useAcao } from './useAcao'
 import { useIdTreinador } from './idTreinador'
@@ -48,6 +49,7 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
   const idTreinador = useIdTreinador()
   const s = useEstado()
   const acao = useAcao()
+  const prepararDefesa = useUi((u) => u.prepararDefesa)
   const r = s.rivais.find((x) => x.nome === d.nome)
   return (
     <div className={`p-3 rounded-xl border border-slate-800 ${className}`}>
@@ -108,7 +110,7 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
         <div className="flex-1" />
         {agendado ? (
           agendado <= somarDias(s.data, 6) ? (
-            <Botao variante="sucesso" onClick={() => acao((e) => jogarDefesa(e, d.id))}>
+            <Botao variante="sucesso" onClick={() => prepararDefesa(d.id)}>
               ⚔️ Defender agora
             </Botao>
           ) : (
@@ -116,7 +118,12 @@ export function CartaoDesafiante({ d, agendado, className = '' }: { d: Desafiant
           )
         ) : (
           <div className="flex gap-1.5">
-            <Botao variante="sucesso" onClick={() => acao((e) => aceitarDesafiante(e, d.id))} title="Marca a batalha para um dia da semana que vem">
+            <Botao
+              variante="sucesso"
+              disabled={!!s.ginasio.obra}
+              onClick={() => acao((e) => aceitarDesafiante(e, d.id))}
+              title={s.ginasio.obra ? 'O ginásio está em obra: os desafios voltam quando a obra terminar' : 'Marca a batalha para um dia da semana que vem'}
+            >
               📅 Aceitar
             </Botao>
             <Botao variante="perigo" onClick={() => acao((e) => recusarDesafiante(e, d.id))}>

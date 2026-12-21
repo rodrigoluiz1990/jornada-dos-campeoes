@@ -47,7 +47,7 @@ const SECOES: Secao[] = [
         <p>Toda semana a Liga marca uma <b>partida oficial obrigatória</b> contra um treinador da sua divisão, de rank próximo ao seu. Ela aparece no Calendário e na tela principal, e a semana só avança depois de jogada. Vencer faz você subir no ranking e dá prêmio em dinheiro; perder faz você cair um pouco e paga só um cachê.</p>
         <p>
           O formato muda a cada semana: <b>1x1, 2x2 ou 3x3</b>, sorteado; entram os primeiros titulares com HP, nessa ordem. A pré-partida
-          mostra o formato e quem entra em campo. Entre os <b>8 melhores</b> do ranking a partida é a final do mundial, <b>6x6</b>.
+          mostra o formato e quem entra em campo; ali dá para mudar a ordem (▲ ▼), usar itens em cada Pokémon e ver a ficha dos Pokémon dos dois lados. Pokémon com HP zerado não lutam. A partida começa no botão ⚔️ Iniciar partida, no topo. Entre os <b>8 melhores</b> do ranking a partida é a final do mundial, <b>6x6</b>.
         </p>
         <table className="w-full text-xs my-2">
           <thead>
@@ -147,8 +147,9 @@ const SECOES: Secao[] = [
         </p>
         <p>
           <b>Desafiantes:</b> chegam toda semana como convites (no Painel, no Rotom Phone e na aba Desafiantes do ginásio). Aceitar marca a
-          batalha para um dia da semana seguinte, no Calendário; nessa semana o botão do topo vira <b>Defender ginásio</b> e a semana só
-          avança depois da defesa. A taxa entra no dia da batalha. Recusar não tem custo. Quem não recebe resposta em 2 semanas vai embora.
+          batalha para um dia livre da semana, no Calendário (se a semana estiver cheia, na seguinte). Na semana dela, o botão do topo
+          vira <b>Defender ginásio</b> e abre a pré-partida da defesa; a semana só avança depois dela. A defesa é NxN, com a quantidade
+          de Pokémon do desafiante, e a taxa entra no dia da batalha. Com o ginásio em obra, não chegam desafiantes e não dá para aceitar. Recusar não tem custo. Quem não recebe resposta em 2 semanas vai embora.
         </p>
         <p>
           <b>Prestígio:</b> começa em 0, sobe quando você defende e cai quando perde. Quanto maior, mais desafiantes chegam, e mais fortes:

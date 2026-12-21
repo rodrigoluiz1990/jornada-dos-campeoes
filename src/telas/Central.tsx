@@ -49,7 +49,7 @@ const MENU: ItemMenu[] = [
 
 export default function Central() {
   const s = useEstado()
-  const { tela, ir, sairDoJogo, batalha, abrirFicha } = useUi()
+  const { tela, ir, sairDoJogo, batalha, abrirFicha, preDefesa, prepararDefesa } = useUi()
   const acao = useAcao()
 
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
@@ -68,17 +68,21 @@ export default function Central() {
     )
 
   // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
-  const naPrePartida = tela === 'partida' && rival !== null
+  // A partida oficial vem antes; depois, a defesa do ginásio da semana (com a própria pré-partida).
+  const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null
+  const naPreDefesa = tela === 'partida' && defesa !== undefined && preDefesa === defesa.id
   function continuar() {
     if (naPrePartida) acao(jogarPartidaOficial)
     else if (rival) ir('partida')
-    else if (defesa) acao((e) => jogarDefesa(e, defesa.id))
+    else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
+    else if (defesa) prepararDefesa(defesa.id)
     else acao(avancarSemana)
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <header className="sticky top-0 z-30 painel border-x-0 border-t-0 px-4 py-2.5">
+    // No computador a janela não rola: o topo fica fixo e o menu e o conteúdo rolam por dentro, cada um no seu espaço.
+    <div className="min-h-screen md:h-screen flex flex-col">
+      <header className="sticky top-0 z-30 shrink-0 painel border-x-0 border-t-0 px-4 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button type="button" onClick={() => abrirFicha('jogador')} title="Ver o seu perfil: insígnias, Hall da Fama, carreira e conquistas" className="cursor-pointer rounded-xl hover:ring-2 hover:ring-rose-500/60 transition">
@@ -114,9 +118,9 @@ export default function Central() {
               variante="sucesso"
               className="px-6 py-2.5 text-sm"
               onClick={continuar}
-              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : defesa ? `Defender o ginásio contra ${defesa.nome} (${formatarData(defesa.data)})` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : defesa ? '🏛️ Defender ginásio' : 'CONTINUAR ▶'}
+              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? '🏛️ Defender ginásio' : 'CONTINUAR ▶'}
             </Botao>
             <Botao className="px-4 py-2.5 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
               Sair
@@ -125,8 +129,8 @@ export default function Central() {
         </div>
       </header>
 
-      <div className="flex-1 flex flex-col md:flex-row">
-        <nav className="md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto md:sticky md:top-[65px] md:h-[calc(100vh-65px)]">
+      <div className="flex-1 md:min-h-0 flex flex-col md:flex-row">
+        <nav className="md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
           {MENU.map((m) => {
             const contador = m.id === 'rotom' ? naoLidas : m.id === 'ginasio' ? desafiantes : m.id === 'expedicoes' && s.expedicao ? s.expedicao.encontros.filter((e) => e.status === 'livre').length : 0
             const ativo = tela === m.id
@@ -149,7 +153,7 @@ export default function Central() {
           })}
         </nav>
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 md:overflow-y-auto">
           <Tela />
         </main>
       </div>

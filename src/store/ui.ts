@@ -21,6 +21,9 @@ interface StoreUi {
   tela: TelaJogo
   /** Batalha sendo assistida na tela de Partida (null = pré-partida da semana). */
   batalha: Batalha | null
+  /** Defesa de ginásio na pré-partida (id da defesa agendada); null = pré-partida da partida oficial. */
+  preDefesa: string | null
+  prepararDefesa: (id: string) => void
   aviso: Aviso | null
   /** Ficha de treinador aberta: 'jogador', o id de um rival ou null. */
   ficha: string | null
@@ -42,6 +45,8 @@ export const useUi = create<StoreUi>()((set) => ({
   telaInicio: 'menu',
   tela: 'painel',
   batalha: null,
+  preDefesa: null,
+  prepararDefesa: (preDefesa) => set({ tela: 'partida', batalha: null, preDefesa }),
   aviso: null,
   ficha: null,
   usandoItem: null,
@@ -51,8 +56,8 @@ export const useUi = create<StoreUi>()((set) => ({
   entrarNoJogo: () => set({ emJogo: true, tela: 'painel', batalha: null, ficha: null }),
   sairDoJogo: () => set({ emJogo: false, telaInicio: 'menu', ficha: null }),
   irInicio: (telaInicio) => set({ telaInicio }),
-  ir: (tela) => set({ tela, batalha: null }),
-  assistir: (batalha) => set({ tela: 'partida', batalha }),
+  ir: (tela) => set({ tela, batalha: null, preDefesa: null }),
+  assistir: (batalha) => set({ tela: 'partida', batalha, preDefesa: null }),
   avisar: (texto, tipo = 'ok') => {
     const id = Date.now()
     set({ aviso: { id, texto, tipo } })

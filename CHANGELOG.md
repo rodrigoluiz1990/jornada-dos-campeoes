@@ -2,6 +2,14 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 20/12/2026: Pré-partida da defesa e ginásio em obra
+
+- Sem barra de rolagem na janela quando não precisa: no computador o topo fica fixo, e o menu e o conteúdo rolam por dentro.
+- Com o ginásio em obra, não chegam desafiantes novos, a fila fica parada e não dá para aceitar desafios.
+- Defesa de ginásio marcada para um dia livre da própria semana, com pré-partida antes da batalha (botão Defender ginásio → Iniciar defesa) e formato NxN pelo tamanho da equipe do desafiante.
+- Pré-partida mostra o estilo de batalha por extenso (ex.: "3x3 — 3 Pokémon de cada lado").
+- Pré-partida: botão de usar item e setas para mudar a ordem em cada Pokémon, tipos dos dois lados, análise de tipos com imagens e tipos, data e semana embaixo de "Partida Oficial WCS" e a foto de cada treinador ao lado do nome.
+
 ## 20/12/2026: Formatos de partida, defesas agendadas e capturas
 
 - Aceitar um desafiante do ginásio agenda a batalha para um dia da semana seguinte, no Calendário; a semana só avança depois da defesa, e a taxa entra no dia da batalha.

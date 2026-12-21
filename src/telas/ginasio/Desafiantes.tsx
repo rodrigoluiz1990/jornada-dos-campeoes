@@ -20,6 +20,9 @@ export default function Desafiantes() {
         </Painel>
       )}
       <Painel titulo={`Fila de desafiantes (${g.desafiantes.length}/${faixaPrestigio(g.prestigio).maxDesafiantes})`}>
+        {g.obra && (
+          <p className="text-xs text-amber-300 font-bold mb-3">🏗️ Ginásio em obra: não chegam desafiantes novos e a fila fica parada até a obra terminar.</p>
+        )}
         {g.desafiantes.length === 0 ? (
           <Vazio>Nenhum desafiante esperando. Novos desafiantes chegam a cada semana, conforme o prestígio do ginásio.</Vazio>
         ) : (

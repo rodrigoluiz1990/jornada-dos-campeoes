@@ -123,6 +123,29 @@ export function adversarioDaSemana(s: EstadoJogo) {
   return s.rivais.find((r) => r.id === s.adversarioSemanaId) ?? null
 }
 
+/** Índices (entre os titulares) dos N primeiros com HP: quem entra em campo numa partida NxN. */
+export function escalados(s: EstadoJogo, n: number): number[] {
+  const todos = titulares(s)
+  return todos.map((_, i) => i).filter((i) => todos[i].hpAtual > 0).slice(0, n)
+}
+
+/** Lado do jogador só com os escalados, e como devolver HP e EXP da simulação para a equipe toda. */
+function ladoEscalado(s: EstadoJogo, n: number) {
+  const todos = titulares(s)
+  const indices = escalados(s, n)
+  const lado = { ...ladoJogador(s), equipe: indices.map((i) => structuredClone(todos[i])) }
+  const devolver = (hp: number[], xp: number[]) => {
+    const hpFinal = todos.map((p) => p.hpAtual)
+    const xpFinal = todos.map(() => 0)
+    indices.forEach((t, i) => {
+      hpFinal[t] = hp[i]
+      xpFinal[t] = xp[i]
+    })
+    return { hpFinal, xpFinal }
+  }
+  return { lado, devolver }
+}
+
 export function ladoJogador(s: EstadoJogo): LadoBatalha {
   return { nome: s.jogador.nome, avatar: s.jogador.avatar, rank: s.jogador.rank, equipe: structuredClone(titulares(s)) }
 }
@@ -161,18 +184,10 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
 
   // Formato da semana: entram os N primeiros titulares com HP (e os N primeiros da equipe do rival).
   const n = formatoDaSemana(s, rival.rank)
-  const todos = titulares(s)
-  const indices = todos.map((_, i) => i).filter((i) => todos[i].hpAtual > 0).slice(0, n)
-  const ladoA = { ...ladoJogador(s), equipe: indices.map((i) => structuredClone(todos[i])) }
+  const { lado: ladoA, devolver } = ladoEscalado(s, n)
   const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: rival.equipe.slice(0, n).map(deResumo) }
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
-  // HP e EXP voltam para a posição de cada um entre os titulares.
-  const hpFinal = todos.map((p) => p.hpAtual)
-  const xpFinal = todos.map(() => 0)
-  indices.forEach((t, i) => {
-    hpFinal[t] = sim.hpFinalA[i]
-    xpFinal[t] = sim.xpA[i]
-  })
+  const { hpFinal, xpFinal } = devolver(sim.hpFinalA, sim.xpA)
   const venceu = sim.vencedor === 'a'
 
   const resumo: string[] = []
@@ -292,7 +307,8 @@ export function avancarSemana(s: EstadoJogo): Resultado {
   const fora = s.expedicao !== null
   if (fora) voltarDaExpedicao(s)
 
-  if (ginasioAtivo(g) && !fora) {
+  // Com o ginásio em obra (fundação ou melhoria), também não chegam desafiantes e a fila fica parada.
+  if (ginasioAtivo(g) && !fora && !g.obra) {
     g.desafiantes.forEach((d) => (d.semanasRestantes -= 1))
     const foram = g.desafiantes.filter((d) => d.semanasRestantes <= 0)
     g.desafiantes = g.desafiantes.filter((d) => d.semanasRestantes > 0)
@@ -509,16 +525,18 @@ export function defesasDaSemana(s: EstadoJogo) {
 }
 
 /**
- * Aceita o desafio e marca a batalha para um dia da semana seguinte (num dia ainda livre). A taxa entra no dia da
- * batalha. Dá para aceitar mesmo em expedição: a volta é antes da semana marcada.
+ * Aceita o desafio e marca a batalha para um dia livre desta semana (ou da seguinte, se esta estiver cheia). A taxa
+ * entra no dia da batalha.
  */
 export function aceitarDesafiante(s: EstadoJogo, id: string): Resultado {
   const g = s.ginasio
   const d = g.desafiantes.find((x) => x.id === id)
   if (!d) return falha('Desafiante não encontrado.')
+  if (g.obra) return falha('O ginásio está em obra: os desafios voltam quando a obra terminar.')
   const ocupados = new Set((g.agendados ?? []).map((a) => a.data))
-  const dias = [1, 2, 3, 4, 5, 6].map((n) => somarDias(s.data, 7 + n)).filter((dia) => !ocupados.has(dia))
-  const data = dias.length > 0 ? sortear(dias) : somarDias(s.data, 7 + inteiro(1, 6))
+  const livres = (inicio: number) => [1, 2, 3, 4, 5, 6].map((n) => somarDias(s.data, inicio + n)).filter((dia) => !ocupados.has(dia))
+  const dias = livres(0).length > 0 ? livres(0) : livres(7)
+  const data = dias.length > 0 ? dias[0] : somarDias(s.data, 7 + inteiro(1, 6))
   g.desafiantes = g.desafiantes.filter((x) => x.id !== id)
   g.agendados = [...(g.agendados ?? []), { ...d, data }].sort((a, b) => a.data.localeCompare(b.data))
   fecharConvite(s, id, 'aceito')
@@ -540,8 +558,10 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   movimentar(s, d.taxa, `Taxa de desafio: ${d.nome}`, 'ginasio')
 
   const ladoB: LadoBatalha = { nome: d.nome, avatar: d.avatar, detalhe: `Desafiante • ${d.insignias} insígnias`, equipe: d.equipe.map(deResumo) }
-  const ladoA = ladoJogador(s)
+  // Formato NxN pelo tamanho da equipe do desafiante: entram os N primeiros titulares com HP.
+  const { lado: ladoA, devolver } = ladoEscalado(s, d.equipe.length)
   const sim = simularBatalha(ladoA, ladoB, { bonusA: (p) => bonusCampo(g, p), xpPorNocaute: xpPorNivel(2) })
+  const { hpFinal, xpFinal } = devolver(sim.hpFinalA, sim.xpA)
   const venceu = sim.vencedor === 'a'
 
   const faixaAntes = faixaPrestigio(g.prestigio).nome
@@ -558,13 +578,13 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   ]
   const faixaDepois = faixaPrestigio(g.prestigio).nome
   if (faixaDepois !== faixaAntes) resumo.push(`O ginásio agora é ${faixaDepois}!`)
-  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
+  resumo.push(...aplicarResultadoEquipe(s, hpFinal, xpFinal))
 
   registrarEvento(s, `Defesa ${venceu ? 'vencida' : 'perdida'} vs ${d.nome}`, 'ginasio', d.data)
   const batalha: Batalha = {
     id: novoId('bat'),
     contexto: 'ginasio',
-    titulo: `Defesa do ${g.nome} — ${d.insignias} insígnias`,
+    titulo: `Defesa do ${g.nome} — ${d.insignias} insígnias • ${d.equipe.length}x${d.equipe.length}`,
     data: d.data,
     a: ladoA,
     b: ladoB,

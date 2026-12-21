@@ -139,13 +139,13 @@ export function Painel({ titulo, acoes, children, className = '' }: { titulo?: R
   )
 }
 
-export function TituloTela({ titulo, subtitulo, acoes }: { titulo: string; subtitulo?: string; acoes?: ReactNode }) {
+export function TituloTela({ titulo, subtitulo, acoes }: { titulo: string; subtitulo?: ReactNode; acoes?: ReactNode }) {
   const emModal = useContext(DentroDeModal)
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
         {!emModal && <h2 className="text-xl sm:text-2xl font-black text-forte">{titulo}</h2>}
-        {subtitulo && <p className="text-xs text-slate-400 mt-0.5">{subtitulo}</p>}
+        {subtitulo && <div className="text-xs text-slate-400 mt-0.5">{subtitulo}</div>}
       </div>
       {acoes}
     </div>
