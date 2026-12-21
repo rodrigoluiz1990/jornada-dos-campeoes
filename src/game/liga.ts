@@ -4,7 +4,7 @@ import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '.
 import type { Tipo } from '../data/tipos'
 import { montarEquipe } from '../data/treinadores'
 import {
-  aplicarResultadoEquipe, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
+  aplicarResultadoEquipe, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
@@ -206,9 +206,8 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
   const ladoB = ladoDaLiga(s, g.lider, `${info.titulo} • ${g.insignia.nome}`, info.nivel, info.tamanho, g.insignia.tipo)
-  const sim = simularBatalha(ladoA, ladoB)
+  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(8) })
   const venceu = sim.vencedor === 'a'
-  const somaNiveis = ladoB.equipe.reduce((t, p) => t + p.nivel, 0)
   const resumo: string[] = []
   let destaque = 'Sem insígnia'
 
@@ -234,7 +233,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   } else {
     resumo.push(`${g.lider} venceu. Recupere a equipe e tente de novo em outro dia.`)
   }
-  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.participantesA, somaNiveis * (venceu ? 8 : 3)))
+  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
 
   const batalha: Batalha = {
     id: novoId('bat'),
@@ -266,9 +265,8 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
   const ladoB = ladoDaLiga(s, info.nome, info.titulo, info.nivel, 6, null)
-  const sim = simularBatalha(ladoA, ladoB)
+  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(10) })
   const venceu = sim.vencedor === 'a'
-  const somaNiveis = ladoB.equipe.reduce((t, p) => t + p.nivel, 0)
   const resumo: string[] = []
   let destaque = `${liga.nomeElite} ${i + 1}/4`
   let campeao = false
@@ -287,7 +285,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
       const bonus = 5000
       movimentar(s, bonus, `Troféu da ${liga.nomeElite} de ${exp.regiao}`, 'treinador')
       // A foto do Hall da Fama mostra a equipe depois da batalha final (com os níveis ganhos nela).
-      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.participantesA, somaNiveis * 10))
+      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
       s.hallDaFama.unshift({
         id: novoId('hall'),
         regiao: exp.regiao,
@@ -295,7 +293,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
         data,
         semana: s.semana,
         treinador: { nome: s.jogador.nome, avatar: s.jogador.avatar, rank: s.jogador.rank },
-        equipe: titulares(s).map((p) => ({ dex: p.dex, nome: p.nome, nivel: p.nivel })),
+        equipe: titulares(s).map((p) => ({ dex: p.dex, nome: p.nome, nivel: p.nivel, shiny: p.shiny })),
       })
       resumo.unshift(`🏆 Você venceu a ${liga.nomeElite} de ${exp.regiao}! Bônus do troféu: ${formatarDinheiro(bonus)}`, 'A sua equipe entrou para o Hall da Fama.')
       destaque = `🏆 Campeão de ${exp.regiao}`
@@ -312,7 +310,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
     exp.batalhou = true
     resumo.push(`${info.nome} venceu: o desafio da ${liga.nomeElite} acabou. Para tentar de novo, volte à ${liga.sede} em outro dia.`)
   }
-  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.participantesA, somaNiveis * (venceu ? 10 : 3)))
+  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA))
 
   const batalha: Batalha = {
     id: novoId('bat'),

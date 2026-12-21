@@ -1,10 +1,10 @@
 import { especie } from '../data/especies'
 import { aceitarDesafiante, recusarDesafiante, titulares } from '../game/acoes'
 import { insigniasDaRegiao, prestigioPorDerrota, prestigioPorVitoria } from '../game/ginasio'
-import type { Convite } from '../game/modelo'
-import { formatarDinheiro } from '../game/util'
+import type { Convite, Desafiante } from '../game/modelo'
+import { formatarData, formatarDinheiro, somarDias } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Avatar, Botao, Insignia, Sprite } from './componentes'
+import { Avatar, Botao, DivisaoTag, Insignia, Sprite } from './componentes'
 import { useAcao } from './useAcao'
 import { useIdTreinador } from './idTreinador'
 
@@ -18,7 +18,6 @@ const STATUS: Record<Exclude<Convite['status'], 'pendente'>, { texto: string; cl
 export default function CartaoConvite({ convite }: { convite: Convite }) {
   const idTreinador = useIdTreinador()
   const s = useEstado()
-  const acao = useAcao()
   const g = s.ginasio
   const d = convite.status === 'pendente' ? g.desafiantes.find((x) => x.id === convite.desafianteId) : undefined
 
@@ -35,39 +34,78 @@ export default function CartaoConvite({ convite }: { convite: Convite }) {
 
   const semCondicao = !titulares(s).some((p) => p.hpAtual > 0)
   const bloqueio = s.expedicao ? `Você está em expedição em ${s.expedicao.regiao}.` : semCondicao ? 'Nenhum titular com HP para lutar.' : null
+  return <CartaoDesafiante d={d} bloqueio={bloqueio} className="bg-slate-950/60" />
+}
+
+/**
+ * Desafiante na fila, em duas colunas alinhadas linha a linha: à esquerda nome e insígnias, título (treinador, líder
+ * de ginásio…), classe e rank, cidade e região; à direita os pokémons, o prestígio, a taxa, o prazo e os botões.
+ * Desafiante genérico (sem ficha no ranking) mostra só "Treinador".
+ */
+export function CartaoDesafiante({ d, bloqueio, className = '' }: { d: Desafiante; bloqueio: string | null; className?: string }) {
+  const idTreinador = useIdTreinador()
+  const s = useEstado()
+  const acao = useAcao()
+  const r = s.rivais.find((x) => x.nome === d.nome)
   return (
-    <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center gap-3">
-      <Avatar src={d.avatar} tamanho={48} treinador={idTreinador(d.nome)} />
-      <div className="flex-1 min-w-40">
-        <div className="font-extrabold text-forte">{d.nome}</div>
-        <div className="flex items-center gap-0.5 mt-0.5" title={`${d.insignias} insígnias`}>
-          {insigniasDaRegiao(g.regiao).map((ins, i) => (
-            <span key={ins.id} className={i < d.insignias ? '' : 'opacity-20 grayscale'}>
-              <Insignia id={ins.id} tamanho={14} titulo={ins.nome} />
+    <div className={`p-3 rounded-xl border border-slate-800 ${className}`}>
+      <div className="flex items-center gap-3">
+        <Avatar src={d.avatar} tamanho={52} treinador={idTreinador(d.nome)} />
+        <div className="flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400">
+          {/* Primeira linha só com o nome e as insígnias; os dados da direita começam na linha do título. */}
+          <div className="col-span-2 flex items-center gap-2 flex-wrap min-w-0">
+            <span className="text-sm font-extrabold text-forte">{d.nome}</span>
+            <span className="flex items-center gap-0.5" title={`${d.insignias} insígnias`}>
+              {insigniasDaRegiao(s.ginasio.regiao).map((ins, i) => (
+                <span key={ins.id} className={i < d.insignias ? '' : 'opacity-35'}>
+                  <Insignia id={ins.id} tamanho={16} titulo={ins.nome} />
+                </span>
+              ))}
             </span>
-          ))}
+          </div>
+
+          <div className="font-bold text-slate-300 truncate">{r?.titulo ?? 'Treinador'}</div>
+          <div className="text-right">
+            Prestígio <span className="font-bold text-emerald-400">+{prestigioPorVitoria(d.insignias)}</span> / <span className="font-bold text-rose-400">{prestigioPorDerrota(d.insignias)}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {r && (
+              <>
+                <DivisaoTag rank={r.rank} />
+                <span className="text-sky-400 font-bold">Rank #{r.rank}</span>
+              </>
+            )}
+          </div>
+          <div className="text-right">
+            Taxa <span className="text-emerald-400 font-bold">{formatarDinheiro(d.taxa)}</span>
+          </div>
+
+          <div className="truncate">{r && `${r.cidadeNatal} • ${r.regiao}`}</div>
+          <div className="text-right" title={`Espera mais ${d.semanasRestantes} semana(s)`}>
+            Responder até <b className="text-slate-300">{formatarData(somarDias(s.data, d.semanasRestantes * 7))}</b>
+          </div>
         </div>
-        <div className="flex gap-0.5 mt-1">
+      </div>
+
+      {/* Embaixo: a equipe a partir da imagem do treinador e, à direita, os botões. */}
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        <div className="flex gap-0.5">
           {d.equipe.map((p, i) => (
             <span key={i} title={`${especie(p.dex).nome} Nv. ${p.nivel}`}>
-              <Sprite dex={p.dex} tamanho={28} />
+              <Sprite dex={p.dex} tamanho={32} />
             </span>
           ))}
         </div>
-        <div className="text-[11px] text-slate-400 mt-0.5">
-          Taxa <span className="text-emerald-400 font-bold">{formatarDinheiro(d.taxa)}</span> • Prestígio{' '}
-          <span className="text-emerald-400">+{prestigioPorVitoria(d.insignias)}</span> / <span className="text-rose-400">{prestigioPorDerrota(d.insignias)}</span> • espera{' '}
-          {d.semanasRestantes} sem.
+        <div className="flex-1 text-[11px] text-amber-300 font-bold">{bloqueio}</div>
+        <div className="flex gap-1.5">
+          <Botao variante="sucesso" disabled={bloqueio !== null} onClick={() => acao((e) => aceitarDesafiante(e, d.id))}>
+            ⚔️ Aceitar
+          </Botao>
+          <Botao variante="perigo" onClick={() => acao((e) => recusarDesafiante(e, d.id))}>
+            Recusar
+          </Botao>
         </div>
-        {bloqueio && <div className="text-[11px] text-amber-300 font-bold mt-0.5">{bloqueio}</div>}
-      </div>
-      <div className="flex gap-1.5">
-        <Botao variante="sucesso" disabled={bloqueio !== null} onClick={() => acao((e) => aceitarDesafiante(e, d.id))}>
-          ⚔️ Aceitar
-        </Botao>
-        <Botao variante="perigo" onClick={() => acao((e) => recusarDesafiante(e, d.id))}>
-          Recusar
-        </Botao>
       </div>
     </div>
   )

@@ -1,3 +1,4 @@
+import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
 import { especie } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe, golpesAteNivel, PODER_VARIAVEL, type Golpe } from '../data/golpes'
 import type { Tipo } from '../data/tipos'
@@ -27,6 +28,12 @@ export function criarPokemon(dex: number, nivel: number): Pokemon {
   const p: Pokemon = { uid: novoId('pkm'), dex, nome: s.nome, tipos: [...s.tipos], nivel, xp: 0, hpAtual: stats.hp, stats, item: null, golpes: [], tms: [] }
   preencherGolpes(p)
   return p
+}
+
+/** Espécie em que evolui por nível, se já chegou ao nível de evoluir (a primeira, quando há mais de uma). */
+export function evolucaoPorNivel(p: Pokemon): number | null {
+  const e = EVOLUCOES_DADOS.find(([de, , c]) => de === p.dex && typeof c === 'number' && p.nivel >= c)
+  return e ? e[1] : null
 }
 
 /** Troca a espécie pela evolução: nome, tipos e stats novos, mantendo nível, golpes e a fração de HP. */

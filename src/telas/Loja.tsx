@@ -10,6 +10,7 @@ import { useEstado } from '../store/jogo'
 import { Abas, Botao, Painel, TituloTela, Vazio } from '../ui/componentes'
 import { AbasCategoria, ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
+import LojaAdornos from './LojaAdornos'
 
 type GrupoEvolucao = 'evolucao' | 'mega'
 
@@ -21,6 +22,7 @@ const GRUPOS_EVOLUCAO: { id: GrupoEvolucao; nome: string }[] = [
 export default function Loja() {
   const s = useEstado()
   const acao = useAcao()
+  const [secao, setSecao] = useState<'itens' | 'adornos'>('itens')
   const [categoria, setCategoria] = useState<CategoriaItem>('cura')
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<Tipo | ''>('')
@@ -62,6 +64,16 @@ export default function Loja() {
         titulo="Loja Pokémon"
         subtitulo={`Saldo: ${formatarDinheiro(s.jogador.dinheiro)}`}
       />
+      <Abas
+        className="mb-3"
+        abas={[
+          { id: 'itens', rotulo: '🏪 Itens' },
+          { id: 'adornos', rotulo: '🎀 Adornos' },
+        ]}
+        atual={secao}
+        aoMudar={setSecao}
+      />
+      {secao === 'adornos' ? <LojaAdornos /> : <>
       <AbasCategoria atual={categoria} aoMudar={setCategoria} />
       {categoria === 'evolucao' && (
         <Abas className="mb-4 -mt-1" abas={GRUPOS_EVOLUCAO.map((g) => ({ id: g.id, rotulo: g.nome }))} atual={grupo} aoMudar={setGrupo} />
@@ -159,6 +171,7 @@ export default function Loja() {
           </Painel>
         ))}
       </div>
+      </>}
     </>
   )
 }

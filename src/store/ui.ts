@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { ItemId } from '../data/itens'
 import type { Batalha } from '../game/modelo'
 
 export type TelaInicio = 'menu' | 'novo-jogo'
@@ -23,6 +24,9 @@ interface StoreUi {
   aviso: Aviso | null
   /** Ficha de treinador aberta: 'jogador', o id de um rival ou null. */
   ficha: string | null
+  /** Item sendo usado: a barra de carregamento aparece enquanto ele não é aplicado. */
+  usandoItem: { item: ItemId; texto: string } | null
+  definirUsandoItem: (u: { item: ItemId; texto: string } | null) => void
   abrirFicha: (id: string) => void
   fecharFicha: () => void
   entrarNoJogo: () => void
@@ -40,6 +44,8 @@ export const useUi = create<StoreUi>()((set) => ({
   batalha: null,
   aviso: null,
   ficha: null,
+  usandoItem: null,
+  definirUsandoItem: (usandoItem) => set({ usandoItem }),
   abrirFicha: (ficha) => set({ ficha }),
   fecharFicha: () => set({ ficha: null }),
   entrarNoJogo: () => set({ emJogo: true, tela: 'painel', batalha: null, ficha: null }),

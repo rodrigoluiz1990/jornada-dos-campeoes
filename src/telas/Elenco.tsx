@@ -55,7 +55,7 @@ export default function Elenco() {
                   </td>
                   <td className="py-2 px-3">
                     <div className="flex items-center gap-2">
-                      <Sprite dex={p.dex} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+                      <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
                       <span className="font-extrabold text-forte">{p.nome}</span>
                       {lutam[0] === p.uid && <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>}
                       {p.treino && <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black uppercase">Treinando</span>}

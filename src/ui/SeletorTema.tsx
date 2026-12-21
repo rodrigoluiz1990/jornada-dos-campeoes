@@ -1,15 +1,23 @@
-import { useConfig, VELOCIDADES_PARTIDA, type Tema } from '../store/config'
-import { ESTILOS_PARTIDA } from './placares'
+import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { avatarJogador, AVATAR_PADRAO } from '../data/avatares'
+import { adversarioDaSemana, titulares } from '../game/acoes'
+import type { Batalha, EstadoJogo } from '../game/modelo'
+import { criarPokemon, deResumo } from '../game/pokemon'
+import { useConfig, VELOCIDADES_PARTIDA, type EstiloPartida, type Tema } from '../store/config'
+import { useJogo } from '../store/jogo'
+import { Modal } from './componentes'
+import { Confronto, ESTILOS_PARTIDA } from './placares'
 
-const OPCOES: { id: Tema; rotulo: string; icone: string; amostra: string }[] = [
+const OPCOES: { id: Exclude<Tema, 'personalizado'>; rotulo: string; icone: string; amostra: string }[] = [
   { id: 'escuro', rotulo: 'Escuro', icone: '🌙', amostra: 'linear-gradient(135deg, #0f172a, #020617)' },
   { id: 'claro', rotulo: 'Claro', icone: '☀️', amostra: 'linear-gradient(135deg, #ffffff, #e2e8f0)' },
 ]
 
 export default function SeletorTema() {
-  const { tema, definirTema } = useConfig()
+  const { tema, definirTema, corTema, definirCorTema } = useConfig()
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-3 gap-3">
       {OPCOES.map((o) => (
         <button
           key={o.id}
@@ -23,6 +31,16 @@ export default function SeletorTema() {
           </div>
         </button>
       ))}
+      {/* Personalizado: a amostra é o próprio seletor de cor. */}
+      <label
+        className={`cursor-pointer p-3 rounded-2xl border-2 text-left transition ${tema === 'personalizado' ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+        onClick={() => definirTema('personalizado')}
+      >
+        <div className="relative h-14 rounded-xl border border-slate-700 mb-2 overflow-hidden" style={{ background: corTema }}>
+          <input type="color" value={corTema} onChange={(e) => definirCorTema(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        </div>
+        <div className="text-sm font-extrabold text-forte">🎨 Personalizado</div>
+      </label>
     </div>
   )
 }
@@ -45,22 +63,96 @@ export function SeletorVelocidade() {
   )
 }
 
+/** Batalha de amostra para a prévia: a última jogada (no meio), a equipe atual contra o adversário da semana ou uma partida fixa. */
+function batalhaDeAmostra(s: EstadoJogo | null): { batalha: Batalha; passo: number } {
+  if (s?.ultimaBatalha) return { batalha: s.ultimaBatalha, passo: Math.floor(s.ultimaBatalha.linhas.length / 2) }
+  const rival = s ? (adversarioDaSemana(s) ?? s.rivais.find((r) => r.rank === s.jogador.rank - 1)) : undefined
+  const equipeA = s && titulares(s).length > 0 ? titulares(s) : [25, 6, 9, 3, 143, 131].map((dex) => criarPokemon(dex, 40))
+  const equipeB = rival ? rival.equipe.map(deResumo) : [94, 149, 130, 65, 68, 248].map((dex) => criarPokemon(dex, 40))
+  const lado = (equipe: typeof equipeA) => ({ ativo: 0, hp: equipe.map((p) => p.stats.hp) })
+  return {
+    passo: 0,
+    batalha: {
+      id: 'amostra', contexto: 'oficial', titulo: '', data: s?.data ?? '', vencedor: 'a', resumo: [],
+      a: { nome: s?.jogador.nome ?? 'Você', avatar: s?.jogador.avatar ?? AVATAR_PADRAO, rank: s?.jogador.rank, equipe: equipeA },
+      b: rival
+        ? { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: equipeB }
+        : { nome: 'Rival', avatar: avatarJogador('red'), detalhe: 'Treinador', equipe: equipeB },
+      linhas: [{ texto: '', a: lado(equipeA), b: lado(equipeB) }],
+    },
+  }
+}
+
+/** Estilos do placar pelo nome; o clique escolhe o estilo e abre a prévia num modal. */
 export function SeletorEstiloPartida() {
   const { estiloPartida, definirEstiloPartida } = useConfig()
+  const jogo = useJogo((j) => j.jogo)
+  const [previa, setPrevia] = useState<EstiloPartida | null>(null)
+  const amostra = useMemo(() => (previa ? batalhaDeAmostra(jogo) : null), [previa, jogo])
+  const estilo = ESTILOS_PARTIDA.find((e) => e.id === previa)
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      {ESTILOS_PARTIDA.map((e) => (
+    <>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {ESTILOS_PARTIDA.map((e) => (
+          <button
+            key={e.id}
+            type="button"
+            onClick={() => {
+              definirEstiloPartida(e.id)
+              setPrevia(e.id)
+            }}
+            title={e.descricao}
+            className={`cursor-pointer px-3 py-2.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${estiloPartida === e.id ? 'border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600'}`}
+          >
+            {e.nome}
+          </button>
+        ))}
+      </div>
+      {/* No corpo da página: dentro do painel o modal ficaria preso ao contexto de empilhamento dele. */}
+      {estilo &&
+        amostra &&
+        createPortal(
+          <Modal titulo={estilo.nome} aoFechar={() => setPrevia(null)} largura="max-w-4xl">
+            <Confronto batalha={amostra.batalha} passo={amostra.passo} fim={false} estilo={estilo.id} />
+          </Modal>,
+          document.body,
+        )}
+    </>
+  )
+}
+
+const FUNDOS: { cor: string; rotulo: string }[] = [
+  { cor: '', rotulo: 'Tema' },
+  { cor: '#3b3550', rotulo: 'Roxo' },
+  { cor: '#0f1f4d', rotulo: 'Azul' },
+  { cor: '#123524', rotulo: 'Verde' },
+  { cor: '#3b0a1e', rotulo: 'Vinho' },
+  { cor: '#0b0b0f', rotulo: 'Preto' },
+]
+
+/** Cor de fundo do placar da partida: as sugestões ou qualquer cor. */
+export function SeletorFundoPartida() {
+  const { fundoPartida, definirFundoPartida } = useConfig()
+  const livre = fundoPartida !== '' && !FUNDOS.some((f) => f.cor === fundoPartida)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {FUNDOS.map((f) => (
         <button
-          key={e.id}
+          key={f.rotulo}
           type="button"
-          onClick={() => definirEstiloPartida(e.id)}
-          title={e.descricao}
-          className={`p-2 rounded-xl border-2 text-left transition ${estiloPartida === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          onClick={() => definirFundoPartida(f.cor)}
+          className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${fundoPartida === f.cor ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
-          <div className="h-8 rounded-lg border border-slate-700 mb-1.5" style={{ background: e.amostra }} />
-          <div className="text-xs font-extrabold text-forte">{e.nome}</div>
+          <span className="w-5 h-5 rounded-md border border-slate-600" style={{ background: f.cor || 'linear-gradient(135deg, #0f172a 50%, #ffffff 50%)' }} />
+          {f.rotulo}
         </button>
       ))}
+      <label
+        className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${livre ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+      >
+        <input type="color" value={fundoPartida || '#3b3550'} onChange={(e) => definirFundoPartida(e.target.value)} className="w-5 h-5 rounded-md cursor-pointer bg-transparent" />
+        Outra cor
+      </label>
     </div>
   )
 }

@@ -4,7 +4,7 @@ import { useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import ComoJogar from '../ui/ComoJogar'
 import { Botao, Modal } from '../ui/componentes'
-import SeletorTema, { SeletorEstiloPartida, SeletorVelocidade } from '../ui/SeletorTema'
+import SeletorTema, { SeletorEstiloPartida, SeletorFundoPartida, SeletorVelocidade } from '../ui/SeletorTema'
 
 export default function Inicio() {
   const jogo = useJogo((s) => s.jogo)
@@ -80,6 +80,8 @@ export default function Inicio() {
           <SeletorVelocidade />
           <p className="text-xs text-slate-400 mt-4 mb-2">Estilo da tela de partida:</p>
           <SeletorEstiloPartida />
+          <p className="text-xs text-slate-400 mt-4 mb-2">Cor de fundo do placar:</p>
+          <SeletorFundoPartida />
         </Modal>
       )}
     </main>

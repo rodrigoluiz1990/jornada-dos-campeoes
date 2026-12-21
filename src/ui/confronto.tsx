@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { spriteHdUrl } from '../data/especies'
 import type { Batalha, LadoBatalha, PartidaRodada } from '../game/modelo'
+import { adornoInfo, imagemAdorno } from '../data/adornos'
+import { ehClara, useConfig } from '../store/config'
 import { useUi } from '../store/ui'
 import { Avatar, Painel, Sprite } from './componentes'
 import { useIdTreinador } from './idTreinador'
@@ -83,19 +85,34 @@ function PainelTreinador({ lado, cor, espelhado = false, fim }: { lado: LadoBata
   )
 }
 
-/** Moldura inclinada de um Pokémon na grade 1–6. */
-function Moldura({ dex, estado, hp, hpMax, espelhado }: { dex?: number; estado: EstadoMoldura; hp: number; hpMax: number; espelhado: boolean }) {
-  const forma = espelhado ? 'polygon(0 0, 100% 0, 100% 100%, 14% 100%)' : 'polygon(0 0, 100% 0, 86% 100%, 0 100%)'
+// Um canto cortado por moldura, encaixando as linhas em pares (1-2, 3-4, 5-6): a de fora corta o canto de baixo do
+// lado do centro; a de dentro, o canto de cima do lado de fora. Com os mesmos 25% × 30%, os dois cortes ficam paralelos.
+const CORTES = {
+  a: { externa: 'polygon(0 0, 100% 0, 100% 70%, 75% 100%, 0 100%)', interna: 'polygon(25% 0, 100% 0, 100% 100%, 0 100%, 0 30%)' },
+  b: { externa: 'polygon(0 0, 100% 0, 100% 100%, 25% 100%, 0 70%)', interna: 'polygon(0 0, 75% 0, 100% 30%, 100% 100%, 0 100%)' },
+}
+
+/**
+ * Moldura de um Pokémon na grade 1–6, como no placar da Liga Johto do anime: caixas escuras em duas colunas
+ * desencontradas, encaixadas pelos cantos cortados; o Pokémon em campo fica em laranja, como em chamas.
+ * `externa`: a moldura afastada do centro (linhas ímpares).
+ */
+function Moldura({ dex, shiny, adorno, estado, hp, hpMax, espelhado, externa }: { dex?: number; shiny?: boolean; adorno?: string; estado: EstadoMoldura; hp: number; hpMax: number; espelhado: boolean; externa: boolean }) {
+  const forma = CORTES[espelhado ? 'b' : 'a'][externa ? 'externa' : 'interna']
   const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
+  const ativo = estado === 'ativo'
   return (
     <div
-      className={`w-20 sm:w-24 h-12 sm:h-14 p-[3px] ${estado === 'ativo' ? 'bg-orange-400 drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]' : 'bg-slate-700'}`}
-      style={{ clipPath: forma }}
+      className={`w-20 sm:w-24 h-11 sm:h-12 p-[3px] ${ativo ? 'drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]' : ''}`}
+      style={{ clipPath: forma, background: ativo ? '#fdba74' : '#1c1a26' }}
     >
-      <div className={`relative w-full h-full ${estado === 'ativo' ? 'bg-orange-300/90' : 'bg-slate-800'}`} style={{ clipPath: forma }}>
+      <div
+        className="relative w-full h-full"
+        style={{ clipPath: forma, background: ativo ? 'linear-gradient(0deg, #c2410c, #f97316 45%, #fb923c 75%, #fed7aa)' : 'linear-gradient(180deg, #57536e, #46425a)' }}
+      >
         {dex !== undefined && estado !== 'vazio' && (
           <img
-            src={spriteHdUrl(dex)}
+            src={adorno && adornoInfo(adorno) ? imagemAdorno(adornoInfo(adorno)!, shiny) : spriteHdUrl(dex, shiny)}
             alt=""
             loading="lazy"
             className={`absolute inset-0 m-auto h-[92%] object-contain ${estado === 'ko' ? 'opacity-40' : ''} ${espelhado ? '' : '-scale-x-100'}`}
@@ -103,7 +120,7 @@ function Moldura({ dex, estado, hp, hpMax, espelhado }: { dex?: number; estado: 
           />
         )}
         {(estado === 'normal' || estado === 'ativo') && hpMax > 0 && (
-          <div className={`absolute bottom-1.5 h-1.5 w-[55%] rounded bg-slate-950/70 overflow-hidden ${espelhado ? 'right-2' : 'left-2'}`}>
+          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1.5 w-[50%] rounded bg-slate-950/70 overflow-hidden">
             <div className="h-full" style={{ width: `${(hp / hpMax) * 100}%`, backgroundColor: hp / hpMax > 0.5 ? '#22c55e' : hp / hpMax > 0.2 ? '#eab308' : '#ef4444' }} />
           </div>
         )}
@@ -129,11 +146,11 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
 
   const moldura = (lado: 'a' | 'b', i: number) => {
     const p = batalha[lado].equipe[i]
-    return <Moldura dex={p?.dex} estado={estado(lado, i)} hp={linha[lado].hp[i] ?? 0} hpMax={p?.stats.hp ?? 0} espelhado={lado === 'b'} />
+    return <Moldura dex={p?.dex} shiny={p?.shiny} adorno={p?.adorno} estado={estado(lado, i)} hp={linha[lado].hp[i] ?? 0} hpMax={p?.stats.hp ?? 0} espelhado={lado === 'b'} externa={i % 2 === 0} />
   }
 
   return (
-    <Painel>
+    <FundoJohto>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <PainelTreinador lado={batalha.a} cor={COR_A} fim={fim} />
         <div className="w-28 flex justify-center">
@@ -146,20 +163,38 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
         <PainelTreinador lado={batalha.b} cor={COR_B} espelhado fim={fim} />
       </div>
 
-      <div className="mt-2 space-y-1">
+      {/* A segunda linha de cada par sobe 30% da altura (menos uma folga) para o corte dela encaixar no da de cima; a
+          moldura externa recua 75% da largura, até onde começa o corte da interna. Entre os pares, um espaço normal. */}
+      <div className="mt-2">
         {Array.from({ length: MAX_EQUIPE }, (_, i) => (
-          <div key={i} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div className={`flex justify-end ${i % 2 ? '' : 'mr-16 sm:mr-20'}`}>{moldura('a', i)}</div>
-            <div className="flex items-center gap-1.5 text-slate-500">
-              <span className="w-4 sm:w-6 h-0.5 bg-slate-600" />
-              <span className="text-base font-black text-amber-100 w-4 text-center">{i + 1}</span>
-              <span className="w-4 sm:w-6 h-0.5 bg-slate-600" />
+          <div key={i} className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${i % 2 ? '-mt-[9px] sm:-mt-[10px]' : i > 0 ? 'mt-1.5' : ''}`}>
+            <div className={`flex justify-end ${i % 2 ? '' : 'mr-[60px] sm:mr-[72px]'}`}>{moldura('a', i)}</div>
+            <div className="flex items-center gap-1.5">
+              <span className="w-4 sm:w-6 h-0.5" style={{ background: 'var(--linha-johto)' }} />
+              <span className="text-base font-black w-4 text-center" style={{ color: 'var(--numero-johto)' }}>
+                {i + 1}
+              </span>
+              <span className="w-4 sm:w-6 h-0.5" style={{ background: 'var(--linha-johto)' }} />
             </div>
-            <div className={`flex justify-start ${i % 2 ? '' : 'ml-16 sm:ml-20'}`}>{moldura('b', i)}</div>
+            <div className={`flex justify-start ${i % 2 ? '' : 'ml-[60px] sm:ml-[72px]'}`}>{moldura('b', i)}</div>
           </div>
         ))}
       </div>
-    </Painel>
+    </FundoJohto>
+  )
+}
+
+/** Caixa do placar Johto: o painel do tema ou a cor escolhida nas Configurações (números e linhas acompanham o contraste). */
+function FundoJohto({ children }: { children: ReactNode }) {
+  const cor = useConfig((c) => c.fundoPartida)
+  const tema = useConfig((c) => c.tema)
+  const corTema = useConfig((c) => c.corTema)
+  const claro = cor ? ehClara(cor) : tema === 'personalizado' ? ehClara(corTema) : tema === 'claro'
+  const vars = { '--numero-johto': claro ? '#334155' : '#fef3c7', '--linha-johto': claro ? '#94a3b8' : '#64748b' } as CSSProperties
+  return (
+    <section className="painel rounded-2xl p-4" style={{ ...vars, ...(cor ? { background: cor, borderColor: cor } : {}) }}>
+      {children}
+    </section>
   )
 }
 

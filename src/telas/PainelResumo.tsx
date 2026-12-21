@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { especie } from '../data/especies'
 import { adversarioDaSemana, titulares } from '../game/acoes'
 import { RANK_LICENCA } from '../game/divisao'
-import { faixaPrestigio, ginasioAtivo, instalacaoInfo } from '../game/ginasio'
+import { faixaPrestigio, ginasioAtivo, insigniasDaRegiao, instalacaoInfo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import CartaoConvite from '../ui/CartaoConvite'
-import { Avatar, Botao, Estatistica, Modal, Painel, PokemonLinha, TituloTela } from '../ui/componentes'
+import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, PokemonLinha, Sprite, TituloTela } from '../ui/componentes'
 
 export default function PainelResumo() {
   const s = useEstado()
@@ -47,11 +48,37 @@ export default function PainelResumo() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Painel titulo="Próxima partida oficial" acoes={rival && <Botao onClick={() => ir('partida')}>⚔️ Iniciar partida</Botao>}>
           {rival ? (
-            <div className="flex items-center gap-3">
-              <Avatar src={rival.avatar} tamanho={52} treinador={rival.id} />
-              <div>
-                <div className="font-extrabold text-forte">{rival.nome}</div>
-                <div className="text-xs text-slate-400">{rival.titulo} • Rank #{rival.rank} • {rival.equipe.length} Pokémon</div>
+            // Mesmo padrão do cartão de desafiante: nome e insígnias, título, classe e rank, cidade e região; a equipe embaixo.
+            <div>
+              <div className="flex items-center gap-3">
+                <Avatar src={rival.avatar} tamanho={52} treinador={rival.id} />
+                <div className="min-w-0 space-y-0.5 text-[11px] text-slate-400">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-extrabold text-forte">{rival.nome}</span>
+                    <span className="flex items-center gap-0.5" title={`${rival.insignias} insígnias`}>
+                      {insigniasDaRegiao(rival.regiao).map((ins, i) => (
+                        <span key={ins.id} className={i < rival.insignias ? '' : 'opacity-35'}>
+                          <Insignia id={ins.id} tamanho={16} titulo={ins.nome} />
+                        </span>
+                      ))}
+                    </span>
+                  </div>
+                  <div className="font-bold text-slate-300 truncate">{rival.titulo}</div>
+                  <div className="flex items-center gap-1.5">
+                    <DivisaoTag rank={rival.rank} />
+                    <span className="text-sky-400 font-bold">Rank #{rival.rank}</span>
+                  </div>
+                  <div className="truncate">
+                    {rival.cidadeNatal} • {rival.regiao}
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-0.5 mt-2">
+                {rival.equipe.map((p, i) => (
+                  <span key={i} title={`${especie(p.dex).nome} Nv. ${p.nivel}`}>
+                    <Sprite dex={p.dex} tamanho={32} />
+                  </span>
+                ))}
               </div>
             </div>
           ) : exp ? (
@@ -81,6 +108,13 @@ export default function PainelResumo() {
               )}
             </div>
           )}
+          {convites.length > 0 && (
+            <div className="mt-3 space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">Desafios de ginásio ({convites.length})</div>
+              {convites.slice(0, 2).map((c) => <CartaoConvite key={c.id} convite={c} />)}
+              {convites.length > 2 && <p className="text-[11px] text-slate-400">E mais {convites.length - 2} na fila do ginásio.</p>}
+            </div>
+          )}
         </Painel>
 
         <Painel titulo="Equipe titular" acoes={<Botao onClick={() => ir('elenco')}>Pokémons</Botao>}>
@@ -90,13 +124,6 @@ export default function PainelResumo() {
         </Painel>
 
         <Painel titulo="📱 Rotom Phone" acoes={<Botao onClick={() => ir('rotom')}>Abrir</Botao>}>
-          {convites.length > 0 && (
-            <div className="mb-3 space-y-2">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">Desafios de ginásio ({convites.length})</div>
-              {convites.slice(0, 2).map((c) => <CartaoConvite key={c.id} convite={c} />)}
-              {convites.length > 2 && <p className="text-[11px] text-slate-400">E mais {convites.length - 2} no Rotom Phone.</p>}
-            </div>
-          )}
           <ul className="space-y-2 text-xs">
             {alertas.map((a) => (
               <li key={a} className="text-amber-300">⚠️ {a}</li>
@@ -128,10 +155,6 @@ export default function PainelResumo() {
               const c = s.convites.find((x) => x.id === id)
               return c && <CartaoConvite key={id} convite={c} />
             })}
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
-              <Botao onClick={() => { setMensagemId(null); ir('rotom') }}>Abrir Rotom Phone</Botao>
-              <Botao variante="primario" onClick={() => setMensagemId(null)}>Fechar</Botao>
-            </div>
           </div>
         </Modal>
       )}

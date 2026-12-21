@@ -3,6 +3,7 @@ import type { PokemonResumo, Rival } from '../game/modelo'
 import { embaralhar, inteiro, limitar } from '../game/util'
 import { AVATARES_GENERICOS, avatarUrl, mastersIcone } from './avatares'
 import { dexPorNome, especie, totalBase } from './especies'
+import { EVOLUCOES_DADOS } from './evolucoes-dados'
 import { PERSONAGENS, type Personagem } from './personagens'
 import { ESPECIES_ANIME_CURADOS, PERSONAGENS_ANIME } from './personagens-anime'
 import { LIGAS } from './ligas'
@@ -69,14 +70,26 @@ export function montarEquipe(especies: number[], tamanho: number): number[] {
   return [especies[0], ...embaralhar(especies.slice(1)).slice(0, tamanho - 1)]
 }
 
-/** Pokémon em campo de um treinador nesse rank: o que cabe na classe, tirado do elenco dele. */
+/** A forma que a espécie tem nesse nível, seguindo as evoluções por nível (Charmander no 36 já é Charizard). */
+export function evoluidoNoNivel(dex: number, nivel: number): number {
+  for (let atual = dex; ; ) {
+    const prox = EVOLUCOES_DADOS.find(([de, , c]) => de === atual && typeof c === 'number' && nivel >= c)
+    if (!prox) return atual
+    atual = prox[1]
+  }
+}
+
+/**
+ * Pokémon em campo de um treinador nesse rank: o que cabe na classe, tirado do elenco dele, já evoluídos pelo nível
+ * (as evoluções por pedra, troca ou amizade ficam como no elenco).
+ */
 export function equipeGerada(rank: number, especies: number[]): PokemonResumo[] {
   const nivelBase = nivelParaRank(rank)
-  return montarEquipe(especies, divisaoDoRank(rank).tamanhoEquipe[1]).map((dex, i) => ({
-    dex,
+  return montarEquipe(especies, divisaoDoRank(rank).tamanhoEquipe[1]).map((dex, i) => {
     // O primeiro Pokémon é o parceiro, um pouco mais forte.
-    nivel: limitar(nivelBase + (i === 0 ? 1 : inteiro(-3, 0)), 3, 100),
-  }))
+    const nivel = limitar(nivelBase + (i === 0 ? 1 : inteiro(-3, 0)), 3, 100)
+    return { dex: evoluidoNoNivel(dex, nivel), nivel }
+  })
 }
 
 export function pontosParaRank(rank: number): number {

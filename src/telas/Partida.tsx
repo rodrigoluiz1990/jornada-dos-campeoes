@@ -6,7 +6,10 @@ import type { Batalha, LinhaBatalha } from '../game/modelo'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado } from '../store/jogo'
 import { useUi } from '../store/ui'
-import { Botao, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { Botao, Modal, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import FichaInicial from '../ui/FichaInicial'
+import FichaPokemon from '../ui/FichaPokemon'
+import Mochila from './Mochila'
 import { OutrasPartidas } from '../ui/confronto'
 import { Confronto } from '../ui/placares'
 
@@ -21,6 +24,9 @@ function PrePartida() {
   const s = useEstado()
   const { ir, assistir } = useUi()
   const rival = adversarioDaSemana(s)
+  const [meuAberto, setMeuAberto] = useState<string | null>(null)
+  const [deleAberto, setDeleAberto] = useState<number | null>(null)
+  const [mochila, setMochila] = useState(false)
 
   if (!rival) {
     return (
@@ -52,31 +58,51 @@ function PrePartida() {
     <>
       <TituloTela titulo="Pré-Partida" subtitulo={`Partida Oficial WCS — Semana ${s.semana}`} />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel titulo={`${s.jogador.nome} (Rank #${s.jogador.rank})`} acoes={<Botao onClick={() => ir('elenco')}>Mudar ordem</Botao>}>
-          <div className="space-y-2.5">
+        <Painel
+          titulo={`${s.jogador.nome} (Rank #${s.jogador.rank})`}
+          acoes={
+            <div className="flex gap-2">
+              <Botao onClick={() => setMochila(true)}>🎒 Usar item</Botao>
+              <Botao onClick={() => ir('elenco')}>Mudar ordem</Botao>
+            </div>
+          }
+        >
+          <div className="space-y-1">
             {meus.map((p, i) => (
-              <div key={p.uid} className="flex items-center gap-2">
+              <button
+                key={p.uid}
+                type="button"
+                onClick={() => setMeuAberto(p.uid)}
+                title="Ver a ficha do Pokémon"
+                className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
+              >
                 <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
                 <div className="flex-1">
                   <PokemonLinha p={p} />
                 </div>
-              </div>
+              </button>
             ))}
           </div>
           <p className="text-[11px] text-slate-500 mt-3">Os titulares entram nessa ordem; Pokémon com HP zerado não lutam. Comece no botão ⚔️ Iniciar partida, no topo.</p>
         </Painel>
         <Painel titulo={`${rival.nome} (Rank #${rival.rank})`}>
-          <div className="space-y-2.5">
+          <div className="space-y-1">
             {rival.equipe.map((r, i) => {
               const e = especie(r.dex)
               return (
-                <div key={i} className="flex items-center gap-2">
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setDeleAberto(i)}
+                  title="Ver a ficha do Pokémon"
+                  className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
+                >
                   <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
                   <Sprite dex={r.dex} tamanho={36} />
                   <span className="text-xs font-extrabold text-forte">{e.nome}</span>
                   <span className="text-xs text-amber-300 font-bold">Nv. {r.nivel}</span>
                   <div className="flex gap-1">{e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
-                </div>
+                </button>
               )
             })}
           </div>
@@ -94,6 +120,16 @@ function PrePartida() {
           </div>
         </Painel>
       </div>
+
+      {meuAberto && <FichaPokemon uid={meuAberto} aoFechar={() => setMeuAberto(null)} />}
+      {deleAberto !== null && rival.equipe[deleAberto] && (
+        <FichaInicial dex={rival.equipe[deleAberto].dex} nivel={rival.equipe[deleAberto].nivel} aoFechar={() => setDeleAberto(null)} />
+      )}
+      {mochila && (
+        <Modal titulo="🎒 Mochila" aoFechar={() => setMochila(false)} largura="max-w-3xl">
+          <Mochila />
+        </Modal>
+      )}
     </>
   )
 }
@@ -157,6 +193,7 @@ const COR_DESTAQUE: Record<NonNullable<LinhaBatalha['destaque']>, string> = {
   fraco: 'text-slate-400',
   fim: 'text-emerald-400 font-black',
   info: 'text-sky-300 font-bold',
+  xp: 'text-violet-300 font-bold',
 }
 
 function LinhaNarrada({ linha }: { linha: LinhaBatalha }) {

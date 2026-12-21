@@ -75,3 +75,58 @@ body {
   background: var(--color-slate-600);
   border-radius: 9999px;
 }
+
+/* Barra de carregamento ao usar um item: enche da esquerda para a direita. */
+@keyframes encher {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+.barra-carregando {
+  animation: encher linear forwards;
+}
+
+/* Evolução: as silhuetas do antes e do depois se alternam cada vez mais rápido (4s); depois a nova forma aparece. */
+@keyframes evo-antes {
+  0%, 16% { opacity: 1; transform: scale(1); }
+  18%, 30% { opacity: 0; transform: scale(1.04); }
+  32%, 44% { opacity: 1; transform: scale(1); }
+  46%, 54% { opacity: 0; }
+  56%, 63% { opacity: 1; }
+  65%, 71% { opacity: 0; }
+  73%, 77% { opacity: 1; }
+  79%, 82% { opacity: 0; }
+  84%, 86% { opacity: 1; }
+  88%, 90% { opacity: 0; }
+  92%, 93% { opacity: 1; }
+  95%, 100% { opacity: 0; }
+}
+@keyframes evo-depois {
+  0%, 16% { opacity: 0; }
+  18%, 30% { opacity: 1; }
+  32%, 44% { opacity: 0; }
+  46%, 54% { opacity: 1; }
+  56%, 63% { opacity: 0; }
+  65%, 71% { opacity: 1; }
+  73%, 77% { opacity: 0; }
+  79%, 82% { opacity: 1; }
+  84%, 86% { opacity: 0; }
+  88%, 90% { opacity: 1; }
+  92%, 93% { opacity: 0; }
+  95%, 100% { opacity: 1; }
+}
+@keyframes evo-revela {
+  from { filter: brightness(0) invert(1) drop-shadow(0 0 24px #fff); transform: scale(1.08); }
+  to { filter: none; transform: scale(1); }
+}
+@keyframes evo-clarao {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(1); opacity: 0.6; }
+}
+.evo-antes { animation: evo-antes 4s linear forwards; }
+.evo-depois { animation: evo-depois 4s linear forwards; }
+.evo-revela { animation: evo-revela 0.9s ease-out forwards; }
+.evo-clarao { animation: evo-clarao 0.9s ease-out forwards; }

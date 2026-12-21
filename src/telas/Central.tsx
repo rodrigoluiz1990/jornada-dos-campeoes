@@ -6,6 +6,8 @@ import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
 import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
 import FichaAberta from '../ui/FichaAberta'
+import TelaEvolucao from '../ui/TelaEvolucao'
+import { CarregandoItem } from '../ui/usarItem'
 import { useAcao } from '../ui/useAcao'
 import Calendario from './Calendario'
 import Elenco from './Elenco'
@@ -91,11 +93,19 @@ export default function Central() {
               <div className="flex items-center gap-3 text-[11px] text-slate-400 mt-0.5">
                 <span>📅 {formatarData(s.data)} • Semana {s.semana}</span>
                 <span className="text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
-                <span className="text-emerald-400 font-extrabold">{formatarDinheiro(s.jogador.dinheiro)}</span>
               </div>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => ir('financas')}
+              title="Ver as finanças"
+              className="cursor-pointer flex items-center gap-2 px-4 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+            >
+              <span className="text-xl leading-none">💰</span>
+              <span className="text-xl font-black text-emerald-400 tabular-nums">{formatarDinheiro(s.jogador.dinheiro)}</span>
+            </button>
             <Botao
               variante="sucesso"
               className="px-6 py-2.5 text-sm"
@@ -141,6 +151,9 @@ export default function Central() {
       </div>
 
       <FichaAberta />
+      <CarregandoItem />
+      {/* Fora da partida: as evoluções aparecem depois que a narração termina e o jogador sai dela. */}
+      <TelaEvolucao />
     </div>
   )
 }

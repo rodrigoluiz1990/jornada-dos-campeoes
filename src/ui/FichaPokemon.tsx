@@ -2,16 +2,20 @@ import { useState, type ReactNode } from 'react'
 import { especie, spriteHdUrl } from '../data/especies'
 import { espacosDeGolpe, golpe, NIVEIS_ESPACO } from '../data/golpes'
 import { itemInfo, ITENS, tmDoGolpe } from '../data/itens'
-import { equiparGolpe, removerGolpe, removerItemSegurado, retirarDoTreino, usarItem } from '../game/acoes'
+import { equiparAdorno, equiparGolpe, removerGolpe, removerItemSegurado, retirarDoTreino } from '../game/acoes'
 import type { Pokemon } from '../game/modelo'
 import { golpesAprendidos, xpParaProximoNivel } from '../game/pokemon'
 import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
+import { useUi } from '../store/ui'
 import { BarraHp, Botao, Modal, TipoTag, Vazio } from './componentes'
 import { CabecalhoGolpes, GolpesPorNivel, LinhaGolpe, TmsCompativeis } from './golpes'
 import { ItemIcone } from './itens'
 import { TabelaStats } from './stats'
 import { useAcao } from './useAcao'
+import { useUsarItem } from './usarItem'
+import { CadeiaEvolutiva } from './evolucao'
+import { adornoInfo, adornosDaEspecie, imagemAdorno } from '../data/adornos'
 
 function Secao({ titulo, acoes, children }: { titulo: ReactNode; acoes?: ReactNode; children: ReactNode }) {
   return (
@@ -35,11 +39,11 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
   const xpProx = xpParaProximoNivel(p.nivel)
 
   return (
-    <Modal titulo={`${p.nome} — Nv. ${p.nivel}`} aoFechar={aoFechar} largura="max-w-4xl">
+    <Modal titulo={`${p.shiny ? '✨ ' : ''}${p.nome} — Nv. ${p.nivel}`} aoFechar={aoFechar} largura="max-w-4xl">
       <div className="grid grid-cols-1 md:grid-cols-7 gap-5">
         <div className="md:col-span-2 space-y-3">
           <div className="aspect-square rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center">
-            <img src={spriteHdUrl(p.dex)} alt={p.nome} className={`w-4/5 h-4/5 object-contain ${p.hpAtual === 0 ? 'grayscale opacity-50' : ''}`} />
+            <img src={p.adorno && adornoInfo(p.adorno) ? imagemAdorno(adornoInfo(p.adorno)!, p.shiny) : spriteHdUrl(p.dex, p.shiny)} alt={p.nome} className={`w-4/5 h-4/5 object-contain ${p.hpAtual === 0 ? 'grayscale opacity-50' : ''}`} />
           </div>
           <div className="flex gap-1.5 justify-center">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
           <div>
@@ -67,10 +71,14 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
             )}
           </div>
           <SecaoItem p={p} />
+          <SecaoAdorno p={p} />
         </div>
 
         <div className="md:col-span-5 min-w-0 space-y-5">
           <SecaoStats p={p} />
+          <Secao titulo="Evolução">
+            <CadeiaEvolutiva dex={p.dex} />
+          </Secao>
           <SecaoGolpes p={p} aoVerLista={setLista} />
         </div>
       </div>
@@ -98,6 +106,43 @@ function SecaoStats({ p }: { p: Pokemon }) {
   return (
     <Secao titulo="Stats">
       <TabelaStats base={especie(p.dex).base} noNivel={p.stats} nivel={p.nivel} />
+    </Secao>
+  )
+}
+
+/** Adornos comprados da espécie: um clique põe, outro tira. Sem nenhum comprado, indica a Loja. */
+function SecaoAdorno({ p }: { p: Pokemon }) {
+  const s = useEstado()
+  const acao = useAcao()
+  const ir = useUi((u) => u.ir)
+  const todos = adornosDaEspecie(p.dex)
+  if (todos.length === 0) return null
+  const meus = todos.filter((a) => s.adornos?.includes(a.id))
+  return (
+    <Secao titulo="Adorno">
+      {meus.length === 0 ? (
+        <p className="text-[11px] text-slate-400">
+          {todos.length} adorno(s) de {p.nome} na{' '}
+          <button type="button" className="cursor-pointer font-bold text-rose-400 hover:text-rose-300" onClick={() => ir('loja')}>
+            Loja
+          </button>
+          .
+        </p>
+      ) : (
+        <div className="grid grid-cols-3 gap-1.5">
+          {meus.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              title={a.nome}
+              onClick={() => acao((e) => equiparAdorno(e, p.uid, p.adorno === a.id ? null : a.id))}
+              className={`cursor-pointer aspect-square rounded-xl border-2 grid place-items-center bg-slate-900 transition ${p.adorno === a.id ? 'border-emerald-500' : 'border-slate-800 hover:border-slate-600'}`}
+            >
+              <img src={imagemAdorno(a, p.shiny)} alt="" className="max-h-[86%] max-w-[86%] object-contain" />
+            </button>
+          ))}
+        </div>
+      )}
     </Secao>
   )
 }
@@ -134,7 +179,7 @@ function SecaoItem({ p }: { p: Pokemon }) {
 /** Itens de batalha da mochila para o Pokémon segurar. */
 function EscolherItem({ p, aoEquipar }: { p: Pokemon; aoEquipar: () => void }) {
   const s = useEstado()
-  const acao = useAcao()
+  const usar = useUsarItem()
   const itens = ITENS.filter((i) => i.categoria === 'batalha' && (s.mochila[i.id] ?? 0) > 0)
   if (itens.length === 0) return <Vazio>Nenhum item na mochila.</Vazio>
   return (
@@ -151,7 +196,7 @@ function EscolherItem({ p, aoEquipar }: { p: Pokemon; aoEquipar: () => void }) {
           <Botao
             variante="sucesso"
             onClick={() => {
-              acao((e) => usarItem(e, i.id, p.uid))
+              usar(i.id, p.uid)
               aoEquipar()
             }}
           >
@@ -279,7 +324,7 @@ function ListaPorNivel({ p }: { p: Pokemon }) {
 
 function ListaTms({ p }: { p: Pokemon }) {
   const s = useEstado()
-  const acao = useAcao()
+  const usar = useUsarItem()
   return (
     <>
       <TmsCompativeis
@@ -289,7 +334,7 @@ function ListaTms({ p }: { p: Pokemon }) {
           golpesAprendidos(p).includes(id) ? (
             <span className="text-emerald-400 font-bold">Aprendido</span>
           ) : (s.mochila[item] ?? 0) > 0 ? (
-            <Botao variante="sucesso" className="px-2 py-1" onClick={() => acao((e) => usarItem(e, item, p.uid))}>
+            <Botao variante="sucesso" className="px-2 py-1" onClick={() => usar(item, p.uid)}>
               Ensinar ×{s.mochila[item]}
             </Botao>
           ) : (

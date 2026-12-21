@@ -76,7 +76,7 @@ function Mural({ registro: h }: { registro: RegistroHallDaFama }) {
             <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 flex-1 w-full">
               {h.equipe.map((p, i) => (
                 <div key={i} className="flex flex-col items-center">
-                  <Sprite dex={p.dex} tamanho={96} className="drop-shadow-[0_6px_6px_rgba(0,0,0,0.6)]" />
+                  <Sprite dex={p.dex} shiny={p.shiny} tamanho={96} className="drop-shadow-[0_6px_6px_rgba(0,0,0,0.6)]" />
                   <span className="text-xs font-extrabold text-forte leading-tight">{p.nome}</span>
                   <span className="text-[10px] text-amber-300 font-bold">Nv. {p.nivel}</span>
                   <span className="flex gap-0.5 mt-0.5 scale-90">

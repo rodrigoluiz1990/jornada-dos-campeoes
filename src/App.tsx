@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useConfig } from './store/config'
+import { ehClara, useConfig } from './store/config'
 import { useJogo } from './store/jogo'
 import { useUi } from './store/ui'
 import Central from './telas/Central'
@@ -12,10 +12,24 @@ export default function App() {
   const aviso = useUi((s) => s.aviso)
   const temJogo = useJogo((s) => s.jogo !== null)
   const tema = useConfig((c) => c.tema)
+  const corTema = useConfig((c) => c.corTema)
 
   useEffect(() => {
-    document.documentElement.dataset.tema = tema
-  }, [tema])
+    const raiz = document.documentElement
+    const personalizado = tema === 'personalizado'
+    raiz.dataset.tema = personalizado ? (ehClara(corTema) ? 'claro' : 'escuro') : tema
+    const vars: Record<string, string> = personalizado
+      ? {
+          '--fundo': `radial-gradient(circle at top, color-mix(in srgb, ${corTema} 80%, white) 0%, color-mix(in srgb, ${corTema} 70%, black) 100%)`,
+          '--painel-fundo': `color-mix(in srgb, color-mix(in srgb, ${corTema} 75%, ${ehClara(corTema) ? 'white' : 'black'}) 88%, transparent)`,
+          '--painel-borda': `color-mix(in srgb, ${corTema} 55%, ${ehClara(corTema) ? 'black' : 'white'} 25%)`,
+        }
+      : { '--fundo': '', '--painel-fundo': '', '--painel-borda': '' }
+    for (const [k, v] of Object.entries(vars)) {
+      if (v) raiz.style.setProperty(k, v)
+      else raiz.style.removeProperty(k)
+    }
+  }, [tema, corTema])
 
   return (
     <>

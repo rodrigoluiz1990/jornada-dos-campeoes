@@ -1,3 +1,4 @@
+import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { spriteHdUrl, spriteUrl } from '../data/especies'
 import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
@@ -193,14 +194,16 @@ export function DivisaoTag({ rank }: { rank: number }) {
  * Imagem do Pokémon. Usa a arte em alta resolução do Pokémon HOME (fica nítida em qualquer
  * tamanho) e, se ela não existir, o sprite clássico de 96px.
  */
-export function Sprite({ dex, tamanho = 40, className = '' }: { dex: number; tamanho?: number; className?: string }) {
+/** Com `adorno` (id), mostra a imagem do Pokémon com o adorno em vez do sprite. */
+export function Sprite({ dex, tamanho = 40, className = '', shiny = false, adorno }: { dex: number; tamanho?: number; className?: string; shiny?: boolean; adorno?: string }) {
+  const a = adorno ? adornoInfo(adorno) : undefined
   // Guarda qual dex falhou: o mesmo componente pode passar a mostrar outro Pokémon (ex.: na batalha).
   const [falhou, setFalhou] = useState<number | null>(null)
   const reserva = falhou === dex
   return (
     <span className="inline-flex shrink-0 items-center justify-center" style={{ width: tamanho, height: tamanho }}>
       <img
-        src={reserva ? spriteUrl(dex) : spriteHdUrl(dex)}
+        src={a ? imagemAdorno(a, shiny) : reserva ? spriteUrl(dex, shiny) : spriteHdUrl(dex, shiny)}
         alt=""
         width={tamanho}
         height={tamanho}
@@ -262,7 +265,7 @@ export function BarraHp({ atual, max, compacta = false }: { atual: number; max: 
 export function PokemonLinha({ p }: { p: Pokemon }) {
   return (
     <div className="flex items-center gap-2">
-      <Sprite dex={p.dex} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+      <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
       <div className="min-w-0 flex-1">
         <div className="text-xs font-extrabold text-forte truncate">
           {p.nome} <span className="text-amber-300">Nv. {p.nivel}</span>

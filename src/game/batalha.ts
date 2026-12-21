@@ -13,6 +13,8 @@ import { aleatorio, chance } from './util'
 export interface OpcoesBatalha {
   /** Multiplicador de dano para Pokémon do lado A (ex.: bônus de campo do ginásio). */
   bonusA?: (p: Pokemon) => number
+  /** EXP que o Pokémon do lado A ganha ao nocautear este Pokémon do lado B (narrada na hora). */
+  xpPorNocaute?: (derrotado: Pokemon) => number
 }
 
 export interface ResultadoSimulacao {
@@ -22,6 +24,8 @@ export interface ResultadoSimulacao {
   hpFinalA: number[]
   /** Índices dos Pokémon do lado A que chegaram a lutar. */
   participantesA: number[]
+  /** EXP ganha por cada Pokémon do lado A (na ordem da equipe), somando os nocautes que ele fez. */
+  xpA: number[]
 }
 
 const MAX_TURNOS = 300
@@ -76,6 +80,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
   lados.a.ativo = lados.a.hp.findIndex((h) => h > 0)
   lados.b.ativo = lados.b.hp.findIndex((h) => h > 0)
   const participantesA = new Set<number>()
+  const xpA = ladoA.equipe.map(() => 0)
   const linhas: LinhaBatalha[] = []
 
   const estado = (): { a: EstadoLado; b: EstadoLado } => ({
@@ -87,16 +92,25 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
 
   if (lados.a.ativo < 0) {
     narrar(`${ladoA.nome} não tem Pokémon em condições de lutar!`, 'fim')
-    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [] }
+    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], xpA }
   }
 
   narrar(`${ladoA.nome} chama ${ladoA.equipe[lados.a.ativo].nome}! ${ladoB.nome} manda ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
   participantesA.add(lados.a.ativo)
 
-  /** Troca o Pokémon nocauteado pelo próximo. Retorna false se o lado ficou sem Pokémon. */
+  /**
+   * Troca o Pokémon nocauteado pelo próximo. Retorna false se o lado ficou sem Pokémon. Se quem caiu foi do lado B e
+   * houver EXP por nocaute, o Pokémon em campo do lado A ganha a EXP (narrada logo depois do nocaute).
+   */
   const substituir = (id: 'a' | 'b'): boolean => {
     const l = lados[id]
-    narrar(`${l.info.equipe[l.ativo].nome} foi nocauteado!`, 'ko')
+    const caido = l.info.equipe[l.ativo]
+    narrar(`${caido.nome} foi nocauteado!`, 'ko')
+    const xp = id === 'b' && lados.a.hp[lados.a.ativo] > 0 ? (opcoes.xpPorNocaute?.(caido) ?? 0) : 0
+    if (xp > 0) {
+      xpA[lados.a.ativo] += xp
+      narrar(`${ladoA.equipe[lados.a.ativo].nome} ganhou ${xp} de EXP!`, 'xp')
+    }
     l.ativo = l.hp.findIndex((h) => h > 0)
     if (l.ativo < 0) return false
     if (id === 'a') participantesA.add(l.ativo)
@@ -202,5 +216,5 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     lados.b.ativo < 0 ? 'a' : lados.a.ativo < 0 ? 'b' : total(lados.a.hp) >= total(lados.b.hp) ? 'a' : 'b'
   narrar(`${vencedor === 'a' ? ladoA.nome : ladoB.nome} vence a batalha!`, 'fim')
 
-  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA] }
+  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], xpA }
 }

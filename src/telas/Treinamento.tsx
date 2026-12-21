@@ -63,7 +63,7 @@ export default function Treinamento() {
               const progresso = p.xp / xpProx
               return (
                 <div key={p.uid} className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
-                  <Sprite dex={p.dex} tamanho={48} />
+                  <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={48} />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-extrabold text-forte">
                       {p.nome} <span className="text-amber-300 text-xs">Nv. {p.nivel} → {p.nivel + 1}</span>
@@ -91,7 +91,7 @@ export default function Treinamento() {
               {disponiveis.map((p) => {
                 return (
                   <div key={p.uid} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
-                    <Sprite dex={p.dex} tamanho={40} />
+                    <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={40} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-extrabold text-forte">
                         {p.nome} <span className="text-amber-300 text-xs">Nv. {p.nivel}</span>

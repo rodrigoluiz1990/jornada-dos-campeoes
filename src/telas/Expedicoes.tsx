@@ -150,9 +150,10 @@ function EmExpedicao() {
                   e.status === 'capturado' ? 'bg-emerald-950/30 border-emerald-700/50' : e.status === 'fugiu' ? 'bg-slate-950/40 border-slate-800 opacity-50' : 'bg-slate-900 border-slate-800'
                 }`}
               >
-                <Sprite dex={e.dex} tamanho={64} className={e.status === 'fugiu' ? 'grayscale' : ''} />
+                <Sprite dex={e.dex} shiny={e.shiny} tamanho={64} className={e.status === 'fugiu' ? 'grayscale' : ''} />
                 <div className="flex-1 min-w-0">
                   <div className="font-extrabold text-forte">
+                    {e.shiny && <span title="Shiny">✨ </span>}
                     {esp.nome} <span className="text-amber-300 text-xs">Nv. {e.nivel}</span>
                   </div>
                   <div className="flex gap-1 mt-1">

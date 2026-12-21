@@ -1,6 +1,7 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { artworkUrl, spriteHdUrl } from '../data/especies'
 import type { Batalha, LadoBatalha, LinhaBatalha } from '../game/modelo'
+import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { useConfig, type EstiloPartida } from '../store/config'
 import { ConfrontoJohto, PlacarFinal, type EstadoMoldura } from './confronto'
 
@@ -8,7 +9,7 @@ import { ConfrontoJohto, PlacarFinal, type EstadoMoldura } from './confronto'
 // (treinadores, os 6 Pokémon de cada lado com HP e o placar); muda só o desenho. A escolha fica nas Configurações.
 
 export const ESTILOS_PARTIDA: { id: EstiloPartida; nome: string; descricao: string; amostra: string }[] = [
-  { id: 'indigo', nome: 'Liga Indigo', descricao: 'Painel escuro com molduras vermelha e verde', amostra: 'linear-gradient(90deg, #dc2626 0 22%, #000 22% 78%, #16a34a 78%)' },
+  { id: 'indigo', nome: 'Liga Indigo', descricao: 'Fundo preto, retratos em molduras vermelha e verde e uma barra diagonal por Pokémon', amostra: 'linear-gradient(90deg, #dc2626 0 22%, #000 22% 78%, #16a34a 78%)' },
   { id: 'laranja', nome: 'Liga Laranja', descricao: 'Duas colunas de quadros sobre fundo azul', amostra: 'linear-gradient(90deg, #1e3a8a 0 30%, #3b3561 30% 50%, #d6c08a 50% 70%, #1e3a8a 70%)' },
   { id: 'johto', nome: 'Liga Johto', descricao: 'Grade 1–6 com molduras inclinadas e placar redondo', amostra: 'linear-gradient(90deg, #10b981 0 30%, #1e293b 30% 70%, #f43f5e 70%)' },
   { id: 'hoenn', nome: 'Liga Hoenn', descricao: 'Pista oval com os Pokémon em volta', amostra: 'radial-gradient(ellipse at center, #1e3a8a 0 45%, #e8dcb0 46% 60%, #1e3a8a 61%)' },
@@ -51,6 +52,8 @@ const SEIS = [0, 1, 2, 3, 4, 5]
 
 const FORMAS = {
   quadrado: undefined,
+  /** Retângulo de cantos retos. */
+  reto: undefined,
   circulo: undefined,
   octogono: 'polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%)',
   hexagono: 'polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)',
@@ -65,8 +68,70 @@ interface TemaSlot {
   fundo: string
 }
 
+/** Caixa da parte visível de um sprite, em frações da imagem. */
+interface Caixa {
+  x: number
+  y: number
+  l: number
+  a: number
+}
+
+const caixas = new Map<string, Caixa | null>()
+
+/**
+ * Mede onde está o Pokémon dentro do sprite (os do Pokémon HOME têm margens transparentes diferentes: um Camerupt fica
+ * mais embaixo, um Gyarados ocupa tudo). O resultado fica em cache por endereço; null enquanto carrega ou se falhar.
+ */
+function useCaixaVisivel(url: string, ativo: boolean): Caixa | null {
+  const [, renderizar] = useState(0)
+  useEffect(() => {
+    if (!ativo || caixas.has(url)) return
+    caixas.set(url, null)
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      const lado = 128
+      const tela = document.createElement('canvas')
+      tela.width = lado
+      tela.height = lado
+      const ctx = tela.getContext('2d', { willReadFrequently: true })
+      if (!ctx) return
+      ctx.drawImage(img, 0, 0, lado, lado)
+      const dados = ctx.getImageData(0, 0, lado, lado).data
+      let [x0, y0, x1, y1] = [lado, lado, -1, -1]
+      for (let y = 0; y < lado; y++)
+        for (let x = 0; x < lado; x++)
+          if (dados[(y * lado + x) * 4 + 3] > 24) {
+            x0 = Math.min(x0, x)
+            y0 = Math.min(y0, y)
+            x1 = Math.max(x1, x)
+            y1 = Math.max(y1, y)
+          }
+      if (x1 < 0) return
+      caixas.set(url, { x: x0 / lado, y: y0 / lado, l: (x1 - x0 + 1) / lado, a: (y1 - y0 + 1) / lado })
+      renderizar((n) => n + 1)
+    }
+    img.src = url
+  }, [url, ativo])
+  return caixas.get(url) ?? null
+}
+
 /** Um Pokémon da equipe numa moldura (silhueta até entrar, apagado se nocauteado), com a barra de HP. */
-function Slot({ c, lado, i, forma, tam, tema, style }: { c: Cena; lado: Lado; i: number; forma: Forma; tam: number; tema: TemaSlot; style?: CSSProperties }) {
+/**
+ * `altura`: quando diferente da largura (`tam`), a moldura vira retângulo. `semVida`: sem a barra de HP, com o Pokémon
+ * ocupando a moldura toda.
+ */
+function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, style }: {
+  c: Cena
+  lado: Lado
+  i: number
+  forma: Forma
+  tam: number
+  altura?: number
+  semVida?: boolean
+  tema: TemaSlot
+  style?: CSSProperties
+}) {
   const estado = c.estado(lado, i)
   const p = c.batalha[lado].equipe[i]
   const hp = c.linha[lado].hp[i] ?? 0
@@ -74,12 +139,22 @@ function Slot({ c, lado, i, forma, tam, tema, style }: { c: Cena; lado: Lado; i:
   const raio = forma === 'circulo' ? '9999px' : forma === 'quadrado' ? '8px' : undefined
   const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
   const borda = estado === 'ativo' ? tema.ativo : tema.borda
+  const adorno = p?.adorno ? adornoInfo(p.adorno) : undefined
+  const url = p ? (adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)) : ''
+  const caixa = useCaixaVisivel(url, semVida && !!p)
+  // Sem a barra de HP: a parte visível do sprite ocupa 90% do retângulo (descontada a borda), centralizada.
+  let enquadrado: CSSProperties | undefined
+  if (semVida && caixa) {
+    const [largura, alto] = [tam - 6, altura - 6]
+    const d = Math.min((largura * 0.9) / caixa.l, (alto * 0.9) / caixa.a)
+    enquadrado = { width: d, height: d, maxWidth: 'none', left: largura / 2 - (caixa.x + caixa.l / 2) * d, top: alto / 2 - (caixa.y + caixa.a / 2) * d }
+  }
   return (
     <div
       className="relative shrink-0"
       style={{
         width: tam,
-        height: tam,
+        height: altura,
         padding: forma === 'livre' ? 0 : 3,
         background: forma === 'livre' ? undefined : borda,
         clipPath: clip,
@@ -90,16 +165,19 @@ function Slot({ c, lado, i, forma, tam, tema, style }: { c: Cena; lado: Lado; i:
     >
       <div className="relative w-full h-full overflow-hidden" style={{ background: forma === 'livre' ? undefined : estado === 'ativo' ? `${tema.ativo}55` : tema.fundo, clipPath: clip, borderRadius: raio }}>
         {p && estado !== 'vazio' && (
-          <img
-            src={spriteHdUrl(p.dex)}
-            alt=""
-            loading="lazy"
-            className={`absolute inset-0 m-auto h-[82%] w-[82%] object-contain ${estado === 'ko' ? 'opacity-40' : ''} ${lado === 'a' ? '-scale-x-100' : ''}`}
-            style={{ filter: filtro }}
-          />
+          // O espelho do lado A fica no contêiner, para não mexer no enquadramento calculado.
+          <div className={`absolute inset-0 ${lado === 'a' ? '-scale-x-100' : ''}`}>
+            <img
+              src={url}
+              alt=""
+              loading="lazy"
+              className={`absolute object-contain ${enquadrado ? '' : `inset-0 m-auto ${semVida ? 'h-full w-full' : 'h-[82%] w-[82%]'}`} ${estado === 'ko' ? 'opacity-40' : ''}`}
+              style={{ filter: filtro, ...enquadrado }}
+            />
+          </div>
         )}
       </div>
-      {(estado === 'normal' || estado === 'ativo') && p && (
+      {!semVida && (estado === 'normal' || estado === 'ativo') && p && (
         <div className="absolute left-1/2 -translate-x-1/2 bottom-[8%] h-1.5 w-[60%] rounded bg-slate-950/80 overflow-hidden">
           <div className="h-full" style={{ width: `${(hp / p.stats.hp) * 100}%`, backgroundColor: hp / p.stats.hp > 0.5 ? '#22c55e' : hp / p.stats.hp > 0.2 ? '#eab308' : '#ef4444' }} />
         </div>
@@ -166,47 +244,99 @@ function Marcador({ c, children }: { c: Cena; children?: (texto: string) => Reac
 
 // ---------- Estilos ----------
 
+/**
+ * Liga Indigo, como no placar do anime: fundo preto, só os retratos (sem nome) nos cantos de cima em molduras vermelha e verde e, em
+ * cada lado, uma barra diagonal por Pokémon (acesa de pé, apagada no nocaute), ligada por uma linha ao número de 1 a 6
+ * no meio. Não há imagem de Pokémon; a barra do Pokémon em campo fica clara, com brilho.
+ */
 function Indigo({ c }: { c: Cena }) {
-  const tema = { borda: '#334155', ativo: '#facc15', fundo: '#0b0b0b' }
-  const coluna = (lado: Lado, cor: string) => (
-    <div
-      className="w-24 sm:w-32 flex flex-col items-center gap-2 pt-3 pb-6 px-2"
-      style={{
-        background: `repeating-linear-gradient(${lado === 'a' ? '125deg' : '55deg'}, ${cor} 0 10px, ${cor}66 10px 16px)`,
-        clipPath: lado === 'a' ? 'polygon(0 0, 100% 0, 100% 30%, 60% 100%, 0 100%)' : 'polygon(0 0, 100% 0, 100% 100%, 40% 100%, 0 30%)',
-      }}
-    >
-      <Retrato lado={c.batalha[lado]} tam={72} borda={cor} />
-      <Nome fim={c.fim} lado={c.batalha[lado]} alinhar="center" />
-    </div>
-  )
+  const cores = { a: { acesa: '#dc2626', miolo: '#7f1d1d', clara: '#fca5a5' }, b: { acesa: '#16a34a', miolo: '#14532d', clara: '#86efac' } }
+
+  const barra = (lado: Lado, i: number) => {
+    const estado = c.estado(lado, i)
+    const cor = cores[lado]
+    // Faixa inclinada da largura do retrato, descendo para o centro: "\" do lado A e "/" do lado B, paralela aos cantos
+    // cortados do retrato (desce metade da largura). É mais alta que a linha (margem negativa) para a inclinação aparecer;
+    // as faixas ficam empilhadas como uma escada.
+    const forma = lado === 'a' ? 'polygon(0 0, 100% 80%, 100% 100%, 0 20%)' : 'polygon(0 80%, 100% 0, 100% 20%, 0 100%)'
+    const [borda, miolo] =
+      estado === 'vazio' ? ['#27272a', '#000'] : estado === 'ko' ? ['#3f1d1d', '#1c1010'] : estado === 'ativo' ? [cor.clara, cor.acesa] : [cor.acesa, cor.miolo]
+    return (
+      <div className={`w-28 shrink-0 h-[70px] -my-[25px] p-[3px] ${estado === 'ativo' ? (lado === 'a' ? 'drop-shadow-[0_0_8px_#f87171]' : 'drop-shadow-[0_0_8px_#4ade80]') : ''}`} style={{ background: borda, clipPath: forma }}>
+        <div className="w-full h-full" style={{ background: miolo, clipPath: forma }} />
+      </div>
+    )
+  }
+
+  const linha = (lado: Lado, i: number) => {
+    const estado = c.estado(lado, i)
+    return <span className={`flex-1 h-0.5 ${estado === 'vazio' ? 'bg-neutral-800' : estado === 'ko' ? 'bg-neutral-600' : 'bg-neutral-100'}`} />
+  }
+
+  // Retrato como no anime: moldura cinza com filete na cor do lado e dois cantos opostos cortados em diagonal.
+  const retrato = (lado: Lado, cor: string) => {
+    const forma = lado === 'a' ? 'polygon(0 0, 56% 0, 100% 22%, 100% 100%, 44% 100%, 0 78%)' : 'polygon(44% 0, 100% 0, 100% 78%, 56% 100%, 0 100%, 0 22%)'
+    return (
+      <div className="w-28 shrink-0">
+        <div className="w-full aspect-square p-[5px]" style={{ background: '#52525b', clipPath: forma }}>
+          <div className="w-full h-full p-[3px]" style={{ background: cor, clipPath: forma }}>
+            <img
+              src={c.batalha[lado].avatar}
+              alt=""
+              className="w-full h-full object-contain bg-neutral-950"
+              style={{ clipPath: forma }}
+              onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+            />
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div className="rounded-2xl bg-black border border-slate-800 p-3 grid grid-cols-[auto_1fr_auto] gap-2 sm:gap-4">
-      {coluna('a', '#dc2626')}
-      <div className="flex flex-col items-center gap-1.5">
-        <Marcador c={c}>{(t) => <div className="px-4 py-1 rounded bg-neutral-900 border border-neutral-700 text-amber-100 font-black text-lg tracking-widest">{t}</div>}</Marcador>
+    <div className="rounded-2xl bg-black border border-neutral-800 p-3 sm:p-4">
+      <div className="flex items-start justify-between gap-3">
+        {retrato('a', '#dc2626')}
+        {/* Placar em dois blocos, vermelho e verde, com o canto de baixo de fora cortado na mesma inclinação dos retratos. */}
+        <Marcador c={c}>
+          {() => (
+            <div className="flex gap-1.5">
+              {(['a', 'b'] as const).map((l) => (
+                <div
+                  key={l}
+                  className="w-20 h-14 grid place-items-center text-3xl font-black text-white"
+                  style={{
+                    background: l === 'a' ? 'linear-gradient(180deg, #ef4444, #991b1b)' : 'linear-gradient(180deg, #22c55e, #166534)',
+                    clipPath: l === 'a' ? 'polygon(0 0, 100% 0, 100% 100%, 50% 100%, 0 64%)' : 'polygon(0 0, 100% 0, 100% 64%, 50% 100%, 0 100%)',
+                    textShadow: '0 2px 4px #0008',
+                  }}
+                >
+                  {c.vivos(l)}
+                </div>
+              ))}
+            </div>
+          )}
+        </Marcador>
+        {retrato('b', '#16a34a')}
+      </div>
+      <div className="mt-9 mb-7 space-y-1">
         {SEIS.map((i) => (
-          <div key={i} className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <div className="flex items-center justify-end gap-2">
-              <Slot c={c} lado="a" i={i} forma="quadrado" tam={44} tema={tema} />
-              <span className="hidden sm:block flex-1 max-w-24 h-0.5 bg-neutral-300" />
-            </div>
-            <span className="text-lg font-black text-neutral-100 w-5 text-center">{i + 1}</span>
-            <div className="flex items-center gap-2">
-              <span className="hidden sm:block flex-1 max-w-24 h-0.5 bg-neutral-300" />
-              <Slot c={c} lado="b" i={i} forma="quadrado" tam={44} tema={tema} />
-            </div>
+          <div key={i} className="flex items-center gap-2 sm:gap-3">
+            {barra('a', i)}
+            {linha('a', i)}
+            <span className="w-5 text-center text-lg font-black text-neutral-100 leading-none">{i + 1}</span>
+            {linha('b', i)}
+            {barra('b', i)}
           </div>
         ))}
       </div>
-      {coluna('b', '#16a34a')}
     </div>
   )
 }
 
 function Laranja({ c }: { c: Cena }) {
-  const temaA = { borda: '#1f1b3a', ativo: '#fb923c', fundo: '#3b3561' }
-  const temaB = { borda: '#8a7546', ativo: '#fb923c', fundo: '#d6c08a' }
+  const temaA = { borda: '#3b3561', ativo: '#fb923c', fundo: '#3b3561' }
+  const temaB = { borda: '#d6c08a', ativo: '#fb923c', fundo: '#d6c08a' }
   const lateral = (lado: Lado, cor: string) => (
     <div className="flex flex-col items-center gap-2">
       <Retrato lado={c.batalha[lado]} tam={96} borda={cor} fundo={cor} />
@@ -220,9 +350,9 @@ function Laranja({ c }: { c: Cena }) {
       </div>
       <div className="flex items-start justify-center gap-3 sm:gap-8">
         {lateral('a', '#b91c1c')}
-        <div className="flex gap-1.5 p-2 rounded-lg bg-slate-950/40">
-          <div className="flex flex-col gap-1.5">{SEIS.map((i) => <Slot key={i} c={c} lado="a" i={i} forma="quadrado" tam={48} tema={temaA} />)}</div>
-          <div className="flex flex-col gap-1.5">{SEIS.map((i) => <Slot key={i} c={c} lado="b" i={i} forma="quadrado" tam={48} tema={temaB} />)}</div>
+        <div className="flex gap-4">
+          <div className="flex flex-col gap-0.5">{SEIS.map((i) => <Slot key={i} c={c} lado="a" i={i} forma="reto" tam={58} altura={46} semVida tema={temaA} />)}</div>
+          <div className="flex flex-col gap-0.5">{SEIS.map((i) => <Slot key={i} c={c} lado="b" i={i} forma="reto" tam={58} altura={46} semVida tema={temaB} />)}</div>
         </div>
         {lateral('b', '#15803d')}
       </div>
@@ -230,12 +360,41 @@ function Laranja({ c }: { c: Cena }) {
   )
 }
 
+// Pista oval do Hoenn: raios em % da largura e da altura do quadro (proporção 2,1 : 1).
+const HOENN_RX = 46
+const HOENN_RY = 40
+const HOENN_PROPORCAO = 2.1
+
+/**
+ * Ângulos (paramétricos) de 12 pontos igualmente espaçados pelo comprimento do contorno da elipse, começando meio passo
+ * depois do topo e seguindo pela esquerda. Ângulos iguais numa elipse larga deixariam os pontos dos lados mais juntos.
+ */
+const ANGULOS_HOENN = (() => {
+  const rx = HOENN_RX
+  const ry = HOENN_RY / HOENN_PROPORCAO // na mesma unidade do rx (% da largura)
+  const passos = 2000
+  const acumulado = [0]
+  for (let k = 1; k <= passos; k++) {
+    const t0 = Math.PI / 2 + ((k - 1) / passos) * 2 * Math.PI
+    const t1 = Math.PI / 2 + (k / passos) * 2 * Math.PI
+    acumulado.push(acumulado[k - 1] + Math.hypot(rx * (Math.cos(t1) - Math.cos(t0)), ry * (Math.sin(t1) - Math.sin(t0))))
+  }
+  const total = acumulado[passos]
+  return Array.from({ length: 12 }, (_, n) => {
+    const alvo = ((n + 0.5) / 12) * total
+    const k = acumulado.findIndex((l) => l >= alvo)
+    return Math.PI / 2 + (k / passos) * 2 * Math.PI
+  })
+})()
+
 function Hoenn({ c }: { c: Cena }) {
   const tema = { borda: '#e8dcb0', ativo: '#f97316', fundo: '#1f2937' }
-  // Seis círculos de cada lado em volta da pista oval: A na metade esquerda, B na direita.
+  // Seis círculos de cada lado em volta da pista oval, à mesma distância entre si: A desce pela metade esquerda a partir
+  // do topo, B é o espelho na direita.
   const posicao = (lado: Lado, i: number): CSSProperties => {
-    const ang = ((lado === 'a' ? 115 + i * 26 : 65 - i * 26) * Math.PI) / 180
-    return { position: 'absolute', left: `${50 + 46 * Math.cos(ang)}%`, top: `${50 - 40 * Math.sin(ang)}%`, transform: 'translate(-50%, -50%)' }
+    const t = ANGULOS_HOENN[i]
+    const x = HOENN_RX * Math.cos(t) * (lado === 'a' ? 1 : -1)
+    return { position: 'absolute', left: `${50 + x}%`, top: `${50 - HOENN_RY * Math.sin(t)}%`, transform: 'translate(-50%, -50%)' }
   }
   return (
     <div className="rounded-2xl p-3 border border-blue-900" style={{ background: 'linear-gradient(180deg, #1e3a8a, #0f1f4d)' }}>
@@ -357,7 +516,7 @@ function Alola({ c }: { c: Cena }) {
     return (
       <div className="relative flex-1 min-w-64 min-h-64 overflow-hidden p-3 flex flex-col" style={{ background: l === 'a' ? 'linear-gradient(135deg, #fbbf24, #f97316)' : 'linear-gradient(135deg, #38bdf8, #6366f1)' }}>
         {ativo && c.linha[l].hp[c.linha[l].ativo] > 0 && (
-          <img src={artworkUrl(ativo.dex)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
+          <img src={artworkUrl(ativo.dex, ativo.shiny)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
         )}
         <div className={`relative flex items-center gap-2 ${l === 'b' ? 'flex-row-reverse' : ''}`}>
           <Retrato lado={c.batalha[l]} tam={84} forma="circulo" borda="#fff" fundo="#ffffff55" />

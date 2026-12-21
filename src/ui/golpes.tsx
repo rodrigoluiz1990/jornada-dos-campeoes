@@ -11,7 +11,7 @@ export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; an
       <span className="w-[84px] shrink-0 flex justify-center">
         <TipoTag tipo={g.tipo} />
       </span>
-      <span className="font-bold text-forte flex-1 min-w-0 truncate" title={g.nome}>
+      <span className="font-bold text-forte flex-1 min-w-24 truncate" title={g.nome}>
         {g.nome}
       </span>
       <span className="text-slate-400 w-14 shrink-0 text-center">{NOME_CATEGORIA[g.categoria]}</span>

@@ -85,14 +85,19 @@ export function dexPorNome(nome: string): number {
 
 export const INICIAIS_DEX = [25, 1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912]
 
-export function spriteUrl(dex: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${dex}.png`
+const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
+
+/** Chance de um Pokémon novo (o inicial ou um encontro de expedição) ser shiny. */
+export const CHANCE_SHINY = 0.01
+
+export function spriteUrl(dex: number, shiny = false): string {
+  return `${SPRITES}/${shiny ? 'shiny/' : ''}${dex}.png`
 }
 
-export function spriteHdUrl(dex: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${dex}.png`
+export function spriteHdUrl(dex: number, shiny = false): string {
+  return `${SPRITES}/other/home/${shiny ? 'shiny/' : ''}${dex}.png`
 }
 
-export function artworkUrl(dex: number): string {
-  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png`
+export function artworkUrl(dex: number, shiny = false): string {
+  return `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${dex}.png`
 }

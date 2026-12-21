@@ -23,6 +23,10 @@ export interface Pokemon {
   tms: string[]
   /** Presente enquanto o Pokémon está no Centro de Treinamento; xp = total ganho neste treino. */
   treino?: { xp: number }
+  /** Cores alternativas (1% de chance no inicial e nas capturas); só muda o visual. */
+  shiny?: boolean
+  /** Adorno equipado (id em data/adornos); só muda o visual. */
+  adorno?: string
 }
 
 /** Pokémon de um treinador controlado pelo jogo; vira um Pokemon completo na hora da batalha. */
@@ -53,7 +57,7 @@ export interface Rival {
   avatar: string
   /** Pokémon em campo: o parceiro e outros do elenco (`especies`), até o tamanho da classe, no nível da classe. */
   equipe: PokemonResumo[]
-  /** Elenco completo do personagem (dex); o primeiro é o parceiro. Nunca muda; a equipe em campo sai dele. */
+  /** Elenco do personagem (dex); o primeiro é o parceiro. Cresce com capturas ao longo do jogo; a equipe em campo sai dele. */
   especies: number[]
   /** Dados da ficha, como os do jogador (estimados pela classe; o dinheiro cresce com os prêmios das partidas). */
   idade: number
@@ -105,6 +109,7 @@ export interface Convite {
 export interface Encontro {
   dex: number
   nivel: number
+  shiny?: boolean
   status: 'livre' | 'capturado' | 'fugiu'
 }
 
@@ -138,6 +143,7 @@ export interface FotoPokemon {
   dex: number
   nome: string
   nivel: number
+  shiny?: boolean
 }
 
 /** Registro do Hall da Fama: a equipe que venceu a Elite 4 de uma região. */
@@ -266,7 +272,7 @@ export interface EstadoLado {
 
 export interface LinhaBatalha {
   texto: string
-  destaque?: 'ko' | 'efetivo' | 'fraco' | 'fim' | 'info'
+  destaque?: 'ko' | 'efetivo' | 'fraco' | 'fim' | 'info' | 'xp'
   a: EstadoLado
   b: EstadoLado
 }
@@ -349,6 +355,17 @@ export interface EstadoJogo {
   financas: Transacao[]
   ginasio: Ginasio
   ultimaBatalha: Batalha | null
+  /** Evoluções esperando o jogador assistir (e confirmar ou cancelar); ausente em saves antigos. */
+  evolucoes?: EvolucaoPendente[]
+  /** Adornos comprados na Loja (ids); ausente em saves antigos. */
+  adornos?: string[]
+}
+
+/** Pokémon prestes a evoluir: por nível (ao subir) ou com a pedra usada (que volta para a mochila se cancelar). */
+export interface EvolucaoPendente {
+  uid: string
+  para: number
+  pedra?: ItemId
 }
 
 export const MAX_TITULARES = 6
