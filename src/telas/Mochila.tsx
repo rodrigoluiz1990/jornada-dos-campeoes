@@ -89,7 +89,7 @@ function UsarItem({ id, aoFechar }: { id: ItemId; aoFechar: () => void }) {
         <p className="text-xs text-slate-300">{categoria === 'pokebolas' ? 'Use nas expedições, para capturar Pokémon selvagens.' : 'Este item não é usado assim.'}</p>
       ) : !itemPrecisaDeAlvo(id) ? (
         <div className="mt-auto pt-3 border-t border-white/10 flex justify-end">
-          <Botao variante="sucesso" onClick={() => usar(id)}>
+          <Botao variante="sucesso" onClick={() => usar(id, undefined, aoFechar)}>
             {acao}
           </Botao>
         </div>
@@ -110,10 +110,7 @@ function UsarItem({ id, aoFechar }: { id: ItemId; aoFechar: () => void }) {
                 <Botao
                   variante="sucesso"
                   disabled={motivo !== null}
-                  onClick={() => {
-                    usar(id, p.uid)
-                    if (qtd <= 1) aoFechar()
-                  }}
+                  onClick={() => usar(id, p.uid, aoFechar)}
                 >
                   {acao}
                 </Botao>

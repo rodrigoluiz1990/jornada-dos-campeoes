@@ -6,11 +6,10 @@ import { TIPOS, type Tipo } from '../data/tipos'
 import { comprarItem } from '../game/acoes'
 import { golpesAprendidos } from '../game/pokemon'
 import { formatarDinheiro } from '../game/util'
-import { useEstado } from '../store/jogo'
+import { useEstado, useJogo } from '../store/jogo'
 import { Abas, Botao, TituloTela, Vazio } from '../ui/componentes'
 import ModalItem from '../ui/ModalItem'
 import { ContadorMochila, ItemIcone } from '../ui/itens'
-import { useAcao } from '../ui/useAcao'
 import IconePintado from '../ui/IconePintado'
 import LojaAdornos from './LojaAdornos'
 
@@ -23,7 +22,6 @@ const GRUPOS_EVOLUCAO: { id: GrupoEvolucao; nome: string }[] = [
 
 export default function Loja() {
   const s = useEstado()
-  const acao = useAcao()
   const [categoria, setCategoria] = useState<CategoriaItem | 'adornos'>('cura')
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<Tipo | ''>('')
@@ -31,8 +29,14 @@ export default function Loja() {
   const [grupo, setGrupo] = useState<GrupoEvolucao>('evolucao')
   /** Quantidade escolhida em cada item (1 quando não mexida). */
   const [quantidades, setQuantidades] = useState<Record<string, number>>({})
-  /** Item aberto no modal de compra. */
-  const [aberto, setAberto] = useState<ItemInfo | null>(null)
+  /** Item aberto no modal de compra e o resultado da última compra nele (aparece no próprio modal). */
+  const [aberto, setAbertoItem] = useState<ItemInfo | null>(null)
+  const [compra, setCompra] = useState<{ msg: string; ok: boolean } | null>(null)
+  const setAberto = (i: ItemInfo | null) => {
+    setAbertoItem(i)
+    setCompra(null)
+  }
+  const executar = useJogo((j) => j.executar)
   // Quantidade máxima: o que o dinheiro paga e, nos consumíveis, o espaço que sobra na mochila.
   const espaco = LIMITE_MOCHILA - totalNaMochila(s.mochila)
   const maximo = (i: ItemInfo) => Math.max(1, Math.min(Math.floor(s.jogador.dinheiro / i.preco), espaco))
@@ -145,8 +149,13 @@ export default function Loja() {
               )}
             </div>
           )}
-          {/* Por que não dá para comprar: a mochila cheia ou o dinheiro que não dá. */}
-          {espaco <= 0 ? (
+          {/* O resultado da compra aparece aqui; sem ele, por que não dá para comprar (mochila cheia ou falta dinheiro). */}
+          {compra ? (
+            <div className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border ${compra.ok ? 'text-emerald-200 bg-emerald-500/15 border-emerald-400/40' : 'text-rose-200 bg-rose-500/15 border-rose-400/40'}`}>
+              {compra.ok ? '✓ ' : ''}
+              {compra.msg} {compra.ok && <span className="font-semibold opacity-80">(agora na mochila: {s.mochila[aberto.id] ?? 0})</span>}
+            </div>
+          ) : espaco <= 0 ? (
             <div className="text-xs font-bold text-rose-300">A mochila está cheia ({totalNaMochila(s.mochila)}/{LIMITE_MOCHILA}).</div>
           ) : s.jogador.dinheiro < aberto.preco ? (
             <div className="text-xs font-bold text-rose-300">Dinheiro insuficiente.</div>
@@ -174,7 +183,7 @@ export default function Loja() {
               <Botao
                 variante="primario"
                 disabled={s.jogador.dinheiro < aberto.preco * qtd(aberto) || espaco < qtd(aberto)}
-                onClick={() => acao((e) => comprarItem(e, aberto.id, qtd(aberto)))}
+                onClick={() => setCompra(executar((e) => comprarItem(e, aberto.id, qtd(aberto))))}
               >
                 Comprar
               </Botao>

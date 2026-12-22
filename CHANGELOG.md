@@ -2,6 +2,13 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 23/12/2026: Correção da partida em jogos avançados, avisos de W.O. e da compra
+
+- Correção: iniciar a partida não abria a narração em jogos avançados. O histórico dos treinadores deixava o save maior que o limite do navegador, e a gravação falhava; agora cada treinador guarda as últimas 10 partidas oficiais e as últimas 10 outras batalhas, num formato compacto (o save cai para cerca de 3,6 MB), os saves antigos são enxugados ao abrir e, se o navegador recusar a gravação, o jogo continua e avisa.
+- Pré-partida sem nenhum titular com HP: aviso na tela e confirmação antes de perder por W.O.; depois, a tela da partida diz que a semana foi perdida por W.O.
+- Usar um item (Mochila ou pré-partida) fecha a janela quando termina.
+- Loja: a compra mostra o resultado no próprio modal ("✓ Você comprou…", com quantos ficaram na mochila).
+
 ## 22/12/2026: Treinadores que jogam como você, expedição com roteiro, estilo Realista e nova Mochila e Loja
 
 - Fotos de perfil sempre quadradas e do mesmo tamanho em todas as telas (os ícones mais altos que largos não esticam mais a caixa).

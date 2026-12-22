@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { migrarSave } from '../game/migracao'
+import { useUi } from './ui'
 import type { EstadoJogo } from '../game/modelo'
 
 export const CHAVE_SAVE = 'jornada-dos-campeoes:save'
@@ -31,11 +32,22 @@ export const useJogo = create<StoreJogo>()(
     }),
     {
       name: CHAVE_SAVE,
-      storage: createJSONStorage(() => localStorage),
+      // Se o navegador recusar a gravação (save grande demais), o jogo continua e avisa, sem travar a ação em andamento.
+      storage: createJSONStorage(() => ({
+        getItem: (k) => localStorage.getItem(k),
+        removeItem: (k) => localStorage.removeItem(k),
+        setItem: (k, v) => {
+          try {
+            localStorage.setItem(k, v)
+          } catch {
+            useUi.getState().avisar('Não foi possível salvar o jogo neste navegador (o save ficou grande demais). Exporte o save nas Configurações.', 'erro')
+          }
+        },
+      })),
       partialize: (s) => ({ jogo: s.jogo }),
       // Ao subir, o save guardado passa por migrarSave (10: imagens do Masters; 11: ranking pelos pontos; 12: perfil dos rivais;
-      // 13: equipes dos líderes de ginásio no nível mínimo; 14: titulares selecionados).
-      version: 14,
+      // 13: equipes dos líderes de ginásio no nível mínimo; 14: titulares selecionados; 15: histórico dos treinadores enxuto).
+      version: 15,
       // Saves de versões antigas do jogo são convertidos ao abrir.
       migrate: (salvo) => {
         const { jogo } = (salvo ?? {}) as { jogo?: unknown }

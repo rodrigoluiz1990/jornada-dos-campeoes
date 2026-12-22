@@ -60,12 +60,12 @@ export interface PartidaRival {
   venceu: boolean
   rankAntes: number
   rank: number
-  /** EXP que cada Pokémon dele ganhou na partida (pelos nocautes). Ausente nas partidas antigas. */
-  xp?: { dex: number; nivel: number; xp: number }[]
+  /** EXP que cada Pokémon dele ganhou na partida (pelos nocautes), como [espécie, EXP]. Ausente nas partidas antigas. */
+  xp?: [number, number][]
   /** Tipo da batalha; ausente = partida oficial (só as oficiais contam nas vitórias e derrotas). */
   contexto?: 'oficial' | 'ginasio' | 'elite' | 'selvagem'
-  /** Nome e imagem do adversário quando ele não é treinador do ranking (Pokémon selvagem). */
-  adversario?: { nome: string; avatar: string }
+  /** Nome e espécie do adversário quando ele não é treinador do ranking (Pokémon selvagem). */
+  adversario?: { nome: string; dex?: number }
 }
 
 export interface Rival {

@@ -261,6 +261,5 @@ function encontro(s: EstadoJogo, r: Rival, e: { dex: number; nivel: number; shin
   const selvagem = criarPokemon(e.dex, e.nivel)
   if (e.shiny) selvagem.shiny = true
   const nome = `${especie(e.dex).nome} selvagem`
-  const avatar = spriteHdUrl(e.dex, e.shiny)
-  lutar(s, r, ordem, { nome, avatar, equipe: [selvagem] }, XP_SELVAGEM, hp, data, { contexto: 'selvagem', adversarioId: '', adversario: { nome, avatar } })
+  lutar(s, r, ordem, { nome, avatar: spriteHdUrl(e.dex, e.shiny), equipe: [selvagem] }, XP_SELVAGEM, hp, data, { contexto: 'selvagem', adversarioId: '', adversario: { nome, dex: e.dex } })
 }

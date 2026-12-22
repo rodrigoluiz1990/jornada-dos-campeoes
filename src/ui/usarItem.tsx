@@ -9,10 +9,10 @@ const DURACAO_MS = 1100
 
 const VERBO = { batalha: 'Equipando', bagas: 'Equipando', tm: 'Ensinando', cura: 'Usando', evolucao: 'Usando', pokebolas: 'Usando' } as const
 
-/** Usa um item com a barra de carregamento: mostra o progresso e só aplica o item no fim. */
+/** Usa um item com a barra de carregamento: mostra o progresso e só aplica o item no fim (`aoTerminar` roda depois). */
 export function useUsarItem() {
   const acao = useAcao()
-  return (item: ItemId, uid?: string) => {
+  return (item: ItemId, uid?: string, aoTerminar?: () => void) => {
     const ui = useUi.getState()
     if (ui.usandoItem) return
     const info = itemInfo(item)
@@ -22,6 +22,7 @@ export function useUsarItem() {
     setTimeout(() => {
       acao((e) => usarItem(e, item, uid))
       useUi.getState().definirUsandoItem(null)
+      aoTerminar?.()
     }, DURACAO_MS)
   }
 }

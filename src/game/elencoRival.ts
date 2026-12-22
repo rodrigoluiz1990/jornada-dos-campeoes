@@ -78,7 +78,7 @@ export function darXpAoRival(r: Rival, lutaram: PokemonResumo[], xp: number[]): 
     const noElenco = elenco.includes(p) ? p : elenco.find((x) => !usados.has(x) && x.dex === p.dex && x.nivel === p.nivel)
     if (noElenco) usados.add(noElenco)
     if (ganho <= 0) return
-    ganhos.push({ dex: p.dex, nivel: p.nivel, xp: ganho })
+    ganhos.push([p.dex, ganho])
     if (noElenco) ganharXpResumo(noElenco, ganho)
   })
   if (ganhos.length) refazerEquipe(r)

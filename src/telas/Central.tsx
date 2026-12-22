@@ -1,10 +1,10 @@
-import type { ComponentType } from 'react'
-import { adversarioDaSemana, avancarAteDefesa, avancarSemana, dataAtual, defesasDaSemana, defesasDeHoje, jogarDefesa, jogarPartidaOficial } from '../game/acoes'
+import { useState, type ComponentType } from 'react'
+import { adversarioDaSemana, avancarAteDefesa, avancarSemana, dataAtual, defesasDaSemana, defesasDeHoje, jogarDefesa, jogarPartidaOficial, titulares } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
-import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
+import { Avatar, Botao, DivisaoTag, Modal } from '../ui/componentes'
 import FichaAberta from '../ui/FichaAberta'
 import IconePintado from '../ui/IconePintado'
 import TelaEvolucao from '../ui/TelaEvolucao'
@@ -52,6 +52,8 @@ export default function Central() {
   const s = useEstado()
   const { tela, ir, sairDoJogo, batalha, abrirFicha, preDefesa, prepararDefesa } = useUi()
   const acao = useAcao()
+  // Iniciar a partida oficial sem nenhum titular com HP é derrota por W.O.: pede confirmação antes.
+  const [confirmarWo, setConfirmarWo] = useState(false)
 
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
@@ -86,7 +88,8 @@ export default function Central() {
   const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null
   const naPreDefesa = tela === 'partida' && defesa !== undefined && preDefesa === defesa.id
   function continuar() {
-    if (naPrePartida) acao(jogarPartidaOficial)
+    if (naPrePartida && !titulares(s).some((p) => p.hpAtual > 0)) setConfirmarWo(true)
+    else if (naPrePartida) acao(jogarPartidaOficial)
     else if (rival) ir('partida')
     else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
     else if (defesa) prepararDefesa(defesa.id)
@@ -198,6 +201,26 @@ export default function Central() {
         </main>
       </div>
 
+      {confirmarWo && rival && (
+        <Modal titulo="Perder por W.O.?" aoFechar={() => setConfirmarWo(false)} largura="max-w-md">
+          <p className="text-sm text-slate-300">
+            Nenhum dos seus titulares tem HP para lutar. Se iniciar agora, você perde a partida oficial para {rival.nome} por W.O. (e os pontos da derrota). Cure a equipe com itens ou mude os
+            titulares antes.
+          </p>
+          <div className="flex justify-end gap-2 mt-4">
+            <Botao onClick={() => setConfirmarWo(false)}>Voltar e curar</Botao>
+            <Botao
+              variante="perigo"
+              onClick={() => {
+                setConfirmarWo(false)
+                acao(jogarPartidaOficial)
+              }}
+            >
+              Perder por W.O.
+            </Botao>
+          </div>
+        </Modal>
+      )}
       <FichaAberta />
       <CarregandoItem />
       {/* Fora da partida: as evoluções aparecem depois que a narração termina e o jogador sai dela. */}

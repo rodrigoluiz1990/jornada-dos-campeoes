@@ -4,6 +4,7 @@ import { ginasioAtivo } from '../game/ginasio'
 import { estadoDoRival } from '../game/estadoRival'
 import type { Rival } from '../game/modelo'
 import { formatarData, formatarDinheiro } from '../game/util'
+import { spriteHdUrl } from '../data/especies'
 import { useEstado } from '../store/jogo'
 import { useAtalhosFicha } from './AtalhosFicha'
 import { DivisaoTag, Modal } from './componentes'
@@ -112,7 +113,7 @@ function UltimasPartidas({ rival }: { rival: Rival }) {
   const s = useEstado()
   const linhas: LinhaPartida[] = [...(rival.partidas ?? [])].reverse().map((p) => ({
     ...p,
-    adversario: p.adversario ?? (p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null)),
+    adversario: p.adversario ? { nome: p.adversario.nome, avatar: p.adversario.dex ? spriteHdUrl(p.adversario.dex) : '' } : (p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null)),
     tipo: p.contexto && p.contexto !== 'oficial' ? TIPO_BATALHA[p.contexto] : undefined,
     // Fora das oficiais o rank não muda: não mostra.
     ...(p.contexto && p.contexto !== 'oficial' ? { rank: undefined, rankAntes: undefined } : {}),

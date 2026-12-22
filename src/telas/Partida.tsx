@@ -49,10 +49,14 @@ function PrePartida() {
   }
 
   if (!rival) {
+    // A partida desta semana já foi: se foi por W.O., diz isso (não houve batalha para assistir).
+    const ultima = s.historicoOficial.at(-1)
+    const wo = ultima && ultima.semana === s.semana && ultima.wo ? s.rivais.find((r) => r.id === ultima.rivalId)?.nome ?? 'o adversário' : null
     return (
       <>
         <TituloTela titulo="Partida" />
         <Painel>
+          {wo && <p className="text-center text-sm font-bold text-rose-300 mb-2">A partida desta semana foi perdida por W.O. para {wo}: nenhum titular tinha HP para lutar.</p>}
           <Vazio>Nenhuma partida pendente. Use CONTINUAR para avançar a semana.</Vazio>
           {s.ultimaBatalha && (
             <div className="text-center">
@@ -130,6 +134,15 @@ function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: stri
           </div>
         }
       />
+      {/* Sem nenhum titular com HP: a partida oficial vira derrota por W.O. (a defesa do ginásio não começa). */}
+      {meus.length === 0 && (
+        <div className="mb-4 p-3 rounded-xl bg-rose-500/15 border border-rose-500/50 text-sm text-rose-200 font-bold">
+          ⚠️ Nenhum dos seus titulares tem HP para lutar.{' '}
+          {tipo === 'Partida Oficial WCS'
+            ? 'Se iniciar assim, a partida é perdida por W.O. Use itens de cura (botão da Mochila em cada Pokémon) ou mude os titulares antes.'
+            : 'Use itens de cura ou mude os titulares antes de iniciar a defesa.'}
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />}>
           <div className={grade}>
@@ -281,7 +294,7 @@ function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void })
                   </div>
                   <div className="text-[11px] text-slate-400">{motivo ?? i.descricao}</div>
                 </div>
-                <Botao variante="sucesso" disabled={motivo !== null} onClick={() => usar(i.id, p.uid)}>
+                <Botao variante="sucesso" disabled={motivo !== null} onClick={() => usar(i.id, p.uid, aoFechar)}>
                   {i.efeito.tipo === 'mega' ? 'Equipar' : { batalha: 'Equipar', bagas: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
                 </Botao>
               </div>

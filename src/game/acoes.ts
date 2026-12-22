@@ -327,9 +327,6 @@ function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
   return falha(`Sem Pokémon em condições de lutar: derrota por W.O. para ${rival}.`)
 }
 
-// ---------- Capturas dos rivais ----------
-
-/** Chance por semana de um rival conquistar uma insígnia, pela classe (os mais fortes viajam e vencem mais). */
 // ---------- Avançar semana ----------
 
 export function avancarSemana(s: EstadoJogo): Resultado {

@@ -1,3 +1,4 @@
+import { compactarHistorico } from './rodada'
 import { golpeExiste } from '../data/golpes'
 import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
 import { avatarJogador, avatarUrl } from '../data/avatares'
@@ -244,5 +245,7 @@ export function migrarSave(dados: unknown): EstadoJogo {
   garantirPerfilRivais(s)
   ajustarLideres(s)
   garantirTitulares(s)
+  // Histórico dos treinadores enxuto (os saves com histórico longo passavam do limite do navegador).
+  for (const r of s.rivais ?? []) compactarHistorico(r)
   return s as EstadoJogo
 }
