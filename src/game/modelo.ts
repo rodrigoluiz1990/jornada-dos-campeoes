@@ -23,6 +23,8 @@ export interface Pokemon {
   tms: string[]
   /** Presente enquanto o Pokémon está no Centro de Treinamento; xp = total ganho neste treino. */
   treino?: { xp: number }
+  /** Escolhido para lutar (até MAX_TITULARES); a ordem entre os titulares é a do elenco. */
+  titular?: boolean
   /** Cores alternativas (1% de chance no inicial e nas capturas); só muda o visual. */
   shiny?: boolean
   /** Adorno equipado (id em data/adornos); só muda o visual. */
@@ -35,12 +37,18 @@ export interface Pokemon {
   captura?: { data: string; bola: string }
   /** Só na batalha: a forma Mega em que ele se transformou e a linha da narração em que isso aconteceu. */
   mega?: { id: number; nome: string; linha: number }
+  /** Só na batalha: evoluiu no meio dela (subiu ao nível de evoluir); antes da `linha` da narração, era a espécie `dexAntes`. */
+  evoluiuNaBatalha?: { linha: number; dexAntes: number; nomeAntes: string; tiposAntes: Tipo[]; adornoAntes?: string }
 }
 
 /** Pokémon de um treinador controlado pelo jogo; vira um Pokemon completo na hora da batalha. */
 export interface PokemonResumo {
   dex: number
   nivel: number
+  /** EXP acumulada para o próximo nível (Pokémon dos treinadores; a mesma tabela dos seus). */
+  xp?: number
+  /** Item segurado (Pokémon dos treinadores, ex.: o Exp. Share). */
+  item?: string | null
 }
 
 /** Partida oficial de um rival (contra outro rival na rodada da semana ou contra você). */
@@ -52,6 +60,12 @@ export interface PartidaRival {
   venceu: boolean
   rankAntes: number
   rank: number
+  /** EXP que cada Pokémon dele ganhou na partida (pelos nocautes). Ausente nas partidas antigas. */
+  xp?: { dex: number; nivel: number; xp: number }[]
+  /** Tipo da batalha; ausente = partida oficial (só as oficiais contam nas vitórias e derrotas). */
+  contexto?: 'oficial' | 'ginasio' | 'elite' | 'selvagem'
+  /** Nome e imagem do adversário quando ele não é treinador do ranking (Pokémon selvagem). */
+  adversario?: { nome: string; avatar: string }
 }
 
 export interface Rival {
@@ -63,8 +77,22 @@ export interface Rival {
   rank: number
   pontos: number
   avatar: string
-  /** Pokémon em campo: o parceiro e outros do elenco (`especies`), até o tamanho da classe, no nível da classe. */
+  /**
+   * Equipe que ele escolheu do `elenco`: os mais fortes, até o tamanho da classe. É a do modal e a das batalhas dele
+   * (a ordem de cada batalha ele escolhe na hora, conforme o adversário).
+   */
   equipe: PokemonResumo[]
+  /**
+   * Todos os Pokémon do treinador, com o nível e a EXP de cada um (sobem pelos nocautes nas batalhas, como os seus).
+   * Ausente em saves antigos: é montado da equipe e das espécies na primeira vez.
+   */
+  elenco?: PokemonResumo[]
+  /** Itens guardados (Pokébolas, Exp. Share sem uso), como a sua mochila. */
+  mochila?: Record<string, number>
+  /** Expedição que ele marcou: a semana, a região e a cidade de cada dia (segunda a sábado). */
+  expedicao?: { semana: number; regiao: string; roteiro: string[] } | null
+  /** Insígnias que ele conquistou de verdade, vencendo os líderes (as do perfil inicial são estimadas). */
+  conquistas?: InsigniaConquistada[]
   /** Elenco do personagem (dex); o primeiro é o parceiro. Cresce com capturas ao longo do jogo; a equipe em campo sai dele. */
   especies: number[]
   /** Dados da ficha, como os do jogador (estimados pela classe; o dinheiro cresce com os prêmios das partidas). */
@@ -126,7 +154,7 @@ export interface Expedicao {
   regiao: string
   semana: number
   encontros: Encontro[]
-  /** Dias de viagem já usados (uma cidade por dia, até DIAS_EXPEDICAO). */
+  /** Dias de viagem já usados (uma cidade por dia, de segunda a sábado: o dia N é N dias depois do domingo da semana). */
   dia: number
   /** Cidade (ou sede da liga) onde o treinador está; null antes da primeira viagem. */
   cidade: string | null
@@ -134,8 +162,10 @@ export interface Expedicao {
   batalhou: boolean
   /** Desafio da Elite 4 em andamento na sede da liga: quantos membros já venceu. */
   elite: number | null
-  /** Cidades escolhidas para visitar, na ordem; a primeira é o próximo destino. Ausente em saves antigos. */
+  /** Cidades escolhidas para visitar, uma por dia, na ordem (podem se repetir); a primeira é o próximo destino. Ausente em saves antigos. */
   trajeto?: string[]
+  /** Usou o Centro Pokémon hoje: o dia acabou (sem batalhas nem capturas até a próxima viagem). */
+  diaEncerrado?: boolean
   /** Cidades já visitadas, com o dia da viagem (para o calendário). Ausente em saves antigos. */
   visitadas?: { dia: number; cidade: string }[]
   /** Nomes dos Pokémon capturados na expedição (para o diário da volta). Ausente em saves antigos. */
@@ -289,6 +319,10 @@ export interface Planta {
 export interface EstadoLado {
   ativo: number
   hp: number[]
+  /** Só do lado do jogador: nível, EXP e HP máximo de cada Pokémon nesta linha (mudam quando ele sobe de nível no meio da batalha). */
+  nivel?: number[]
+  xp?: number[]
+  hpMax?: number[]
 }
 
 export interface LinhaBatalha {
@@ -296,7 +330,12 @@ export interface LinhaBatalha {
   destaque?: 'ko' | 'efetivo' | 'fraco' | 'fim' | 'info' | 'xp' | 'resumo'
   a: EstadoLado
   b: EstadoLado
+  /** Nesta linha um Pokémon do lado do jogador começa a evoluir: a narração para e mostra a evolução. */
+  evolucao?: { i: number; de: number; para: number; nome: string; shiny?: boolean }
 }
+
+/** O que aconteceu com um Pokémon do jogador na batalha, na ordem: EXP ganha ou evolução (para repetir na equipe real). */
+export type EventoBatalha = { xp: number } | { evolui: number }
 
 export interface LadoBatalha {
   nome: string
@@ -384,6 +423,8 @@ export interface EstadoJogo {
   evolucoes?: EvolucaoPendente[]
   /** Expedição marcada para começar na semana seguinte (região); ausente se não houver. */
   expedicaoAgendada?: string | null
+  /** Cidades da expedição marcada, uma por dia a partir de segunda (até sábado); ausente em saves antigos. */
+  trajetoAgendado?: string[]
   /** Ovos gerados no treino, esperando chocar (cada cidade visitada numa expedição conta um passo). */
   ovos?: Ovo[]
   /** Adornos comprados na Loja (ids); ausente em saves antigos. */

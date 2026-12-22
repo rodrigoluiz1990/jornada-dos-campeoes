@@ -3,6 +3,7 @@ import { artworkUrl, spriteHdUrl } from '../data/especies'
 import type { Batalha, LadoBatalha, LinhaBatalha } from '../game/modelo'
 import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { useCaixaVisivel } from './caixaVisivel'
+import { formaNoPasso } from './pokemonNoPasso'
 import { useConfig, type EstiloPartida } from '../store/config'
 import { ConfrontoJohto, PlacarFinal, type EstadoMoldura } from './confronto'
 
@@ -83,8 +84,8 @@ interface TemaSlot {
 
 /** Um Pokémon da equipe numa moldura (silhueta até entrar, apagado se nocauteado), com a barra de HP. */
 /**
- * `altura`: quando diferente da largura (`tam`), a moldura vira retângulo. `semVida`: sem a barra de HP, com o Pokémon
- * ocupando a moldura toda.
+ * `altura`: quando diferente da largura (`tam`), a moldura vira retângulo. `semVida`: o Pokémon ocupa a moldura toda
+ * (o HP de cada um fica no bloco das equipes, embaixo do placar).
  */
 function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, style }: {
   c: Cena
@@ -99,15 +100,14 @@ function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, sty
 }) {
   const estado = c.estado(lado, i)
   const p = c.batalha[lado].equipe[i]
-  const hp = c.linha[lado].hp[i] ?? 0
   const clip = FORMAS[forma]
   const raio = forma === 'circulo' ? '9999px' : forma === 'quadrado' ? '8px' : undefined
   const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
   const borda = estado === 'ativo' ? tema.ativo : tema.borda
-  const adorno = p?.adorno ? adornoInfo(p.adorno) : undefined
-  // Megaevoluído (a partir da linha em que aconteceu): a imagem da forma Mega; senão o adorno ou o sprite.
-  const mega = p?.mega && c.passo >= p.mega.linha ? p.mega.id : null
-  const url = p ? (mega ? spriteHdUrl(mega, p.shiny) : adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)) : ''
+  // A forma daquele passo (antes de evoluir na batalha, a anterior; megaevoluído, a Mega): o adorno ou o sprite.
+  const especieNoPasso = p ? formaNoPasso(p, c.passo) : undefined
+  const adorno = especieNoPasso?.adorno ? adornoInfo(especieNoPasso.adorno) : undefined
+  const url = p && especieNoPasso ? (adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(especieNoPasso.dex, p.shiny)) : ''
   const caixa = useCaixaVisivel(url, semVida && !!p)
   // Sem a barra de HP: a parte visível do sprite ocupa 90% do retângulo (descontada a borda), centralizada.
   let enquadrado: CSSProperties | undefined
@@ -144,11 +144,6 @@ function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, sty
           </div>
         )}
       </div>
-      {!semVida && (estado === 'normal' || estado === 'ativo') && p && (
-        <div className="absolute left-1/2 -translate-x-1/2 bottom-[8%] h-1.5 w-[60%] rounded bg-slate-950/80 overflow-hidden">
-          <div className="h-full" style={{ width: `${(hp / p.stats.hp) * 100}%`, backgroundColor: hp / p.stats.hp > 0.5 ? '#22c55e' : hp / p.stats.hp > 0.2 ? '#eab308' : '#ef4444' }} />
-        </div>
-      )}
     </div>
   )
 }
@@ -483,7 +478,7 @@ function Alola({ c }: { c: Cena }) {
     return (
       <div className="relative flex-1 min-w-64 min-h-64 overflow-hidden p-3 flex flex-col" style={{ background: l === 'a' ? 'linear-gradient(135deg, #fbbf24, #f97316)' : 'linear-gradient(135deg, #38bdf8, #6366f1)' }}>
         {ativo && c.linha[l].hp[c.linha[l].ativo] > 0 && (
-          <img src={artworkUrl(ativo.mega && c.passo >= ativo.mega.linha ? ativo.mega.id : ativo.dex, ativo.shiny)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
+          <img src={artworkUrl(formaNoPasso(ativo, c.passo).dex, ativo.shiny)} alt="" className={`absolute bottom-0 h-[78%] object-contain opacity-90 ${l === 'a' ? 'right-0 -scale-x-100' : 'left-0'}`} />
         )}
         <div className={`relative flex items-center gap-2 ${l === 'b' ? 'flex-row-reverse' : ''}`}>
           <Retrato lado={c.batalha[l]} tam={84} forma="circulo" borda="#fff" fundo="#ffffff55" />

@@ -45,7 +45,7 @@ export default function NovoJogo() {
           <div className="space-y-4">
             <div className="space-y-2">
               <span className="block text-xs font-bold text-slate-300 mb-1">Avatar</span>
-              <Avatar src={avatar} tamanho={64} className="w-16 h-16 min-w-16 min-h-16 max-w-16 max-h-16" />
+              <Avatar src={avatar} tamanho={64} />
               <div className="grid grid-cols-5 gap-1.5 max-h-48 overflow-y-auto p-1">
                 {AVATARES_JOGADOR.map((url) => (
                   <button
@@ -54,7 +54,7 @@ export default function NovoJogo() {
                     onClick={() => setAvatar(url)}
                     className={`aspect-square rounded-xl border-2 ${avatar === url ? 'border-rose-500' : 'border-transparent hover:border-slate-600'}`}
                   >
-                    <Avatar src={url} tamanho={40} className="w-full h-full aspect-square" />
+                    <Avatar src={url} tamanho={40} className="mx-auto" />
                   </button>
                 ))}
               </div>

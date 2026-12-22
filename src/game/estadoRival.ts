@@ -11,6 +11,19 @@ function ligasDoRival(r: Rival): Liga[] {
 }
 
 /**
+ * Insígnias do treinador: as que ele conquistou vencendo os líderes e, para completar o número do perfil (as de antes do
+ * começo do jogo), as estimadas, estojo por estojo (a região dele primeiro).
+ */
+export function insigniasDoRival(s: EstadoJogo, r: Rival): InsigniaConquistada[] {
+  const inicio = somarDias(s.data, -7 * (s.semana - 1))
+  const reais = r.conquistas ?? []
+  const vagas = ligasDoRival(r).flatMap((l) => l.ginasios.map((g) => ({ l, g }))).filter(({ g }) => !reais.some((i) => i.id === g.insignia.id))
+  const n = Math.min(Math.max(0, r.insignias - reais.length), vagas.length)
+  const estimadas = vagas.slice(0, n).map(({ l, g }, k) => ({ id: g.insignia.id, regiao: l.regiao, cidade: g.cidade, lider: g.lider, data: somarDias(inicio, -(n - k) * 21) }))
+  return [...estimadas, ...reais]
+}
+
+/**
  * O jogo visto por um rival, para as telas da ficha dele (Insígnias, Hall da Fama, Carreira e Conquistas).
  * As insígnias saem das ligas oficiais, estojo por estojo (a região dele primeiro), até o número que ele tem; cada
  * liga vencida vira um registro no Hall da Fama com a equipe atual. As datas são estimadas, antes do início do jogo.
@@ -18,15 +31,7 @@ function ligasDoRival(r: Rival): Liga[] {
  */
 export function estadoDoRival(s: EstadoJogo, r: Rival): EstadoJogo {
   const inicio = somarDias(s.data, -7 * (s.semana - 1))
-  const vagas = ligasDoRival(r).flatMap((l) => l.ginasios.map((g) => ({ l, g })))
-  const n = Math.min(r.insignias, vagas.length)
-  const insignias: InsigniaConquistada[] = vagas.slice(0, n).map(({ l, g }, k) => ({
-    id: g.insignia.id,
-    regiao: l.regiao,
-    cidade: g.cidade,
-    lider: g.lider,
-    data: somarDias(inicio, -(n - k) * 21),
-  }))
+  const insignias = insigniasDoRival(s, r)
   const completas = ligasDoRival(r).filter((l) => l.ginasios.every((g) => insignias.some((i) => i.id === g.insignia.id)))
   const hallDaFama: RegistroHallDaFama[] = completas.slice(0, r.ligas).map((l) => ({
     id: `hall_${r.id}_${l.regiao}`,
@@ -37,7 +42,8 @@ export function estadoDoRival(s: EstadoJogo, r: Rival): EstadoJogo {
     treinador: { nome: r.nome, avatar: r.avatar, rank: r.rank },
     equipe: r.equipe.map((p) => ({ dex: p.dex, nome: especie(p.dex).nome, nivel: p.nivel })),
   }))
-  const partidas = r.partidas ?? []
+  // Só as partidas oficiais (as outras batalhas aparecem no histórico do modal, com o tipo).
+  const partidas = (r.partidas ?? []).filter((p) => !p.contexto || p.contexto === 'oficial')
   // Você aparece como adversário nas partidas dele: entra na lista de rivais com o id 'jogador'.
   const voce = { ...s.jogador, id: 'jogador', titulo: 'Treinador', equipe: [], especies: [] } as unknown as Rival
   const lider = LIGAS.some((l) => l.ginasios.some((g) => g.lider === r.nome))

@@ -17,7 +17,7 @@ export default function Licenca() {
 
   return (
     <>
-      <TituloTela titulo="Ginásio" subtitulo="Para fundar um ginásio você precisa da Licença de Líder da Liga Pokémon." />
+      <TituloTela titulo="Ginásio" />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Painel titulo="📜 Licença de Líder de Ginásio">
           <ul className="space-y-3 text-sm">

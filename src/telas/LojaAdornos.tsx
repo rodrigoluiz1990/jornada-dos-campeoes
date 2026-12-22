@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ADORNOS, imagemAdorno, type Adorno } from '../data/adornos'
 import { especie } from '../data/especies'
 import { comprarAdorno, equiparAdorno } from '../game/acoes'
@@ -22,7 +22,8 @@ const POR_PAGINA = 40
 const normalizar = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 /** Aba de adornos da Loja: todos os adornos de todas as espécies, com filtro por origem e busca pelo nome do Pokémon. */
-export default function LojaAdornos() {
+/** `abasPrincipais`: as abas da Loja (Itens / Adornos), na mesma linha dos filtros dos adornos. */
+export default function LojaAdornos({ abasPrincipais }: { abasPrincipais?: ReactNode }) {
   const s = useEstado()
   const acao = useAcao()
   const [origem, setOrigem] = useState<Origem>('todas')
@@ -36,12 +37,14 @@ export default function LojaAdornos() {
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-4">
+        {abasPrincipais}
+        <div className="ml-auto flex flex-wrap items-center gap-2">
         <Abas
           abas={[
             { id: 'todas', rotulo: 'Todos' },
-            { id: 'go', rotulo: 'Pokémon GO' },
-            { id: 'unite', rotulo: 'Pokémon UNITE' },
+            { id: 'go', rotulo: 'GO' },
+            { id: 'unite', rotulo: 'UNITE' },
           ]}
           atual={origem}
           aoMudar={(o) => {
@@ -50,16 +53,16 @@ export default function LojaAdornos() {
           }}
         />
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500">{lista.length} adornos</span>
           <input
             value={busca}
             onChange={(e) => {
               setBusca(e.target.value)
               setLimite(POR_PAGINA)
             }}
-            placeholder="🔍 Buscar Pokémon..."
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-forte w-56"
+            placeholder={`🔍 Buscar entre ${lista.length} adornos`}
+            className="h-[42px] px-3 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte w-48"
           />
+        </div>
         </div>
       </div>
 
@@ -95,7 +98,7 @@ export default function LojaAdornos() {
                       onClick={() => acao((e) => equiparAdorno(e, p.uid, p.adorno === a.id ? null : a.id))}
                       title={p.adorno === a.id ? 'Clique para tirar' : undefined}
                     >
-                      {p.adorno === a.id ? `✓ Em ${p.nome} Nv. ${p.nivel}` : `Usar em ${p.nome} Nv. ${p.nivel}`}
+                      {p.adorno === a.id ? `✓ Em ${p.nome} Lv. ${p.nivel}` : `Usar em ${p.nome} Lv. ${p.nivel}`}
                     </Botao>
                   ))
                 )}

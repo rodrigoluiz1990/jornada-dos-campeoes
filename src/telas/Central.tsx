@@ -6,6 +6,7 @@ import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
 import { Avatar, Botao, DivisaoTag } from '../ui/componentes'
 import FichaAberta from '../ui/FichaAberta'
+import IconePintado from '../ui/IconePintado'
 import TelaEvolucao from '../ui/TelaEvolucao'
 import { CarregandoItem } from '../ui/usarItem'
 import { useAcao } from '../ui/useAcao'
@@ -32,7 +33,7 @@ interface ItemMenu {
 }
 
 const MENU: ItemMenu[] = [
-  { id: 'painel', rotulo: 'Painel', icone: '🏠', tela: PainelResumo },
+  { id: 'painel', rotulo: 'Home', icone: '🏠', tela: PainelResumo },
   { id: 'elenco', rotulo: 'Pokémons', icone: '📋', tela: Elenco },
   { id: 'treinamento', rotulo: 'Treinamento', icone: '🏋️', tela: Treinamento },
   { id: 'calendario', rotulo: 'Calendário', icone: '📅', tela: Calendario },
@@ -103,27 +104,30 @@ export default function Central() {
               <Avatar src={s.jogador.avatar} />
             </button>
             <div>
-              {/* Nome em cima; embaixo, a classe e o rank (e o selo de líder, se tiver ginásio). */}
+              {/* Nome em cima; embaixo, a classe e o rank; com ginásio, o selo de líder numa linha própria. */}
               <div className="font-black text-forte leading-tight">{s.jogador.nome}</div>
               <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <DivisaoTag rank={s.jogador.rank} />
                 <span className="text-[11px] text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
-                {ginasioAtivo(s.ginasio) && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-purple-500/20 text-purple-300 border-purple-500/40">
-                    🏛️ Líder • {s.ginasio.tipo}
-                  </span>
-                )}
               </div>
+              {ginasioAtivo(s.ginasio) && (
+                <div className="mt-1">
+                  <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-purple-500/20 text-purple-300 border-purple-500/40">
+                    <IconePintado id="ginasio" emoji="🏛️" tamanho={16} className="-my-1 align-middle" /> Líder do Ginásio de {s.ginasio.cidade} • {s.ginasio.tipo}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
+          {/* Dinheiro, data e botões na mesma altura. */}
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => ir('financas')}
               title="Ver as finanças"
-              className="cursor-pointer flex items-center gap-2 px-4 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+              className="cursor-pointer flex items-center gap-2 h-12 px-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
             >
-              <span className="text-xl leading-none">💰</span>
+              <IconePintado id="financas" emoji="💰" tamanho={32} classeEmoji="text-xl leading-none" />
               <span className="text-xl font-black text-emerald-400 tabular-nums">{formatarDinheiro(s.jogador.dinheiro)}</span>
             </button>
             {/* Data de hoje e semana, ao lado do botão que faz o tempo andar; o clique abre o Calendário. */}
@@ -131,9 +135,9 @@ export default function Central() {
               type="button"
               onClick={() => ir('calendario')}
               title="Ver o calendário"
-              className="cursor-pointer flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
+              className="cursor-pointer flex items-center gap-2 h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
             >
-              <span className="text-xl leading-none">📅</span>
+              <IconePintado id="calendario" emoji="📅" tamanho={32} classeEmoji="text-xl leading-none" />
               <span className="leading-tight">
                 <span className="block text-sm font-black text-forte tabular-nums">{formatarData(dataAtual(s))}</span>
                 <span className="block text-[10px] font-bold text-sky-300">Semana {s.semana}</span>
@@ -141,13 +145,17 @@ export default function Central() {
             </button>
             <Botao
               variante="sucesso"
-              className="px-6 py-2.5 text-sm"
+              className="h-12 px-6 py-0 text-sm"
               onClick={continuar}
               title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? '🏛️ Defender ginásio' : 'CONTINUAR ▶'}
+              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <IconePintado id="ginasio" emoji="🏛️" tamanho={24} /> Defender ginásio
+                </span>
+              ) : 'CONTINUAR ▶'}
             </Botao>
-            <Botao className="px-4 py-2.5 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
+            <Botao className="h-12 px-4 py-0 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
               Sair
             </Botao>
           </div>
@@ -170,7 +178,14 @@ export default function Central() {
               >
                 {/* Selecionado: barra acesa na borda esquerda, com brilho. */}
                 {ativo && <span className="absolute left-0 inset-y-1.5 w-1 rounded-full bg-rose-400 shadow-[0_0_10px_2px_rgba(251,113,133,0.7)]" />}
-                <span className={`w-6 shrink-0 text-center text-base leading-none ${ativo ? 'drop-shadow-[0_0_6px_rgba(251,113,133,0.9)]' : ''}`}>{m.icone}</span>
+                <IconePintado
+                  id={m.id}
+                  emoji={m.icone}
+                  tamanho={32}
+                  className={`shrink-0 ${ativo ? 'drop-shadow-[0_0_6px_rgba(251,113,133,0.9)]' : ''}`}
+                  classeEmoji="w-6 text-center text-base leading-none"
+                  classeImagem="-my-1"
+                />
                 <span className="flex-1 whitespace-nowrap text-left">{m.rotulo}</span>
                 {contador > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{contador}</span>}
               </button>

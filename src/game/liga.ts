@@ -1,42 +1,28 @@
 import { criarPokemon } from './pokemon'
 import { CHANCE_SHINY } from '../data/especies'
 import { CIDADES } from '../data/regioes'
-import { ESPECIES_COMUNS, especie, especiesDaRegiao } from '../data/especies'
+import { ESPECIES_COMUNS } from '../data/especies'
 import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '../data/ligas'
 import type { Tipo } from '../data/tipos'
-import { montarEquipe } from '../data/treinadores'
+import { NIVEL_MINIMO_LIDER } from '../data/treinadores'
 import {
-  aplicarResultadoEquipe, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
+  aplicarResultadoEquipe, entrarNoElenco, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
-import { deResumo } from './pokemon'
-import { formatarDinheiro, inteiro, limitar, novoId, somarDias, sortear } from './util'
+import { darXpAoRival, ordemContra, pokemonDoResumo } from './elencoRival'
+import { desafiadoNoDia, emCasa } from './npc'
+import { registrarPartidaRival } from './rodada'
+import { formatarData, formatarDinheiro, novoId, somarDias } from './util'
 
-/** Dias de viagem numa expedição: uma cidade por dia. */
-export const DIAS_EXPEDICAO = 7
+/** Dias de viagem numa expedição: uma cidade por dia, de segunda a sábado (o domingo é da partida oficial). */
+export const DIAS_EXPEDICAO = 6
+
+/** Nome curto de cada dia da semana (0 = domingo). */
+export const NOMES_DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 /** Quanto abaixo do nível do líder a equipe pode estar antes de ele recusar a batalha. */
 const TOLERANCIA_NIVEL = 5
-
-// ---------- Força dos líderes ----------
-
-/**
- * Nível dos Pokémon dos líderes: sobe com o total de insígnias do jogador (de todas as regiões), como no anime,
- * em que o líder escolhe a equipe conforme as insígnias do desafiante. A primeira é nível 10; perto de 95 no fim.
- */
-export function nivelDoLider(totalInsignias: number): number {
-  return Math.round(10 + 85 * (1 - Math.exp(-totalInsignias / 14)))
-}
-
-export function tamanhoEquipeLider(totalInsignias: number): number {
-  return limitar(2 + Math.floor(totalInsignias / 2), 2, 6)
-}
-
-/** Nível do membro `i` (0 a 3) da Elite 4: um pouco acima do último ginásio, crescendo a cada membro. */
-export function nivelDaElite(totalInsignias: number, i: number): number {
-  return limitar(nivelDoLider(totalInsignias) + 3 + i * 2, 10, 100)
-}
 
 /** Média de nível dos titulares mais fortes; posições vazias contam como zero (equipe pequena é equipe fraca). */
 export function forcaDaEquipe(s: EstadoJogo, tamanho: number): number {
@@ -49,33 +35,19 @@ function personagem(s: EstadoJogo, nome: string): Rival | undefined {
   return s.rivais.find((r) => r.nome === nome)
 }
 
-/** Tipo que mais aparece no elenco (para completar a equipe de quem não é de um tipo só). */
-function tipoPredominante(especies: number[]): Tipo {
-  const conta = new Map<Tipo, number>()
-  for (const dex of especies) for (const t of especie(dex).tipos) conta.set(t, (conta.get(t) ?? 0) + 1)
-  return [...conta.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'Normal'
+/**
+ * Equipe de um líder ou membro da Elite 4: a dele (a do modal, a mesma das partidas oficiais). Sem o personagem no
+ * ranking, Pokémon do tipo dele no nível mínimo de líder.
+ */
+export function equipeDoTreinador(s: EstadoJogo, nome: string, tipo: Tipo | null = null): PokemonResumo[] {
+  const p = personagem(s, nome)
+  if (p?.equipe.length) return p.equipe
+  const doTipo = ESPECIES_COMUNS.filter((e) => e.tier === 3 && (!tipo || e.tipos.includes(tipo))).slice(0, 6)
+  return doTipo.map((e) => ({ dex: e.dex, nivel: NIVEL_MINIMO_LIDER }))
 }
 
-/**
- * Equipe de um líder ou membro da Elite 4: o parceiro e outros do próprio elenco; se o elenco for menor que a
- * equipe, completa com Pokémon do tipo dele, nativos da região quando possível (mais evoluídos quanto maior o nível).
- */
-function equipeDaLiga(especies: number[], tipo: Tipo, regiao: string, nivel: number, tamanho: number): PokemonResumo[] {
-  const dexes = montarEquipe(especies, tamanho)
-  const tier = nivel < 22 ? 1 : nivel < 42 ? 2 : 3
-  const doTipo = (lista: typeof ESPECIES_COMUNS) => lista.filter((e) => e.tipos.includes(tipo) && !dexes.includes(e.dex))
-  while (dexes.length < tamanho) {
-    const nativos = doTipo(especiesDaRegiao(regiao))
-    const todos = doTipo(ESPECIES_COMUNS)
-    // Prefere o estágio que combina com o nível; se faltar, qualquer um abaixo dele.
-    const opcoes = [nativos.filter((e) => e.tier === tier), todos.filter((e) => e.tier === tier), nativos.filter((e) => e.tier <= tier), todos.filter((e) => e.tier <= tier)]
-    const pool = opcoes.find((o) => o.length > 0)
-    if (!pool) break
-    dexes.push(sortear(pool).dex)
-  }
-  // O parceiro (o primeiro) vem um pouco mais forte.
-  return dexes.map((dex, i) => ({ dex, nivel: limitar(nivel + (i === 0 ? 2 : inteiro(-2, 0)), 3, 100) }))
-}
+/** Nível médio de uma equipe (o que o desafio pede da sua). */
+const nivelMedio = (equipe: PokemonResumo[]) => Math.round(equipe.reduce((t, p) => t + p.nivel, 0) / Math.max(1, equipe.length))
 
 // ---------- Consultas ----------
 
@@ -99,9 +71,61 @@ export function destinosDaRegiao(regiao: string): string[] {
   return liga ? [...cidades, liga.sede] : cidades
 }
 
-/** Data do dia da expedição (o dia 1 é o primeiro dia da semana). */
+/** Data do dia da expedição: a semana começa no domingo, e o dia 1 da viagem é a segunda. */
 function dataDoDia(s: EstadoJogo): string {
-  return somarDias(s.data, Math.max(0, (s.expedicao?.dia ?? 1) - 1))
+  return somarDias(s.data, s.expedicao?.dia ?? 0)
+}
+
+/** Por que a cidade não pode entrar no roteiro da região (null se pode). */
+export function motivoDestino(s: EstadoJogo, regiao: string, destino: string): string | null {
+  if (!destinosDaRegiao(regiao).includes(destino)) return `${destino} não fica em ${regiao}.`
+  const liga = ligaDaRegiao(regiao)
+  if (liga?.sede === destino && !eliteLiberada(s, liga)) return `A ${liga.nomeElite} só recebe quem tem as 8 insígnias de ${regiao}.`
+  return null
+}
+
+// ---------- Roteiro da expedição ----------
+
+/**
+ * Marca a expedição para a semana seguinte, com o roteiro: uma cidade por dia a partir de segunda (até sábado); a mesma
+ * cidade pode aparecer em dias diferentes. Ela começa quando a semana virar.
+ */
+export function agendarExpedicao(s: EstadoJogo, regiao: string, roteiro: string[]): Resultado {
+  if (destinosDaRegiao(regiao).length === 0) return falha('Região desconhecida.')
+  if (s.expedicao) return falha(`Você já está em expedição em ${s.expedicao.regiao}.`)
+  if (roteiro.length === 0) return falha('Escolha a cidade de pelo menos um dia.')
+  if (roteiro.length > DIAS_EXPEDICAO) return falha(`A expedição tem ${DIAS_EXPEDICAO} dias, de segunda a sábado.`)
+  for (const c of roteiro) {
+    const motivo = motivoDestino(s, regiao, c)
+    if (motivo) return falha(motivo)
+  }
+  s.expedicaoAgendada = regiao
+  s.trajetoAgendado = [...roteiro]
+  const dias = roteiro.length === 1 ? '1 dia (segunda)' : `${roteiro.length} dias, de segunda a ${NOMES_DIAS[roteiro.length].toLowerCase()}`
+  return ok(`Expedição em ${regiao} marcada para a semana ${s.semana + 1}: ${dias}.`)
+}
+
+/** Põe uma cidade no fim do trajeto da expedição em andamento (pode repetir; um dia por cidade, até sábado). */
+export function escolherCidade(s: EstadoJogo, cidade: string): Resultado {
+  const exp = s.expedicao
+  if (!exp) return falha('Você não está em expedição.')
+  const trajeto = exp.trajeto ?? []
+  if (exp.dia + trajeto.length >= DIAS_EXPEDICAO) return falha('O trajeto já ocupa todos os dias até sábado.')
+  const motivo = motivoDestino(s, exp.regiao, cidade)
+  if (motivo) return falha(motivo)
+  exp.trajeto = [...trajeto, cidade]
+  const dia = exp.dia + exp.trajeto.length
+  return ok(`${cidade} entrou no trajeto (${NOMES_DIAS[dia]}, ${formatarData(somarDias(s.data, dia))}).`)
+}
+
+/** Tira do trajeto a parada na posição `indice`. */
+export function tirarDoTrajeto(s: EstadoJogo, indice: number): Resultado {
+  const exp = s.expedicao
+  if (!exp) return falha('Você não está em expedição.')
+  const cidade = (exp.trajeto ?? [])[indice]
+  if (cidade === undefined) return falha('Essa parada não está no trajeto.')
+  exp.trajeto = (exp.trajeto ?? []).filter((_, i) => i !== indice)
+  return ok(`${cidade} saiu do trajeto.`)
 }
 
 export interface InfoDesafio {
@@ -116,10 +140,10 @@ export interface InfoDesafio {
 
 /** O que o jogador sabe do líder antes de pedir a batalha. */
 export function infoLider(s: EstadoJogo, g: GinasioOficial): InfoDesafio {
-  const total = s.insignias.length
-  const nivel = nivelDoLider(total)
-  const tamanho = tamanhoEquipeLider(total)
   const p = personagem(s, g.lider)
+  const equipe = equipeDoTreinador(s, g.lider, g.insignia.tipo)
+  const nivel = nivelMedio(equipe)
+  const tamanho = equipe.length
   const forca = forcaDaEquipe(s, tamanho)
   return {
     nome: g.lider,
@@ -127,8 +151,11 @@ export function infoLider(s: EstadoJogo, g: GinasioOficial): InfoDesafio {
     titulo: `Líder de ${g.cidade}`,
     nivel,
     tamanho,
-    recusa:
-      forca < nivel - TOLERANCIA_NIVEL
+    recusa: p && !emCasa(s, p)
+      ? `${g.lider} está viajando nesta semana: o ginásio de ${g.cidade} está fechado.`
+      : p && desafiadoNoDia(p, dataDoDia(s))
+        ? `${g.lider} já recebeu um desafiante hoje. Volte em outro dia.`
+      : forca < nivel - TOLERANCIA_NIVEL
         ? `${g.lider}: "Sua equipe ainda não está pronta para a ${g.insignia.nome}. Volte com ${tamanho} Pokémon perto do nível ${nivel}."`
         : null,
   }
@@ -137,15 +164,17 @@ export function infoLider(s: EstadoJogo, g: GinasioOficial): InfoDesafio {
 export function infoElite(s: EstadoJogo, liga: Liga, i: number): InfoDesafio {
   const nome = liga.elite[i]
   const p = personagem(s, nome)
-  const nivel = nivelDaElite(s.insignias.length, i)
-  const forca = forcaDaEquipe(s, 6)
+  const equipe = equipeDoTreinador(s, nome)
+  const nivel = nivelMedio(equipe)
+  const tamanho = equipe.length
+  const forca = forcaDaEquipe(s, tamanho)
   return {
     nome,
     avatar: p?.avatar ?? '',
     titulo: p?.titulo ?? liga.nomeElite,
     nivel,
-    tamanho: 6,
-    recusa: forca < nivel - TOLERANCIA_NIVEL ? `${nome}: "Volte quando a sua equipe tiver 6 Pokémon perto do nível ${nivel}."` : null,
+    tamanho,
+    recusa: p && !emCasa(s, p) ? `${nome} está viajando nesta semana.` : i === 0 && liga.elite.some((n) => { const m = personagem(s, n); return m && desafiadoNoDia(m, dataDoDia(s)) }) ? `A ${liga.nomeElite} já recebeu um desafiante hoje. Volte em outro dia.` : forca < nivel - TOLERANCIA_NIVEL ? `${nome}: "Volte quando a sua equipe tiver ${tamanho} Pokémon perto do nível ${nivel}."` : null,
   }
 }
 
@@ -159,7 +188,7 @@ export function avancarOvos(s: EstadoJogo): string[] {
     if (o.cidades > 0) continue
     const p = criarPokemon(o.dex, 1)
     if (Math.random() < CHANCE_SHINY) p.shiny = true
-    s.equipe.push(p)
+    entrarNoElenco(s, p)
     nasceram.push(`${p.shiny ? '✨ ' : ''}${p.nome}`)
     enviarMensagem(s, 'Centro de Treinamento', `O ovo chocou: ${p.nome}!`, `Depois de ${CIDADES_PARA_CHOCAR} cidades, nasceu um ${p.nome}${p.shiny ? ' shiny' : ''}. Ele já está no seu elenco.`)
   }
@@ -172,46 +201,61 @@ export function viajarPara(s: EstadoJogo, destino: string): Resultado {
   const exp = s.expedicao
   if (!exp) return falha('Você não está em expedição.')
   if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de viajar.')
-  if (exp.dia >= DIAS_EXPEDICAO) return falha('Os dias da expedição acabaram. Use CONTINUAR para voltar para casa.')
-  if (destino === exp.cidade) return falha(`Você já está em ${destino}.`)
-  if (!destinosDaRegiao(exp.regiao).includes(destino)) return falha('Destino fora da região.')
-  const liga = ligaDaRegiao(exp.regiao)
-  const sede = liga?.sede === destino
-  if (sede && !eliteLiberada(s, liga!)) return falha(`A ${liga!.nomeElite} só recebe quem tem as 8 insígnias de ${exp.regiao}.`)
+  if (exp.dia >= DIAS_EXPEDICAO) return falha('Os dias da expedição acabaram (ela vai até sábado). Use CONTINUAR para voltar para casa.')
+  const motivo = motivoDestino(s, exp.regiao, destino)
+  if (motivo) return falha(motivo)
+  // Ficar na mesma cidade também gasta o dia: novos selvagens, nova batalha e o Centro Pokémon de novo.
+  const sede = ligaDaRegiao(exp.regiao)?.sede === destino
   exp.dia += 1
   exp.cidade = destino
   exp.batalhou = false
+  exp.diaEncerrado = false
   exp.elite = sede ? 0 : null
-  exp.trajeto = (exp.trajeto ?? []).filter((c) => c !== destino)
+  const trajeto = exp.trajeto ?? []
+  const parada = trajeto.indexOf(destino)
+  exp.trajeto = parada >= 0 ? trajeto.filter((_, i) => i !== parada) : trajeto
   exp.visitadas = [...(exp.visitadas ?? []), { dia: exp.dia, cidade: destino }]
   exp.encontros = gerarEncontros(s, exp.regiao, destino)
   const chocados = avancarOvos(s)
-  return ok(`Dia ${exp.dia}: você chegou a ${destino}.${chocados.length ? ` 🥚 Chocou: ${chocados.join(', ')}!` : ''}`)
+  return ok(`${NOMES_DIAS[exp.dia]}, ${formatarData(somarDias(s.data, exp.dia))}: você chegou a ${destino}.${chocados.length ? ` 🥚 Chocou: ${chocados.join(', ')}!` : ''}`)
 }
 
-/** Centro Pokémon da cidade: recupera o HP de toda a equipe, de graça. Na liga, só antes do primeiro duelo. */
+/**
+ * Centro Pokémon da cidade: recupera o HP de toda a equipe, de graça, uma vez por dia; depois dele o dia acaba (sem
+ * batalhas nem capturas até a próxima viagem). Na liga, só antes do primeiro duelo.
+ */
 export function usarCentroPokemon(s: EstadoJogo): Resultado {
   const exp = s.expedicao
   if (!exp?.cidade) return falha('Viaje até uma cidade para usar o Centro Pokémon.')
+  if (exp.diaEncerrado) return falha('O Centro Pokémon já foi usado hoje: siga viagem amanhã.')
   if (exp.elite !== null && exp.elite > 0) return falha('No meio do desafio da liga não há como voltar ao Centro Pokémon.')
   s.equipe.forEach((p) => (p.hpAtual = p.stats.hp))
-  return ok('Enfermeira Joy: "Seus Pokémon estão totalmente recuperados!"')
+  exp.diaEncerrado = true
+  return ok('Enfermeira Joy: "Seus Pokémon estão totalmente recuperados!" A equipe descansa e o dia acaba.')
 }
 
 function podeBatalhar(s: EstadoJogo): Resultado | null {
   const exp = s.expedicao
   if (!exp?.cidade) return falha('Viaje até uma cidade primeiro.')
-  if (exp.batalhou) return falha('Você já batalhou hoje. Viaje para outra cidade e volte em outro dia.')
+  if (exp.diaEncerrado) return falha('O dia acabou depois do Centro Pokémon: siga viagem para continuar.')
+  if (exp.batalhou) return falha('Você já batalhou hoje. Viaje e volte em outro dia (pode ser a mesma cidade amanhã).')
   if (!titulares(s).some((p) => p.hpAtual > 0)) return falha('Nenhum titular com HP. Passe no Centro Pokémon.')
   return null
 }
 
-function ladoDaLiga(s: EstadoJogo, nome: string, detalhe: string, nivel: number, tamanho: number, tipo: Tipo | null): LadoBatalha {
-  const regiao = s.expedicao!.regiao
+/** Lado do líder ou da Elite 4: ele escolhe a ordem contra quem você coloca na frente. `lutam` volta para dar a EXP. */
+function ladoDaLiga(s: EstadoJogo, nome: string, detalhe: string, tipo: Tipo | null, seuPrimeiro?: { dex: number }): { lado: LadoBatalha; lutam: PokemonResumo[] } {
   const p = personagem(s, nome)
-  const especies = p?.especies ?? []
-  const equipe = equipeDaLiga(especies, tipo ?? (especies.length ? tipoPredominante(especies) : 'Normal'), regiao, nivel, tamanho)
-  return { nome, avatar: p?.avatar ?? '', detalhe, equipe: equipe.map(deResumo) }
+  const lutam = ordemContra(equipeDoTreinador(s, nome, tipo), seuPrimeiro)
+  return { lado: { nome, avatar: p?.avatar ?? '', detalhe, equipe: lutam.map(pokemonDoResumo) }, lutam }
+}
+
+/** O líder ou membro da Elite 4 ganha a EXP dos nocautes que fez em você, e a batalha vai para o histórico dele. */
+function registrarNoTreinador(s: EstadoJogo, nome: string, lutam: PokemonResumo[], xpB: number[], venceuEle: boolean, contexto: 'ginasio' | 'elite', data: string): void {
+  const p = personagem(s, nome)
+  if (!p) return
+  const xp = darXpAoRival(p, lutam, xpB)
+  registrarPartidaRival(p, { data, semana: s.semana, adversarioId: 'jogador', venceu: venceuEle, rankAntes: p.rank, rank: p.rank, xp, contexto })
 }
 
 /** Pede a batalha ao líder do ginásio da cidade. Ele recusa se a equipe for fraca demais. */
@@ -228,8 +272,9 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   exp.batalhou = true
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
-  const ladoB = ladoDaLiga(s, g.lider, `${info.titulo} • ${g.insignia.nome}`, info.nivel, info.tamanho, g.insignia.tipo)
+  const { lado: ladoB, lutam } = ladoDaLiga(s, g.lider, `${info.titulo} • ${g.insignia.nome}`, g.insignia.tipo, ladoA.equipe.find((p) => p.hpAtual > 0))
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(8) })
+  registrarNoTreinador(s, g.lider, lutam, sim.xpB, sim.vencedor === 'b', 'ginasio', data)
   const venceu = sim.vencedor === 'a'
   const resumo: string[] = []
   let destaque = 'Sem insígnia'
@@ -256,7 +301,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   } else {
     resumo.push(`${g.lider} venceu. Recupere a equipe e tente de novo em outro dia.`)
   }
-  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, g.lider, 'liga')))
+  resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.eventosA, historicoDosTitulares(sim, data, g.lider, 'liga')))
 
   const batalha: Batalha = {
     id: novoId('bat'),
@@ -287,8 +332,9 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
 
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
-  const ladoB = ladoDaLiga(s, info.nome, info.titulo, info.nivel, 6, null)
+  const { lado: ladoB, lutam } = ladoDaLiga(s, info.nome, info.titulo, null, ladoA.equipe.find((p) => p.hpAtual > 0))
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(10) })
+  registrarNoTreinador(s, info.nome, lutam, sim.xpB, sim.vencedor === 'b', 'elite', data)
   const venceu = sim.vencedor === 'a'
   const resumo: string[] = []
   let destaque = `${liga.nomeElite} ${i + 1}/4`
@@ -308,7 +354,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
       const bonus = 5000
       movimentar(s, bonus, `Troféu da ${liga.nomeElite} de ${exp.regiao}`, 'treinador')
       // A foto do Hall da Fama mostra a equipe depois da batalha final (com os níveis ganhos nela).
-      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, info.nome, 'liga')))
+      resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.eventosA, historicoDosTitulares(sim, data, info.nome, 'liga')))
       s.hallDaFama.unshift({
         id: novoId('hall'),
         regiao: exp.regiao,
@@ -333,7 +379,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
     exp.batalhou = true
     resumo.push(`${info.nome} venceu: o desafio da ${liga.nomeElite} acabou. Para tentar de novo, volte à ${liga.sede} em outro dia.`)
   }
-  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.xpA, historicoDosTitulares(sim, data, info.nome, 'liga')))
+  if (!campeao) resumo.push(...aplicarResultadoEquipe(s, sim.hpFinalA, sim.eventosA, historicoDosTitulares(sim, data, info.nome, 'liga')))
 
   const batalha: Batalha = {
     id: novoId('bat'),

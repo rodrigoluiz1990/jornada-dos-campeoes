@@ -5,7 +5,7 @@ import { MASTERS, MASTERS_JOGADOR } from '../data/masters'
 import { PERSONAGENS } from '../data/personagens'
 import { ANIME, avatarDoRival, equipeGerada, especiesCurado, forca, gerarRivais, nivelMinimoDe, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
 import { marcarPartidaSemanal } from './acoes'
-import type { EstadoJogo } from './modelo'
+import { MAX_TITULARES, type EstadoJogo } from './modelo'
 import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
 import { garantirPlanta } from './planta'
 import { numerarRanking } from './rodada'
@@ -219,6 +219,13 @@ function ajustarLideres(s: any): void {
   }
 }
 
+/** Saves de antes da seleção de titulares: os que lutavam (os 6 primeiros fora do treino) ficam selecionados. */
+function garantirTitulares(s: any): void {
+  const equipe: any[] = s.equipe ?? []
+  if (equipe.some((p) => p.titular !== undefined)) return
+  equipe.filter((p) => !p.treino).slice(0, MAX_TITULARES).forEach((p) => (p.titular = true))
+}
+
 /** Atualiza um save de versão antiga para o formato atual. */
 export function migrarSave(dados: unknown): EstadoJogo {
   const s = dados as any
@@ -236,5 +243,6 @@ export function migrarSave(dados: unknown): EstadoJogo {
   atualizarAvatares(s)
   garantirPerfilRivais(s)
   ajustarLideres(s)
+  garantirTitulares(s)
   return s as EstadoJogo
 }

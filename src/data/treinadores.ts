@@ -100,6 +100,37 @@ export function equipeGerada(rank: number, especies: number[], nivelMinimo = 0):
   })
 }
 
+/** Nível que o elenco de um treinador busca nesse rank (os líderes de ginásio têm um piso). */
+export function nivelAlvo(rank: number, nivelMinimo = 0): number {
+  return Math.max(nivelParaRank(rank), nivelMinimo)
+}
+
+/** Força de um Pokémon do elenco para entrar na equipe: o nível e, no empate, a soma dos stats base. */
+export function forcaNoElenco(p: PokemonResumo): number {
+  const b = especie(p.dex).base
+  return p.nivel * 1000 + b.hp + b.atk + b.def + b.atkEsp + b.defEsp + b.vel
+}
+
+/** Equipe que o treinador escolhe do elenco: os mais fortes, até o tamanho da classe. */
+export function equipeDoElenco(elenco: PokemonResumo[], rank: number): PokemonResumo[] {
+  return [...elenco].sort((a, b) => forcaNoElenco(b) - forcaNoElenco(a)).slice(0, divisaoDoRank(rank).tamanhoEquipe[1]).map((p) => ({ ...p }))
+}
+
+/**
+ * Elenco de quem ainda não tem (saves antigos): quem está na equipe entra com o nível dela; as outras espécies, um
+ * pouco abaixo do nível da classe (já evoluídas pelo nível).
+ */
+export function elencoInicial(especies: number[], equipe: PokemonResumo[], rank: number, nivelMinimo = 0): PokemonResumo[] {
+  const alvo = nivelAlvo(rank, nivelMinimo)
+  const elenco = equipe.map((p) => ({ ...p }))
+  especies.forEach((dex, i) => {
+    if (equipe.some((p) => evoluidoNoNivel(dex, p.nivel) === p.dex || p.dex === dex)) return
+    const nivel = limitar(alvo - 4 - (i % 4), 3, 100)
+    elenco.push({ dex: evoluidoNoNivel(dex, nivel), nivel })
+  })
+  return elenco
+}
+
 export function pontosParaRank(rank: number): number {
   return Math.max(10, Math.round(2600 - Math.log2(rank + 1) * 230))
 }

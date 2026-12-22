@@ -5,7 +5,10 @@ import { adversarioDaSemana, titulares } from '../game/acoes'
 import type { Batalha, EstadoJogo } from '../game/modelo'
 import { criarPokemon, deResumo } from '../game/pokemon'
 import { formatoDaSemana } from '../game/rodada'
-import { useConfig, VELOCIDADES_PARTIDA, type EstiloPartida, type Tema } from '../store/config'
+import { ESTILOS_CARTAO, useConfig, VELOCIDADES_PARTIDA, type EstiloPartida, type Tema } from '../store/config'
+import CartaoPokemon from './CartaoPokemon'
+import { ESTILOS_ICONE, itemInfo, ITENS, temIconeProprio } from '../data/itens'
+import { ItemIcone } from './itens'
 import { useJogo } from '../store/jogo'
 import { Modal } from './componentes'
 import { Confronto, ESTILOS_PARTIDA } from './placares'
@@ -58,6 +61,71 @@ export function SeletorVelocidade() {
           className={`py-2 rounded-xl border-2 text-sm font-extrabold text-forte transition ${velocidadePartida === i ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
           {v.rotulo}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const AMOSTRA_ICONES = (['pocao', 'pokebola', 'ultraBall', 'restos'] as const).map(itemInfo)
+
+/** Estilo dos ícones de itens, com a prévia de alguns itens e quantos ícones próprios cada estilo já tem. */
+export function SeletorIconesItens() {
+  const { iconesItens, definirIconesItens } = useConfig()
+  const sprites = [...new Map(ITENS.map((i) => [i.sprite, i])).values()]
+  return (
+    <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+      {ESTILOS_ICONE.map((e) => {
+        const proprios = sprites.filter((i) => temIconeProprio(i, e.id)).length
+        return (
+          <button
+            key={e.id}
+            type="button"
+            onClick={() => definirIconesItens(e.id)}
+            title={`${e.nome}: ${e.descricao}. ${proprios}/${sprites.length} ícones próprios; os que faltam usam o ícone de outro estilo.`}
+            className={`p-1.5 rounded-xl border-2 text-center transition ${iconesItens === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          >
+            <div className="grid grid-cols-2 place-items-center gap-0.5 py-0.5">
+              {AMOSTRA_ICONES.map((i) => (
+                <ItemIcone key={i.id} item={i} tamanho={22} estilo={e.id} />
+              ))}
+            </div>
+            <p className="mt-1 text-xs font-extrabold text-forte">{e.nome}</p>
+            <p className="text-[9px] text-slate-500">
+              {proprios}/{sprites.length}
+            </p>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Estilo do cartão dos Pokémon nas equipes, com a prévia de um Pokémon (o primeiro titular, ou um de amostra). */
+export function SeletorCartaoPokemon() {
+  const { cartaoPokemon, definirCartaoPokemon } = useConfig()
+  const jogo = useJogo((j) => j.jogo)
+  const amostra = useMemo(() => {
+    const p = jogo ? titulares(jogo)[0] : undefined
+    if (p) return p
+    const x = criarPokemon(3, 62)
+    x.xp = Math.round(x.xp + 120)
+    x.item = 'restos'
+    return x
+  }, [jogo])
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {ESTILOS_CARTAO.map((e) => (
+        <button
+          key={e.id}
+          type="button"
+          onClick={() => definirCartaoPokemon(e.id)}
+          className={`p-2 rounded-xl border-2 text-left transition ${cartaoPokemon === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+        >
+          <div className="p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 pointer-events-none">
+            <CartaoPokemon p={amostra} estilo={e.id} />
+          </div>
+          <p className="mt-1.5 text-sm font-extrabold text-forte">{e.nome}</p>
         </button>
       ))}
     </div>
@@ -118,6 +186,13 @@ export function SeletorEstiloPartida() {
         createPortal(
           <Modal titulo={estilo.nome} aoFechar={() => setPrevia(null)} largura="max-w-4xl">
             <Confronto batalha={amostra.batalha} passo={amostra.passo} fim={false} estilo={estilo.id} />
+            {/* A cor de fundo vale para o placar da Liga Johto: escolhida aqui, a prévia já mostra como fica. */}
+            {estilo.id === 'johto' && (
+              <div className="mt-4">
+                <p className="text-xs text-slate-400 mb-2">Cor de fundo do placar:</p>
+                <SeletorFundoPartida />
+              </div>
+            )}
           </Modal>,
           document.body,
         )}

@@ -30,7 +30,8 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
   const vitorias = rival.vitorias ?? 0
   const derrotas = rival.derrotas ?? 0
   const jogos = vitorias + derrotas
-  const partidas = rival.partidas ?? []
+  // Vitórias, derrotas e sequência contam só as partidas oficiais.
+  const partidas = (rival.partidas ?? []).filter((p) => !p.contexto || p.contexto === 'oficial')
   let sequencia = 0
   for (let i = partidas.length - 1; i >= 0 && partidas[i].venceu === partidas.at(-1)!.venceu; i--) sequencia++
 
@@ -91,7 +92,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
-            <Cabecalho titulo="Últimas partidas oficiais" />
+            <Cabecalho titulo="Últimas batalhas" />
             <UltimasPartidas rival={rival} />
           </section>
           <section className="min-w-0">
@@ -105,13 +106,18 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
   )
 }
 
+const TIPO_BATALHA = { ginasio: 'Ginásio', elite: 'Elite 4', selvagem: 'Selvagem' } as const
+
 function UltimasPartidas({ rival }: { rival: Rival }) {
   const s = useEstado()
   const linhas: LinhaPartida[] = [...(rival.partidas ?? [])].reverse().map((p) => ({
     ...p,
-    adversario: p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null),
+    adversario: p.adversario ?? (p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null)),
+    tipo: p.contexto && p.contexto !== 'oficial' ? TIPO_BATALHA[p.contexto] : undefined,
+    // Fora das oficiais o rank não muda: não mostra.
+    ...(p.contexto && p.contexto !== 'oficial' ? { rank: undefined, rankAntes: undefined } : {}),
   }))
-  return <TabelaPartidas partidas={linhas} vazio="Nenhuma partida registrada ainda. Toda semana há a rodada da classe." />
+  return <TabelaPartidas partidas={linhas} vazio="Nenhuma batalha registrada ainda. Toda semana há a rodada da classe." />
 }
 
 /** A partida da semana: contra você, se ele for o seu adversário; senão, a rodada da classe (adversário a sortear). */
@@ -127,3 +133,4 @@ function ProximasPartidas({ rival }: { rival: Rival }) {
   if (desafio) jogos.push({ id: 'ginasio', adversario: { ...s.jogador, id: 'jogador' }, quando: `${desafio.insignias} insígnias`, tipo: 'Desafio no seu ginásio' })
   return <CartoesProximas lado={rival} jogos={jogos} vazio="Nenhuma partida marcada." />
 }
+

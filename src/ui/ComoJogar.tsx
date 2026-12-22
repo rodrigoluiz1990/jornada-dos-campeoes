@@ -81,8 +81,9 @@ const SECOES: Secao[] = [
     conteudo: (
       <>
         <p>
-          Os <b>6 primeiros</b> Pokémon do elenco são os titulares: lutam nas partidas oficiais e nas defesas do ginásio, nessa ordem. O
-          primeiro é o seu parceiro. Use ▲ e ▼ para mudar a ordem; o resto fica no banco.
+          Na tela Pokémons, selecione até <b>6</b> Pokémon (✓): são os titulares, que lutam nas partidas oficiais e nas defesas do
+          ginásio; o resto fica no banco. O número na seleção é a ordem em que entram, e o primeiro é o seu parceiro; a ordem muda na
+          pré-partida (▲ ▼). Clique no título de uma coluna para ordenar a lista.
         </p>
         <p>O HP perdido numa batalha volta aos poucos: os Pokémon recuperam uma parte a cada semana. Para curar na hora, use itens de Cura da Mochila.</p>
         <p>
@@ -101,8 +102,9 @@ const SECOES: Secao[] = [
           equipados.
         </p>
         <p>
-          <b>Evolução:</b> ao chegar ao nível de evoluir, o Pokémon evolui depois da batalha, com a animação dos jogos; dá para cancelar
-          (ele tenta de novo no próximo nível). As pedras de evolução da Loja fazem o mesmo, e a pedra volta se você cancelar. A ficha
+          <b>Evolução:</b> a EXP entra logo depois de cada nocaute; se o Pokémon chegar ao nível de evoluir no meio da partida, a narração
+          para, a evolução aparece com a animação dos jogos e ele volta para a luta já evoluído (na batalha não dá para cancelar). Fora da
+          batalha, dá para cancelar (ele tenta de novo no próximo nível). As pedras de evolução da Loja fazem o mesmo, e a pedra volta se você cancelar. A ficha
           mostra a cadeia evolutiva e como cada estágio evolui.
         </p>
         <p>
@@ -125,8 +127,9 @@ const SECOES: Secao[] = [
         <ul className="list-disc pl-5 space-y-1">
           <li>Quem tem mais Velocidade ataca primeiro.</li>
           <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano: conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
-          <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Fruta Sitrus, Orbe da Vida e outros.</li>
-          <li><b>Megaevolução:</b> equipe a megapedra da espécie (Loja › Evolução › Pedras de megaevolução) como item segurado. O Pokémon megaevolui quando entra em campo, com os stats e os tipos da forma Mega; só um por lado em cada batalha.</li>
+          <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Orbe da Vida e outros.</li>
+          <li><b>Bagas</b> (Loja › Bagas): o Pokémon segura uma, e ela age uma vez por batalha. Umas recuperam HP (Oran, Sitrus, Figy, Enigma), outras reduzem à metade o dano de um golpe super efetivo de um tipo (Occa contra Fogo, Passho contra Água...) e a Jaboca e a Rowap tiram HP de quem atacou.</li>
+          <li><b>Megaevolução:</b> equipe a megapedra da espécie (Loja › Evolução › Megapedras) como item segurado. O Pokémon megaevolui quando entra em campo, com os stats e os tipos da forma Mega; só um por lado em cada batalha.</li>
           <li>O placar conta os nocautes: quantos Pokémon de cada lado já foram derrotados pelo outro.</li>
           <li>Golpes de status (Agility, Swords Dance...) ainda não têm efeito na batalha; eles vão funcionar quando a batalha ganhar buffs e debuffs.</li>
           <li>A tela de Pré-Partida mostra a equipe do adversário (clique num Pokémon para ver a ficha dele) e as vantagens e ameaças de tipo, e tem o botão de usar itens antes de começar.</li>
@@ -152,7 +155,7 @@ const SECOES: Secao[] = [
           Pokémon (recupera HP mais rápido). É uma obra por vez.
         </p>
         <p>
-          <b>Desafiantes:</b> chegam toda semana como convites (no Painel, no Rotom Phone e na aba Desafiantes do ginásio). Aceitar marca a
+          <b>Desafiantes:</b> chegam toda semana como convites (na Home, no Rotom Phone e na aba Desafiantes do ginásio). Aceitar marca a
           batalha para um dia livre da semana, no Calendário (se a semana estiver cheia, na seguinte). Na semana dela, o botão do topo
           vira <b>Defender ginásio</b> e abre a pré-partida da defesa; a semana só avança depois dela. A defesa é NxN, com a quantidade
           de Pokémon do desafiante, e a taxa entra no dia da batalha. Com o ginásio em obra, não chegam desafiantes e não dá para aceitar. Recusar não tem custo. Quem não recebe resposta em 2 semanas vai embora.
@@ -176,9 +179,9 @@ const SECOES: Secao[] = [
     conteudo: (
       <ul className="list-disc pl-5 space-y-1">
         <li><b>Loja:</b> compre itens de Cura, Pokébolas, Itens de Batalha, TMs, pedras de evolução e, na aba Adornos, visuais para os seus Pokémon.</li>
-        <li><b>Mochila:</b> use os itens, separados pelas mesmas categorias. Ela leva até 50 itens de cura e Pokébolas somados. O <b>Exp. Share</b> (item de batalha) dá ao titular que o segura 30% da EXP das batalhas, mesmo sem lutar; um por equipe.</li>
-        <li><b>Expedições:</b> escolha uma região e marque a expedição para a semana seguinte; ela começa quando a semana virar. Depois da partida oficial, toque nas cidades para ver o que há nelas e escolha as do trajeto; <b>Seguir para…</b> viaja para a próxima (1 dia, até 7). Durante a expedição o jogo fica numa tela própria, com o Centro Pokémon, os Pokémons, a Mochila, o Calendário (com a cidade de cada dia) e o botão de encerrar a viagem antes da hora. Cada cidade tem Centro Pokémon de graça e os seus próprios Pokémon selvagens (nas cidades com ginásio, principalmente do tipo dele), que aparecem quando você chega e só vêm evoluídos acima do nível de evolução: dá para <b>batalhar</b> (até 6x1, com um pouco de EXP) ou <b>capturar</b> escolhendo a Pokébola (quanto maior o nível, menor a chance). O capturado guarda a data e a Pokébola. Enquanto você está fora, não chegam desafiantes e as defesas daquela semana passam para a seguinte.</li>
-        <li><b>Insígnias:</b> nas cidades com ginásio oficial, peça batalha ao líder (uma por dia). Ele recusa se a sua equipe for fraca demais; os líderes ficam mais fortes conforme o total de insígnias que você tem. Vencendo, a insígnia vai para o seu estojo (menu Insígnias).</li>
+        <li><b>Mochila:</b> use os itens, separados pelas mesmas categorias. Ela leva até 50 itens, somando todos; os itens que os Pokémon seguram não contam. O <b>Exp. Share</b> (item de batalha) dá a quem o segura 30% da EXP de cada nocaute, mesmo sem estar em campo, desde que esteja na equipe da partida (numa 3x3, entre os 3 que entram); um por equipe.</li>
+        <li><b>Expedições:</b> escolha uma região e monte o roteiro da semana seguinte: uma cidade por dia, de segunda a sábado (a mesma cidade pode voltar em outro dia; o domingo fica para a partida oficial). Ela começa quando a semana virar. Depois da partida oficial, <b>Seguir para…</b> viaja para a cidade do próximo dia; dá para mudar o trajeto no caminho. O <b>Centro Pokémon</b> de cada cidade recupera a equipe uma vez por dia, mas depois dele o dia acaba (sem batalhas nem capturas até seguir viagem). Toque num Pokémon selvagem para ver a ficha dele, e a equipe que foi junto fica num bloco da tela. Durante a expedição o jogo fica numa tela própria, com o Centro Pokémon, os Pokémons, a Mochila, o Calendário (com a cidade de cada dia) e o botão de encerrar a viagem antes da hora. Cada cidade tem Centro Pokémon de graça e os seus próprios Pokémon selvagens (nas cidades com ginásio, principalmente do tipo dele), que aparecem quando você chega e só vêm evoluídos acima do nível de evolução: dá para <b>batalhar</b> (até 6x1, com um pouco de EXP) ou <b>capturar</b> escolhendo a Pokébola (quanto maior o nível, menor a chance). O capturado guarda a data e a Pokébola. Enquanto você está fora, não chegam desafiantes e as defesas daquela semana passam para a seguinte.</li>
+        <li><b>Insígnias:</b> nas cidades com ginásio oficial, peça batalha ao líder (uma por dia). Ele luta com a mesma equipe que aparece no modal dele (a das partidas oficiais) e recusa se a sua equipe for fraca demais. Os treinadores do ranking vivem como você: jogam a partida oficial, compram Pokébolas e o Exp. Share, saem em expedições (uma cidade por dia, de segunda a sábado), enfrentam e capturam selvagens, desafiam os líderes e a Elite 4 e escolhem a ordem dos Pokémon em cada batalha. A equipe deles são os mais fortes do elenco, e os Pokémon só sobem de nível pela EXP das batalhas e do Exp. Share. Um líder em expedição não recebe desafios naquela semana, nem os seus, e cada líder e a Elite 4 recebem um desafiante por dia. Vencendo, a insígnia vai para o seu estojo (menu Insígnias).</li>
         <li><b>Elite 4 e Hall da Fama:</b> com as 8 insígnias de uma região, viaje até a sede da liga e vença os quatro em sequência, sem Centro Pokémon entre eles. O prêmio é o troféu da região e a foto da equipe no Hall da Fama.</li>
         <li><b>Calendário:</b> partidas, defesas e previsão de fim das obras.</li>
         <li><b>Finanças:</b> receitas e despesas por semana, as fontes de cada uma e o extrato completo (clique no dinheiro, no topo).</li>

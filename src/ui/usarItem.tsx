@@ -7,7 +7,7 @@ import { useAcao } from './useAcao'
 
 const DURACAO_MS = 1100
 
-const VERBO = { batalha: 'Equipando', tm: 'Ensinando', cura: 'Usando', evolucao: 'Usando', pokebolas: 'Usando' } as const
+const VERBO = { batalha: 'Equipando', bagas: 'Equipando', tm: 'Ensinando', cura: 'Usando', evolucao: 'Usando', pokebolas: 'Usando' } as const
 
 /** Usa um item com a barra de carregamento: mostra o progresso e só aplica o item no fim. */
 export function useUsarItem() {

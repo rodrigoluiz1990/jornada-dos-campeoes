@@ -91,7 +91,7 @@ export function golpesAteNivel(dex: number, nivel: number): string[] {
 
 // ---------- Espaços de golpe ----------
 
-/** Nível em que cada espaço de golpe é liberado (1º espaço no Nv. 1, 10º no Nv. 150). */
+/** Nível em que cada espaço de golpe é liberado (1º espaço no Lv. 1, 10º no Lv. 150). */
 export const NIVEIS_ESPACO = [1, 10, 20, 30, 50, 70, 90, 110, 130, 150]
 
 export function espacosDeGolpe(nivel: number): number {

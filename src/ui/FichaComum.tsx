@@ -122,7 +122,7 @@ export function EquipeHexagono({ equipe, rank }: { equipe: PokemonResumo[]; rank
                   {especie(p.dex).nome}
                   {i === 0 && <span className="text-amber-300" title="Parceiro"> ★</span>}
                 </div>
-                <div className="text-[10px] font-extrabold text-amber-300">Nv. {p.nivel}</div>
+                <div className="text-[10px] font-extrabold text-amber-300">Lv. {p.nivel}</div>
               </>
             ) : (
               <div className="w-10 h-10 rounded-full border-2 border-dashed border-white/20" title="Vaga de titular" />
@@ -143,6 +143,8 @@ export interface LinhaPartida {
   wo?: boolean
   rankAntes?: number
   rank?: number
+  /** Tipo da batalha, quando não é partida oficial (Ginásio, Elite 4, Selvagem). */
+  tipo?: string
 }
 
 /** Últimas partidas, da mais recente à mais antiga. */
@@ -169,6 +171,7 @@ export function TabelaPartidas({ partidas, vazio }: { partidas: LinhaPartida[]; 
                   <div className="flex items-center gap-2 font-extrabold text-forte">
                     {h.adversario && <Avatar src={h.adversario.avatar} tamanho={26} treinador={h.adversario.id} />}
                     {h.adversario?.nome ?? 'Treinador'}
+                    {h.tipo && <span className="px-1.5 py-0.5 rounded-md bg-white/10 text-[9px] font-black uppercase tracking-wider text-slate-300">{h.tipo}</span>}
                   </div>
                 </td>
                 <td>
@@ -234,7 +237,7 @@ function Lado({ avatar, nome, id }: { avatar: string; nome: string; id?: string 
   const abrirFicha = useUi((u) => u.abrirFicha)
   const conteudo = (
     <>
-      <img src={avatar} alt="" className={`h-11 ${ehPixelArt(avatar) ? '[image-rendering:pixelated]' : 'object-contain'}`} />
+      <img src={avatar} alt="" className={`w-11 h-11 object-contain ${ehPixelArt(avatar) ? '[image-rendering:pixelated]' : ''}`} />
       <div className="text-[10px] font-extrabold text-slate-300 truncate max-w-full">{nome}</div>
     </>
   )

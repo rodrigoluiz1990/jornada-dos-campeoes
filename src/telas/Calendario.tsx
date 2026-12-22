@@ -33,7 +33,7 @@ export default function Calendario() {
 
   return (
     <>
-      <TituloTela titulo="Calendário" subtitulo="Partidas oficiais, defesas do ginásio e obras." />
+      <TituloTela titulo="Calendário" />
       <Painel
         titulo={`${MESES[ref.mes - 1]} de ${ref.ano}`}
         acoes={

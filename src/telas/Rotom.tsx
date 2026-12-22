@@ -16,7 +16,7 @@ export default function Rotom() {
 
   return (
     <>
-      <TituloTela titulo="Rotom Phone" subtitulo="Mensagens da Liga, convites de desafio do ginásio e avisos." />
+      <TituloTela titulo="Rotom Phone" />
       <Painel>
         {s.mensagens.length === 0 ? (
           <Vazio>Nenhuma mensagem.</Vazio>

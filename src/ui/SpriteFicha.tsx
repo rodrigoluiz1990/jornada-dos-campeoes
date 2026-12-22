@@ -10,7 +10,7 @@ export default function SpriteFicha({ p, tamanho = 32, rival }: { p: PokemonResu
   const [aberta, setAberta] = useState(false)
   return (
     <>
-      <button type="button" onClick={() => setAberta(true)} title={`${especie(p.dex).nome} Nv. ${p.nivel} • ver a ficha`} className="cursor-pointer rounded-lg hover:bg-white/10 transition">
+      <button type="button" onClick={() => setAberta(true)} title={`${especie(p.dex).nome} Lv. ${p.nivel} • ver a ficha`} className="cursor-pointer rounded-lg hover:bg-white/10 transition">
         <Sprite dex={p.dex} tamanho={tamanho} />
       </button>
       {/* No corpo da página: dentro do cartão o modal ficaria preso a ele (fora do centro e cortado). */}

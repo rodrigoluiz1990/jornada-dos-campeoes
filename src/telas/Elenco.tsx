@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { itemInfo } from '../data/itens'
-import { moverNaEquipe, titulares } from '../game/acoes'
-import { MAX_TITULARES, type Stats } from '../game/modelo'
+import { alternarTitular, titulares } from '../game/acoes'
+import { MAX_TITULARES, type Pokemon, type Stats } from '../game/modelo'
 import { xpParaProximoNivel } from '../game/pokemon'
 import { useEstado } from '../store/jogo'
-import { BarraHp, Botao, Painel, Sprite, TipoTag, TituloTela } from '../ui/componentes'
+import { BarraHp, Painel, Sprite, TipoTag, TituloTela } from '../ui/componentes'
 import FichaPokemon from '../ui/FichaPokemon'
 import { ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
@@ -18,77 +18,152 @@ const COLUNAS_STATS: { id: Exclude<keyof Stats, 'hp'>; rotulo: string; titulo: s
   { id: 'vel', rotulo: 'VEL', titulo: 'Velocidade', cor: 'text-emerald-300' },
 ]
 
+type Coluna = 'selecao' | 'nome' | 'tipo' | 'nivel' | 'xp' | 'hp' | 'item' | Exclude<keyof Stats, 'hp'>
+
+/** Valor de cada coluna para ordenar a lista (texto ou número). */
+const VALOR: Record<Coluna, (p: Pokemon, lutam: string[]) => string | number> = {
+  // Selecionados primeiro, na ordem em que lutam; depois o banco e quem está treinando.
+  selecao: (p, lutam) => (lutam.includes(p.uid) ? lutam.indexOf(p.uid) : p.treino ? 1000 : 100),
+  nome: (p) => p.nome,
+  tipo: (p) => p.tipos.join('/'),
+  nivel: (p) => p.nivel * 1e6 + p.xp,
+  xp: (p) => p.xp / xpParaProximoNivel(p.nivel),
+  hp: (p) => p.hpAtual / p.stats.hp,
+  item: (p) => (p.item ? itemInfo(p.item).nome : '~'),
+  atk: (p) => p.stats.atk,
+  def: (p) => p.stats.def,
+  atkEsp: (p) => p.stats.atkEsp,
+  defEsp: (p) => p.stats.defEsp,
+  vel: (p) => p.stats.vel,
+}
+
 export default function Elenco() {
   const s = useEstado()
   const acao = useAcao()
   const [aberto, setAberto] = useState<string | null>(null)
+  // Sem coluna escolhida, a lista fica na ordem do elenco.
+  const [ordem, setOrdem] = useState<{ coluna: Coluna; desc: boolean } | null>(null)
   const lutam = titulares(s).map((p) => p.uid)
+  const selecionados = s.equipe.filter((p) => p.titular && !p.treino).length
+
+  const lista = ordem
+    ? [...s.equipe].sort((a, b) => {
+        const [va, vb] = [VALOR[ordem.coluna](a, lutam), VALOR[ordem.coluna](b, lutam)]
+        const r = typeof va === 'string' ? va.localeCompare(vb as string, 'pt-BR') : va - (vb as number)
+        return ordem.desc ? -r : r
+      })
+    : s.equipe
+
+  /** Clique no título: ordena pela coluna; de novo, inverte; na terceira, volta à ordem do elenco. Números começam do maior. */
+  const ordenarPor = (coluna: Coluna) => {
+    const numerica = !['nome', 'tipo', 'item', 'selecao'].includes(coluna)
+    if (ordem?.coluna !== coluna) setOrdem({ coluna, desc: numerica })
+    else if (ordem.desc === numerica) setOrdem({ coluna, desc: !numerica })
+    else setOrdem(null)
+  }
+
+  const Titulo = ({ coluna, children, className = 'px-2', title }: { coluna: Coluna; children: ReactNode; className?: string; title?: string }) => (
+    <th className={`py-2.5 ${className} ${coluna === 'nome' ? 'text-left' : 'text-center'}`} title={title}>
+      <button
+        type="button"
+        onClick={() => ordenarPor(coluna)}
+        title={`Ordenar por ${title ?? children}`}
+        className={`relative cursor-pointer inline-flex items-center uppercase tracking-wider hover:text-forte transition ${ordem?.coluna === coluna ? 'text-forte' : ''}`}
+      >
+        {children}
+        <span className="absolute left-full ml-1 text-[8px]">{ordem?.coluna === coluna ? (ordem.desc ? '▼' : '▲') : ''}</span>
+      </button>
+    </th>
+  )
 
   return (
     <>
-      <TituloTela titulo="Pokémons" subtitulo={`Os ${MAX_TITULARES} primeiros que não estão treinando são os titulares: lutam nas partidas oficiais e nas defesas do ginásio, nessa ordem. Clique num Pokémon para ver a ficha.`} />
+      <TituloTela titulo="Pokémons" />
       <Painel>
         <div className="overflow-x-auto -m-4">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="bg-slate-900/95 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-800">
-                <th className="py-2.5 px-3 text-center">#</th>
-                <th className="py-2.5 px-3 text-center">Pokémon</th>
-                <th className="py-2.5 px-3 text-center">Tipo</th>
-                <th className="py-2.5 px-2 text-center">Nível</th>
-                <th className="py-2.5 px-2 text-center">XP</th>
-                <th className="py-2.5 px-3 w-36 text-center">HP</th>
+                <Titulo coluna="selecao" className="px-3" title="Selecionados">
+                  ✓
+                </Titulo>
+                <Titulo coluna="nome" className="px-3" title="Pokémon">
+                  Pokémon
+                </Titulo>
+                <Titulo coluna="tipo" className="px-3" title="Tipo">
+                  Tipo
+                </Titulo>
+                <Titulo coluna="nivel" title="Nível">
+                  Nível
+                </Titulo>
+                <Titulo coluna="xp" title="XP">
+                  XP
+                </Titulo>
+                <Titulo coluna="hp" className="px-3 w-36" title="HP">
+                  HP
+                </Titulo>
                 {COLUNAS_STATS.map((c) => (
-                  <th key={c.id} className="py-2.5 px-2 text-center" title={c.titulo}>
+                  <Titulo key={c.id} coluna={c.id} title={c.titulo}>
                     {c.rotulo}
-                  </th>
+                  </Titulo>
                 ))}
-                <th className="py-2.5 px-2 text-center">Item</th>
-                <th className="py-2.5 px-3 text-center">Ordem</th>
+                <Titulo coluna="item" title="Item">
+                  Item
+                </Titulo>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
-              {s.equipe.map((p, i) => (
-                <tr key={p.uid} onClick={() => setAberto(p.uid)} className={`cursor-pointer hover:bg-slate-800/50 ${p.treino ? 'opacity-70' : ''}`}>
-                  <td className="py-2 px-3 text-center font-black text-slate-400" title={p.treino ? 'No Centro de Treinamento' : lutam.includes(p.uid) ? 'Titular' : 'Banco'}>
-                    {p.treino ? '🏋️' : lutam.includes(p.uid) ? lutam.indexOf(p.uid) + 1 : 'B'}
-                  </td>
-                  <td className="py-2 px-3">
-                    <div className="flex items-center gap-2">
-                      <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
-                      <span className="font-extrabold text-forte">{p.nome}</span>
-                      {lutam[0] === p.uid && <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>}
-                      {p.treino && <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black uppercase">Treinando</span>}
-                    </div>
-                  </td>
-                  <td className="py-2 px-3">
-                    <div className="flex justify-center gap-1">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
-                  </td>
-                  <td className="py-2 px-2 text-center font-black text-amber-300">{p.nivel}</td>
-                  <td className="py-2 px-2 text-center text-slate-400">
-                    {p.xp}/{xpParaProximoNivel(p.nivel)}
-                  </td>
-                  <td className="py-2 px-3">
-                    <BarraHp atual={p.hpAtual} max={p.stats.hp} />
-                  </td>
-                  {COLUNAS_STATS.map((c) => (
-                    <td key={c.id} className={`py-2 px-2 text-center font-bold ${c.cor}`}>
-                      {p.stats[c.id]}
+              {lista.map((p) => {
+                const luta = lutam.includes(p.uid)
+                const cheio = !p.titular && selecionados >= MAX_TITULARES
+                return (
+                  <tr key={p.uid} onClick={() => setAberto(p.uid)} className={`cursor-pointer hover:bg-slate-800/50 ${p.treino ? 'opacity-70' : ''} ${luta ? 'bg-emerald-500/[0.06]' : ''}`}>
+                    <td className="py-2 px-3 text-center" onClick={(ev) => ev.stopPropagation()}>
+                      {p.treino ? (
+                        <span title="No Centro de Treinamento: não luta">🏋️</span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => acao((e) => alternarTitular(e, p.uid))}
+                          disabled={cheio}
+                          title={p.titular ? `Selecionado (${lutam.indexOf(p.uid) + 1}º a lutar) • clique para tirar` : cheio ? `Já há ${MAX_TITULARES} selecionados` : 'Selecionar para lutar'}
+                          className={`mx-auto cursor-pointer w-7 h-7 rounded-lg border-2 grid place-items-center text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-30 ${
+                            p.titular ? 'bg-emerald-500 border-emerald-400 text-white' : 'border-slate-600 text-transparent hover:border-emerald-400'
+                          }`}
+                        >
+                          {p.titular ? lutam.indexOf(p.uid) + 1 : ''}
+                        </button>
+                      )}
                     </td>
-                  ))}
-                  <td className="py-2 px-2 text-center" title={p.item ? itemInfo(p.item).nome : 'Sem item'}>
-                    {p.item ? <ItemIcone item={itemInfo(p.item)} tamanho={28} /> : <span className="text-slate-600">—</span>}
-                  </td>
-                  <td className="py-2 px-3 text-center whitespace-nowrap space-x-1" onClick={(ev) => ev.stopPropagation()}>
-                    <Botao variante="fantasma" className="px-2" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir">
-                      ▲
-                    </Botao>
-                    <Botao variante="fantasma" className="px-2" disabled={i === s.equipe.length - 1} onClick={() => acao((e) => moverNaEquipe(e, p.uid, 1))} title="Descer">
-                      ▼
-                    </Botao>
-                  </td>
-                </tr>
-              ))}
+                    <td className="py-2 px-3">
+                      <div className="flex items-center gap-2">
+                        <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+                        <span className="font-extrabold text-forte">{p.nome}</span>
+                        {lutam[0] === p.uid && <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">Parceiro</span>}
+                        {p.treino && <span className="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px] font-black uppercase">Treinando</span>}
+                      </div>
+                    </td>
+                    <td className="py-2 px-3">
+                      <div className="flex justify-center gap-1">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+                    </td>
+                    <td className="py-2 px-2 text-center font-black text-amber-300">{p.nivel}</td>
+                    <td className="py-2 px-2 text-center text-slate-400">
+                      {p.xp}/{xpParaProximoNivel(p.nivel)}
+                    </td>
+                    <td className="py-2 px-3">
+                      <BarraHp atual={p.hpAtual} max={p.stats.hp} />
+                    </td>
+                    {COLUNAS_STATS.map((c) => (
+                      <td key={c.id} className={`py-2 px-2 text-center font-bold ${c.cor}`}>
+                        {p.stats[c.id]}
+                      </td>
+                    ))}
+                    <td className="py-2 px-2 text-center" title={p.item ? itemInfo(p.item).nome : 'Sem item'}>
+                      <div className="flex justify-center">{p.item ? <ItemIcone item={itemInfo(p.item)} tamanho={28} /> : <span className="text-slate-600">—</span>}</div>
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>

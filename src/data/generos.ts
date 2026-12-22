@@ -22,5 +22,5 @@ export function generoDe(p: { dex: number; uid: string; genero?: Genero }): Gene
 
 export const SIMBOLO_GENERO: Record<'M' | 'F', { simbolo: string; classe: string }> = {
   M: { simbolo: '♂', classe: 'text-sky-400' },
-  F: { simbolo: '♀', classe: 'text-rose-400' },
+  F: { simbolo: '♀', classe: 'text-pink-400' },
 }

@@ -32,7 +32,7 @@ const BASE_MAXIMA = 255
  * Hexágono dos stats base: a área preenchida mostra o perfil da espécie e, ao fundo, o total base em número grande. Nas
  * pontas, o stat base grande e transparente com o valor real (no nível) na frente.
  */
-function HexagonoStats({ base, noNivel }: { base: StatsBase; noNivel: StatsBase }) {
+export function HexagonoStats({ base, noNivel }: { base: StatsBase; noNivel: StatsBase }) {
   const R = 36
   const ponto = (i: number, r: number) => {
     const a = -Math.PI / 2 + (i * Math.PI) / 3
@@ -110,7 +110,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
           <ImagemRecortada src={artworkUrl(dex)} largura={330} altura={330} ocupa={0.96} className="drop-shadow-[0_14px_22px_#0008]" />
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-2 py-2">
+        <div className="flex flex-col items-center gap-2">
           {/* Atalhos, como os da ficha do treinador (fora da escolha do inicial). */}
           {!aoEscolher && (
             <div className="flex gap-2">
@@ -131,7 +131,9 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
               ))}
             </div>
           )}
-          <HexagonoStats base={e.base} noNivel={noNivel} />
+          <div className="flex-1 w-full grid place-items-center py-2">
+            <HexagonoStats base={e.base} noNivel={noNivel} />
+          </div>
         </div>
 
         <div className="space-y-3 min-w-0">
@@ -157,7 +159,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
           <div className="!-mt-2.5">
             <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0">
               <span className="text-[44px] font-black leading-none">{e.nome}</span>
-              <span className="shrink-0 text-base font-black text-amber-300">Nv. {nivel}</span>
+              <span className="shrink-0 text-base font-black text-amber-300">Lv. {nivel}</span>
             </div>
             <div className="flex items-center gap-1.5 mt-1.5">
               {e.tipos.map((t) => <TipoTag key={t} tipo={t} />)}
@@ -197,7 +199,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
       {/* No corpo da página: o desfoque do fundo da ficha prenderia um modal aninhado. */}
       {lista === 'aprendidos' &&
         createPortal(
-          <Modal titulo={`${e.nome} Nv. ${nivel} — golpes aprendidos`} aoFechar={() => setLista(null)} largura="max-w-3xl">
+          <Modal titulo={`${e.nome} Lv. ${nivel} — golpes aprendidos`} aoFechar={() => setLista(null)} largura="max-w-3xl">
             <ListaAprendidos dex={dex} nivel={nivel} />
           </Modal>,
           document.body,

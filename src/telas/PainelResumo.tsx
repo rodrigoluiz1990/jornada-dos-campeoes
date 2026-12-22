@@ -8,8 +8,9 @@ import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import CartaoConvite from '../ui/CartaoConvite'
 import FichaPokemon from '../ui/FichaPokemon'
+import CartaoPokemon, { useGradeCartoes } from '../ui/CartaoPokemon'
 import SpriteFicha from '../ui/SpriteFicha'
-import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, PokemonLinha, TituloTela } from '../ui/componentes'
+import { Avatar, Botao, DivisaoTag, Estatistica, Insignia, Modal, Painel, TituloTela } from '../ui/componentes'
 
 /** Variação com seta e cor (positivo = melhorou); nada quando não há referência. */
 function variacao(delta: number | undefined, sufixo: string) {
@@ -24,6 +25,7 @@ function variacao(delta: number | undefined, sufixo: string) {
 }
 
 export default function PainelResumo() {
+  const grade = useGradeCartoes()
   const s = useEstado()
   const ir = useUi((u) => u.ir)
   const executar = useJogo((j) => j.executar)
@@ -153,10 +155,10 @@ export default function PainelResumo() {
         </Painel>
 
         <Painel titulo="Equipe titular" acoes={<Botao onClick={() => ir('elenco')}>Pokémons</Botao>}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={grade}>
             {equipe.map((p) => (
-              <button key={p.uid} type="button" onClick={() => setPokemonAberto(p.uid)} title="Ver a ficha do Pokémon" className="cursor-pointer text-left rounded-xl p-1 -m-1 hover:bg-slate-800/60 transition">
-                <PokemonLinha p={p} />
+              <button key={p.uid} type="button" onClick={() => setPokemonAberto(p.uid)} title="Ver a ficha do Pokémon" className="cursor-pointer block w-full text-left p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition">
+                <CartaoPokemon p={p} equipavel />
               </button>
             ))}
           </div>

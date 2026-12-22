@@ -11,7 +11,7 @@ const STATS: { id: keyof StatsBase; rotulo: string; cor: string }[] = [
 
 /**
  * Stats da espécie: todas as barras usam a mesma escala (a maior soma de stats base, 720),
- * e a coluna "Nv." mostra o valor real no nível do Pokémon.
+ * e a coluna "Lv." mostra o valor real no nível do Pokémon.
  */
 export function TabelaStats({ base, noNivel, nivel, semCabecalho = false }: { base: StatsBase; noNivel: StatsBase; nivel: number; semCabecalho?: boolean }) {
   return (
@@ -19,7 +19,7 @@ export function TabelaStats({ base, noNivel, nivel, semCabecalho = false }: { ba
       <thead className={semCabecalho ? 'hidden' : ''}>
         <tr className="text-[10px] text-slate-500 uppercase">
           <th className="font-bold pb-1 text-center">Stat</th>
-          <th className="font-bold pb-1 pr-2 whitespace-nowrap text-center">Nv. {nivel}</th>
+          <th className="font-bold pb-1 pr-2 whitespace-nowrap text-center">Lv. {nivel}</th>
           <th className="pb-1 text-center" />
           <th className="font-bold pb-1 whitespace-nowrap text-center" title="Stat base da espécie">Base</th>
         </tr>

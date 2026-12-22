@@ -1,5 +1,6 @@
 import { especie } from '../data/especies'
-import { generoDe, SIMBOLO_GENERO } from '../data/generos'
+import { generoDe } from '../data/generos'
+import { SimboloSexo } from '../ui/CartaoPokemon'
 import { CHANCE_OVO_DIA, CIDADES_PARA_CHOCAR, colocarEmTreino, especieDoOvo, retirarDoTreino } from '../game/acoes'
 import { ginasioAtivo, semanasRestantesTreino, vagasTreino, xpDiarioTreino } from '../game/ginasio'
 import type { Pokemon } from '../game/modelo'
@@ -10,10 +11,10 @@ import { Botao, Estatistica, Painel, Sprite, TituloTela, Vazio } from '../ui/com
 import { useAcao } from '../ui/useAcao'
 
 /** ♂ / ♀ ao lado do nome (nada para os sem gênero). */
-export function SimboloGenero({ p }: { p: Pokemon }) {
+export function SimboloGenero({ p, className = 'inline-block align-[-3px]' }: { p: Pokemon; className?: string }) {
   const g = generoDe(p)
   if (!g) return null
-  return <span className={`font-black ${SIMBOLO_GENERO[g].classe}`}>{SIMBOLO_GENERO[g].simbolo}</span>
+  return <SimboloSexo genero={g} className={className} />
 }
 
 export default function Treinamento() {
@@ -61,7 +62,7 @@ export default function Treinamento() {
                     <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={48} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-extrabold text-forte">
-                        {p.nome} <SimboloGenero p={p} /> <span className="text-amber-300 text-xs">Nv. {p.nivel} → {p.nivel + 1}</span>
+                        {p.nome} <SimboloGenero p={p} /> <span className="text-amber-300 text-xs">Lv. {p.nivel} → {p.nivel + 1}</span>
                       </div>
                       <div className="h-2 rounded bg-slate-800 overflow-hidden mt-1">
                         <div className="h-full bg-sky-500 transition-all" style={{ width: `${Math.round((p.xp / xpProx) * 100)}%` }} />
@@ -120,7 +121,7 @@ export default function Treinamento() {
                     <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={40} />
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-extrabold text-forte">
-                        {p.nome} <SimboloGenero p={p} /> <span className="text-amber-300 text-xs">Nv. {p.nivel}</span>
+                        {p.nome} <SimboloGenero p={p} /> <span className="text-amber-300 text-xs">Lv. {p.nivel}</span>
                       </div>
                       <div className="text-[11px] text-slate-400">
                         +{xpDiarioTreino(g, p)} XP/dia

@@ -16,6 +16,10 @@ import { useAcao } from '../ui/useAcao'
 import { useUsarItem } from '../ui/usarItem'
 import FichaInicial from '../ui/FichaInicial'
 import FichaPokemon from '../ui/FichaPokemon'
+import CartaoPokemon, { useGradeCartoes } from '../ui/CartaoPokemon'
+import IconePintado from '../ui/IconePintado'
+import EquipePartida from '../ui/EquipePartida'
+import { AnimacaoEvolucao } from '../ui/TelaEvolucao'
 import { OutrasPartidas } from '../ui/confronto'
 import { Confronto } from '../ui/placares'
 
@@ -90,6 +94,7 @@ function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: stri
   const s = useEstado()
   const acao = useAcao()
   const [meuAberto, setMeuAberto] = useState<string | null>(null)
+  const grade = useGradeCartoes('prepartida')
   const [deleAberto, setDeleAberto] = useState<number | null>(null)
   const [usandoEm, setUsandoEm] = useState<string | null>(null)
 
@@ -127,44 +132,57 @@ function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: stri
       />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />}>
-          <div className="space-y-1">
+          <div className={grade}>
             {todos.map((p, i) => (
-              <div key={p.uid} className={`flex items-center gap-2 p-1 rounded-xl hover:bg-slate-800/50 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
-                <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
-                <button type="button" onClick={() => setMeuAberto(p.uid)} title={emCampo.has(p.uid) ? 'Em campo • ver a ficha' : 'Fica de fora nesta partida • ver a ficha'} className="cursor-pointer flex-1 min-w-36 text-left">
-                  <PokemonLinha p={p} />
-                </button>
-                <div className="hidden sm:flex gap-1 shrink-0">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
-                <Botao className="px-2.5 py-1 shrink-0" onClick={() => setUsandoEm(p.uid)} title={`Usar um item em ${p.nome}`}>
-                  🎒 Usar
-                </Botao>
-                <div className="flex shrink-0">
-                  <Botao variante="fantasma" className="px-2" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir">
+              <div key={p.uid} className={`min-h-[84px] flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
+                {/* A posição, com as setas de subir e descer em volta dela. */}
+                <div className="w-5 shrink-0 flex flex-col items-center">
+                  <button type="button" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
                     ▲
-                  </Botao>
-                  <Botao variante="fantasma" className="px-2" disabled={i === todos.length - 1} onClick={() => acao((e) => moverNaEquipe(e, p.uid, 1))} title="Descer">
+                  </button>
+                  <span className="text-xs font-black text-slate-500 leading-5">{i + 1}</span>
+                  <button type="button" disabled={i === todos.length - 1} onClick={() => acao((e) => moverNaEquipe(e, p.uid, 1))} title="Descer" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
                     ▼
-                  </Botao>
+                  </button>
+                </div>
+                {/* O cartão abre a ficha; o botão de item (o ícone da Mochila) fica no canto de cima, à direita, da foto. */}
+                <div role="button" tabIndex={0} onClick={() => setMeuAberto(p.uid)} title={emCampo.has(p.uid) ? 'Em campo • ver a ficha' : 'Fica de fora nesta partida • ver a ficha'} className="cursor-pointer flex-1 min-w-0 text-left">
+                  <CartaoPokemon
+                    p={p}
+                    equipavel
+                    acoes={
+                      <span className="flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setUsandoEm(p.uid)}
+                          title={`Usar um item em ${p.nome}`}
+                          aria-label="Usar item"
+                          className="cursor-pointer w-6 h-6 grid place-items-center rounded-full bg-slate-900 border border-slate-600 hover:border-rose-400 hover:bg-slate-800 transition"
+                        >
+                          <IconePintado id="mochila" emoji="🎒" tamanho={18} classeEmoji="text-xs leading-none" />
+                        </button>
+                      </span>
+                    }
+                  />
                 </div>
               </div>
             ))}
           </div>
         </Painel>
         <Painel titulo={<TituloTreinador avatar={adversario.avatar} id={adversario.id} nome={adversario.nome} rotulo={adversario.rotulo} />}>
-          <div className="space-y-1">
-            {equipeDele.map((r, i) => (
+          <div className={grade}>
+            {adversario.equipe.map((r, i) => (
               <button
                 key={i}
                 type="button"
                 onClick={() => setDeleAberto(i)}
                 title="Ver a ficha do Pokémon"
-                className="cursor-pointer w-full flex items-center gap-2 p-1 rounded-xl text-left hover:bg-slate-800/70 transition"
+                className="cursor-pointer w-full min-h-[84px] flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 text-left transition"
               >
-                <span className="w-4 text-xs font-black text-slate-500">{i + 1}</span>
-                <Sprite dex={r.dex} tamanho={36} />
-                <span className="text-xs font-extrabold text-forte">{r.especie.nome}</span>
-                <span className="text-xs text-amber-300 font-bold">Nv. {r.nivel}</span>
-                <div className="flex gap-1">{r.especie.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+                <span className="w-4 text-xs font-black text-slate-500 text-center">{i + 1}</span>
+                <span className="flex-1 min-w-0">
+                  <CartaoPokemon p={r} />
+                </span>
               </button>
             ))}
           </div>
@@ -264,7 +282,7 @@ function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void })
                   <div className="text-[11px] text-slate-400">{motivo ?? i.descricao}</div>
                 </div>
                 <Botao variante="sucesso" disabled={motivo !== null} onClick={() => usar(i.id, p.uid)}>
-                  {i.efeito.tipo === 'mega' ? 'Equipar' : { batalha: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
+                  {i.efeito.tipo === 'mega' ? 'Equipar' : { batalha: 'Equipar', bagas: 'Equipar', tm: 'Ensinar', cura: 'Usar', evolucao: 'Usar', pokebolas: 'Usar' }[i.categoria]}
                 </Botao>
               </div>
             )
@@ -284,12 +302,16 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
   const [passo, setPasso] = useState(0)
   const caixa = useRef<HTMLDivElement>(null)
   const fim = passo >= batalha.linhas.length - 1
+  // Evolução no meio da batalha: a narração para na linha dela até o jogador fechar a animação.
+  const [evolucoesVistas, setEvolucoesVistas] = useState<number[]>([])
+  const evolucao = batalha.linhas[passo]?.evolucao
+  const evoluindo = evolucao && !evolucoesVistas.includes(passo) ? evolucao : null
 
   useEffect(() => {
-    if (fim) return
+    if (fim || evoluindo) return
     const t = setTimeout(() => setPasso((p) => p + 1), ms)
     return () => clearTimeout(t)
-  }, [passo, ms, fim])
+  }, [passo, ms, fim, evoluindo])
 
   useEffect(() => {
     caixa.current?.scrollTo({ top: caixa.current.scrollHeight, behavior: 'smooth' })
@@ -312,16 +334,32 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
         }
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[3fr_1fr] gap-4">
-        <Confronto batalha={batalha} passo={passo} fim={fim} />
-        <Painel titulo="Narração">
-          <div ref={caixa} className="h-80 xl:h-[400px] overflow-y-auto space-y-1 text-xs">
+      {/* Equipe de cada treinador ao lado do placar e a narração na última coluna, os quatro com a mesma altura (a da
+          equipe ou do placar, o que for maior; a narração rola por dentro). */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-4">
+        <div className="lg:col-span-2 2xl:col-span-1 2xl:col-start-2 2xl:row-start-1 [&>*]:h-full">
+          <Confronto batalha={batalha} passo={passo} fim={fim} />
+        </div>
+        <EquipePartida batalha={batalha} passo={passo} lado="a" className="h-full 2xl:col-start-1 2xl:row-start-1" />
+        <EquipePartida batalha={batalha} passo={passo} lado="b" className="h-full 2xl:col-start-3 2xl:row-start-1" />
+        <div className="relative lg:col-span-2 2xl:col-span-1 2xl:col-start-4 2xl:row-start-1">
+          <Painel titulo="Narração" className="2xl:absolute 2xl:inset-0 flex flex-col [&>div]:flex-1 [&>div]:min-h-0">
+            <div ref={caixa} className="h-80 2xl:h-full overflow-y-auto space-y-1 text-xs">
             {batalha.linhas.slice(0, passo + 1).map((l, i) => (
               <LinhaNarrada key={i} linha={l} />
             ))}
-          </div>
-        </Painel>
+            </div>
+          </Painel>
+        </div>
       </div>
+
+      {evoluindo && (
+        <AnimacaoEvolucao
+          key={passo}
+          evolucao={{ de: evoluindo.nome, dexDe: evoluindo.de, para: evoluindo.para, shiny: evoluindo.shiny }}
+          aoFechar={() => setEvolucoesVistas((v) => [...v, passo])}
+        />
+      )}
 
       {batalha.outras && batalha.outras.length > 0 && <OutrasPartidas partidas={batalha.outras} rodada={batalha.rodada} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />}
     </div>

@@ -1,9 +1,10 @@
 import { GOLPE_DESESPERO, PODER_VARIAVEL, type Golpe } from '../data/golpes'
-import { efeitoSegurado, itemInfo, megapedraSegurada, type EfeitoSegurar } from '../data/itens'
-import { formaMega } from '../data/megas'
+import { adornoInfo } from '../data/adornos'
+import { efeitoSegurado, efeitoSeguradoCompleto, itemInfo, megapedraSegurada, type EfeitoSegurar } from '../data/itens'
+import { formaMega, type FormaMega } from '../data/megas'
 import { efetividade } from '../data/tipos'
-import type { EstadoLado, LadoBatalha, LinhaBatalha, Pokemon } from './modelo'
-import { calcularStatsBase, golpesDoPokemon } from './pokemon'
+import type { EstadoLado, EventoBatalha, LadoBatalha, LinhaBatalha, Pokemon } from './modelo'
+import { calcularStats, calcularStatsBase, evolucaoPorNivel, evoluir, ganharXp, golpesDoPokemon } from './pokemon'
 import { aleatorio, chance } from './util'
 
 // Batalha simulada provisória: 1x1 em sequência; cada Pokémon usa, entre os golpes equipados,
@@ -14,9 +15,16 @@ import { aleatorio, chance } from './util'
 export interface OpcoesBatalha {
   /** Multiplicador de dano para Pokémon do lado A (ex.: bônus de campo do ginásio). */
   bonusA?: (p: Pokemon) => number
-  /** EXP que o Pokémon do lado A ganha ao nocautear este Pokémon do lado B (narrada na hora). */
+  /**
+   * EXP que o Pokémon do lado A ganha ao nocautear este Pokémon do lado B. Entra na hora (narrada logo depois do
+   * nocaute): ele pode subir de nível e evoluir no meio da batalha. Quem segura o Exp. Share na equipe da batalha
+   * (e ainda está de pé) ganha uma parte, mesmo sem estar em campo.
+   */
   xpPorNocaute?: (derrotado: Pokemon) => number
 }
+
+/** Parte da EXP de cada nocaute que vai para quem segura o Exp. Share. */
+const FRACAO_EXP_SHARE = 0.3
 
 export interface ResultadoSimulacao {
   vencedor: 'a' | 'b'
@@ -25,10 +33,12 @@ export interface ResultadoSimulacao {
   hpFinalA: number[]
   /** Índices dos Pokémon do lado A que chegaram a lutar. */
   participantesA: number[]
-  /** EXP ganha por cada Pokémon do lado A (na ordem da equipe), somando os nocautes que ele fez. */
-  xpA: number[]
+  /** EXP ganha e evoluções de cada Pokémon do lado A (na ordem da equipe), na ordem em que aconteceram. */
+  eventosA: EventoBatalha[][]
   /** Quantos Pokémon do lado B cada Pokémon do lado A nocauteou. */
   nocautesA: number[]
+  /** EXP de cada Pokémon do lado B pelos nocautes que fez (com `xpPorNocaute`; aplicada depois, sem evoluir na batalha). */
+  xpB: number[]
 }
 
 const MAX_TURNOS = 300
@@ -83,18 +93,28 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
   lados.a.ativo = lados.a.hp.findIndex((h) => h > 0)
   lados.b.ativo = lados.b.hp.findIndex((h) => h > 0)
   const participantesA = new Set<number>()
-  const xpA = ladoA.equipe.map(() => 0)
+  const eventosA: EventoBatalha[][] = ladoA.equipe.map(() => [])
   const nocautesA = ladoA.equipe.map(() => 0)
+  const xpB = ladoB.equipe.map(() => 0)
   const linhas: LinhaBatalha[] = []
 
   const estado = (): { a: EstadoLado; b: EstadoLado } => ({
-    a: { ativo: Math.max(0, lados.a.ativo), hp: [...lados.a.hp] },
+    a: {
+      ativo: Math.max(0, lados.a.ativo),
+      hp: [...lados.a.hp],
+      ...(opcoes.xpPorNocaute && { nivel: ladoA.equipe.map((p) => p.nivel), xp: ladoA.equipe.map((p) => p.xp), hpMax: ladoA.equipe.map((p) => p.stats.hp) }),
+    },
     b: { ativo: Math.max(0, lados.b.ativo), hp: [...lados.b.hp] },
   })
   const narrar = (texto: string, destaque?: LinhaBatalha['destaque']) => linhas.push({ texto, destaque, ...estado() })
 
   // Megaevolução: o primeiro Pokémon de cada lado que entra em campo segurando a megapedra dele megaevolui (uma por lado).
   const megaUsada = { a: false, b: false }
+  const formasMega = new Map<Pokemon, FormaMega>()
+  // O HP máximo não muda; os outros stats e os tipos passam a ser os da forma Mega.
+  const statsMega = (p: Pokemon, forma: FormaMega) => {
+    p.stats = { ...calcularStatsBase(forma.base, p.nivel), hp: calcularStats(p.dex, p.nivel).hp }
+  }
   const entrar = (id: 'a' | 'b') => {
     const l = lados[id]
     const p = l.info.equipe[l.ativo]
@@ -103,10 +123,9 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     const forma = formaMega(p.dex, pedra.forma)
     if (!forma) return
     megaUsada[id] = true
+    formasMega.set(p, forma)
     const antes = p.nome
-    // O HP máximo não muda; os outros stats e os tipos passam a ser os da forma Mega.
-    const novos = calcularStatsBase(forma.base, p.nivel)
-    p.stats = { ...novos, hp: p.stats.hp }
+    statsMega(p, forma)
     p.tipos = [...forma.tipos]
     p.nome = forma.nome
     p.mega = { id: forma.id, nome: forma.nome, linha: linhas.length }
@@ -116,7 +135,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
 
   if (lados.a.ativo < 0) {
     narrar(`${ladoA.nome} não tem Pokémon em condições de lutar!`, 'fim')
-    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], xpA, nocautesA }
+    return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], eventosA, nocautesA, xpB }
   }
 
   narrar(`${ladoA.nome} chama ${ladoA.equipe[lados.a.ativo].nome}! ${ladoB.nome} manda ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
@@ -125,18 +144,56 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
   entrar('b')
 
   /**
+   * EXP para o Pokémon `i` do lado A, na hora: sobe de nível (o HP sobe junto) e, no nível de evoluir, evolui ali mesmo
+   * (uma vez por batalha; a forma Mega não evolui). A linha da evolução avisa a tela para parar e mostrar a animação.
+   */
+  const darXp = (i: number, xp: number, texto: string) => {
+    const p = ladoA.equipe[i]
+    eventosA[i].push({ xp })
+    const hpMaxAntes = p.stats.hp
+    const nivelAntes = p.nivel
+    ganharXp(p, xp)
+    const forma = formasMega.get(p)
+    if (forma) statsMega(p, forma)
+    if (lados.a.hp[i] > 0) lados.a.hp[i] = Math.min(p.stats.hp, lados.a.hp[i] + p.stats.hp - hpMaxAntes)
+    narrar(texto, 'xp')
+    if (p.nivel === nivelAntes) return
+    narrar(`${p.nome} subiu para o nível ${p.nivel}!`, 'xp')
+    const para = forma || p.evoluiuNaBatalha ? null : evolucaoPorNivel(p)
+    if (para === null) return
+    const antes = { dexAntes: p.dex, nomeAntes: p.nome, tiposAntes: [...p.tipos], adornoAntes: p.adorno }
+    linhas.push({ texto: `O quê? ${p.nome} está evoluindo!`, destaque: 'info', evolucao: { i, de: p.dex, para, nome: p.nome, shiny: p.shiny }, ...estado() })
+    const fracao = p.stats.hp ? lados.a.hp[i] / p.stats.hp : 1
+    evoluir(p, para)
+    if (p.adorno && adornoInfo(p.adorno)?.dex !== p.dex) p.adorno = undefined
+    if (lados.a.hp[i] > 0) lados.a.hp[i] = Math.max(1, Math.round(p.stats.hp * fracao))
+    eventosA[i].push({ evolui: para })
+    p.evoluiuNaBatalha = { linha: linhas.length, ...antes }
+    narrar(`${antes.nomeAntes} evoluiu para ${p.nome}!`, 'info')
+  }
+
+  /**
    * Troca o Pokémon nocauteado pelo próximo. Retorna false se o lado ficou sem Pokémon. Se quem caiu foi do lado B e
-   * houver EXP por nocaute, o Pokémon em campo do lado A ganha a EXP (narrada logo depois do nocaute).
+   * houver EXP por nocaute, o Pokémon em campo do lado A ganha a EXP (e quem segura o Exp. Share, uma parte).
    */
   const substituir = (id: 'a' | 'b'): boolean => {
     const l = lados[id]
     const caido = l.info.equipe[l.ativo]
     narrar(`${caido.nome} foi nocauteado!`, 'ko')
     if (id === 'b' && lados.a.hp[lados.a.ativo] > 0) nocautesA[lados.a.ativo] += 1
+    if (id === 'a' && lados.b.hp[lados.b.ativo] > 0) {
+      const ganho = opcoes.xpPorNocaute?.(caido) ?? 0
+      xpB[lados.b.ativo] += ganho
+      // Exp. Share do lado B: quem segura (de pé, na equipe da batalha) ganha a parte dele.
+      const share = ladoB.equipe.findIndex((p, i) => efeitoSegurado(p.item) === 'expShare' && lados.b.hp[i] > 0)
+      if (share >= 0) xpB[share] += Math.round(ganho * FRACAO_EXP_SHARE)
+    }
     const xp = id === 'b' && lados.a.hp[lados.a.ativo] > 0 ? (opcoes.xpPorNocaute?.(caido) ?? 0) : 0
     if (xp > 0) {
-      xpA[lados.a.ativo] += xp
-      narrar(`${ladoA.equipe[lados.a.ativo].nome} ganhou ${xp} de EXP!`, 'xp')
+      darXp(lados.a.ativo, xp, `${ladoA.equipe[lados.a.ativo].nome} ganhou ${xp} de EXP!`)
+      const share = ladoA.equipe.findIndex((p, i) => efeitoSegurado(p.item) === 'expShare' && lados.a.hp[i] > 0)
+      const extra = Math.round(xp * FRACAO_EXP_SHARE)
+      if (share >= 0 && extra > 0) darXp(share, extra, `${ladoA.equipe[share].nome} ganhou ${extra} de EXP com o Exp. Share!`)
     }
     l.ativo = l.hp.findIndex((h) => h > 0)
     if (l.ativo < 0) return false
@@ -168,7 +225,18 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
       }
 
       const bonus = id === 'a' ? (opcoes.bonusA?.(atacante) ?? 1) : 1
-      const { dano, critico } = calcularDano(atacante, defensor, golpe, mult, bonus)
+      let { dano, critico } = calcularDano(atacante, defensor, golpe, mult, bonus)
+      // Baga de resistência: metade do dano do golpe super efetivo do tipo dela (a Chilan, de qualquer golpe Normal).
+      const bagaDef = efeitoSeguradoCompleto(defensor.item)
+      let bagaReduziu = false
+      if (
+        bagaDef?.efeito === 'bagaResistencia' && bagaDef.tipoGolpe === golpe.tipo && mult > 0 &&
+        (mult > 1 || golpe.tipo === 'Normal') && !def.usouItem[def.ativo]
+      ) {
+        dano = Math.floor(dano / 2)
+        def.usouItem[def.ativo] = true
+        bagaReduziu = true
+      }
       const hpAntes = def.hp[def.ativo]
       def.hp[def.ativo] = Math.max(0, hpAntes - dano)
 
@@ -189,6 +257,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
         texto += ` (−${hpAntes - def.hp[def.ativo]} HP)`
       }
       narrar(texto, destaque)
+      if (bagaReduziu) narrar(`A ${nomeItem(defensor)} diminuiu o dano em ${defensor.nome}!`, 'info')
 
       // Itens do defensor que reagem ao golpe.
       const itDef = item(defensor)
@@ -200,7 +269,26 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
       if (def.hp[def.ativo] > 0 && itDef === 'frutaSitrus' && def.hp[def.ativo] < defensor.stats.hp / 2 && !def.usouItem[def.ativo]) {
         def.hp[def.ativo] = Math.min(defensor.stats.hp, def.hp[def.ativo] + Math.floor(defensor.stats.hp / 4))
         def.usouItem[def.ativo] = true
-        narrar(`${defensor.nome} comeu a Fruta Sitrus e recuperou HP!`, 'info')
+        narrar(`${defensor.nome} comeu a ${nomeItem(defensor)} e recuperou HP!`, 'info')
+      }
+      const curaBaga = (fracao: number, fixo = 0) => {
+        def.hp[def.ativo] = Math.min(defensor.stats.hp, def.hp[def.ativo] + (fixo || Math.floor(defensor.stats.hp * fracao)))
+        def.usouItem[def.ativo] = true
+        narrar(`${defensor.nome} comeu a ${nomeItem(defensor)} e recuperou HP!`, 'info')
+      }
+      if (def.hp[def.ativo] > 0 && !def.usouItem[def.ativo]) {
+        if (itDef === 'bagaOran' && def.hp[def.ativo] < defensor.stats.hp / 2) curaBaga(0, 10)
+        else if (itDef === 'bagaFigy' && def.hp[def.ativo] <= defensor.stats.hp / 4) curaBaga(1 / 3)
+        else if (itDef === 'bagaEnigma' && mult > 1) curaBaga(0.25)
+      }
+      // Jaboca (golpe físico) e Rowap (especial): quem atacou perde 1/8 do HP, mesmo se o defensor caiu.
+      if (
+        mult > 0 && !def.usouItem[def.ativo] &&
+        ((itDef === 'bagaJaboca' && golpe.categoria === 'fisico') || (itDef === 'bagaRowap' && golpe.categoria === 'especial'))
+      ) {
+        def.usouItem[def.ativo] = true
+        atk.hp[atk.ativo] = Math.max(0, atk.hp[atk.ativo] - Math.max(1, Math.floor(atacante.stats.hp / 8)))
+        narrar(`A ${nomeItem(defensor)} de ${defensor.nome} feriu ${atacante.nome}!`, 'info')
       }
 
       // Orbe da Vida cobra HP de quem atacou.
@@ -244,5 +332,5 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     lados.b.ativo < 0 ? 'a' : lados.a.ativo < 0 ? 'b' : total(lados.a.hp) >= total(lados.b.hp) ? 'a' : 'b'
   narrar(`${vencedor === 'a' ? ladoA.nome : ladoB.nome} vence a batalha!`, 'fim')
 
-  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], xpA, nocautesA }
+  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], eventosA, nocautesA, xpB }
 }

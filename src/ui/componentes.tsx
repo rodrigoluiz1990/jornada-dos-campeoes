@@ -1,4 +1,5 @@
 import { adornoInfo, imagemAdorno } from '../data/adornos'
+import { ehPixelArt } from '../data/avatares'
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { spriteHdUrl, spriteUrl } from '../data/especies'
 import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
@@ -224,12 +225,15 @@ export function Sprite({ dex, tamanho = 40, className = '', shiny = false, adorn
 export function Avatar({ src, tamanho = 44, className = '', treinador }: { src: string; tamanho?: number; className?: string; treinador?: string | null }) {
   const abrirFicha = useUi((u) => u.abrirFicha)
   const imagem = (
+    // Quadrado fixo pelo estilo: os ícones do Masters são mais altos que largos, e o width/height do HTML perde para o
+    // height: auto do CSS base, esticando a caixa de cada avatar de um jeito.
     <img
       src={src}
       alt=""
       width={tamanho}
       height={tamanho}
-      className={`rounded-xl bg-slate-900 border border-slate-700 object-contain p-0.5 ${className}`}
+      style={{ width: tamanho, height: tamanho }}
+      className={`shrink-0 rounded-xl bg-slate-900 border border-slate-700 object-contain p-0.5 ${ehPixelArt(src) ? '[image-rendering:pixelated]' : ''} ${className}`}
       onError={(e) => {
         e.currentTarget.style.visibility = 'hidden'
       }}
@@ -272,7 +276,7 @@ export function PokemonLinha({ p }: { p: Pokemon }) {
       <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={36} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
       <div className="min-w-0 flex-1">
         <div className="text-xs font-extrabold text-forte truncate">
-          {p.nome} <span className="text-amber-300">Nv. {p.nivel}</span>
+          {p.nome} <span className="text-amber-300">Lv. {p.nivel}</span>
         </div>
         <BarraHp atual={p.hpAtual} max={p.stats.hp} compacta />
       </div>

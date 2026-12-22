@@ -1,3 +1,4 @@
+import { titulares } from '../game/acoes'
 import { useEffect, useRef, useState } from 'react'
 import { DIVISOES, divisaoDoRank, type DivisaoId } from '../game/divisao'
 import { useEstado } from '../store/jogo'
@@ -40,7 +41,7 @@ export default function Ranking() {
       rank: s.jogador.rank,
       pontos: s.jogador.pontos,
       avatar: s.jogador.avatar,
-      dexes: s.equipe.slice(0, 6).map((p) => p.dex),
+      dexes: titulares(s).map((p) => p.dex),
       jogador: true,
     },
     ...s.rivais.map((r) => ({ id: r.id, nome: r.nome, titulo: r.titulo, regiao: r.regiao, rank: r.rank, pontos: r.pontos, avatar: r.avatar, dexes: r.equipe.map((p) => p.dex), jogador: false })),

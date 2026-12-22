@@ -11,45 +11,38 @@ type Fase = 'inicio' | 'brilho' | 'fim' | 'cancelada'
 const DURACAO_INICIO = 1400
 const DURACAO_BRILHO = 4000
 
+export interface EvolucaoNaTela {
+  /** Nome antes de evoluir. */
+  de: string
+  dexDe: number
+  para: number
+  shiny?: boolean
+}
+
 /**
  * Evolução como nos jogos: "O quê? X está evoluindo!", as silhuetas do antes e do depois se alternando cada vez mais
- * rápido e a revelação da nova forma. Até a revelação dá para cancelar (o Pokémon fica como está). Mostra uma evolução
- * por vez, da fila do jogo, e passa para a próxima no Continuar.
+ * rápido e a revelação da nova forma. Com `aoCancelar`, dá para cancelar até a revelação (no meio da batalha, não).
+ * `aoEvoluir` roda na revelação; `aoFechar`, no Continuar.
  */
-export default function TelaEvolucao() {
-  const s = useEstado()
-  const acao = useAcao()
-  const [atual, setAtual] = useState<{ uid: string; de: string; dexDe: number; para: number; shiny?: boolean } | null>(null)
+export function AnimacaoEvolucao({ evolucao, aoEvoluir, aoCancelar, aoFechar }: { evolucao: EvolucaoNaTela; aoEvoluir?: () => void; aoCancelar?: () => void; aoFechar: () => void }) {
   const [fase, setFase] = useState<Fase>('inicio')
   const timers = useRef<number[]>([])
 
-  // Pega a próxima evolução da fila quando não há nenhuma na tela.
-  const proxima = s.evolucoes?.[0]
-  const pokemon = proxima ? s.equipe.find((x) => x.uid === proxima.uid) : undefined
   useEffect(() => {
-    if (atual || !proxima || !pokemon) return
-    setAtual({ uid: proxima.uid, de: pokemon.nome, dexDe: pokemon.dex, para: proxima.para, shiny: pokemon.shiny })
-    setFase('inicio')
-  }, [atual, proxima, pokemon])
-
-  useEffect(() => {
-    if (!atual) return
     timers.current = [
       window.setTimeout(() => setFase('brilho'), DURACAO_INICIO),
       window.setTimeout(() => {
         setFase('fim')
-        acao((e) => confirmarEvolucao(e, atual.uid))
+        aoEvoluir?.()
       }, DURACAO_INICIO + DURACAO_BRILHO),
     ]
     return () => timers.current.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [atual?.uid])
-
-  if (!atual) return null
+  }, [])
 
   const cancelar = () => {
     timers.current.forEach(clearTimeout)
-    acao((e) => cancelarEvolucao(e, atual.uid))
+    aoCancelar?.()
     setFase('cancelada')
   }
 
@@ -62,36 +55,64 @@ export default function TelaEvolucao() {
           <div className={`absolute inset-0 rounded-full ${fase === 'fim' ? 'bg-amber-300/25 evo-clarao' : 'bg-sky-400/10'}`} />
           {fase === 'brilho' ? (
             <>
-              <img src={artworkUrl(atual.dexDe)} alt="" className="absolute w-52 h-52 object-contain evo-antes" style={{ filter: silhueta }} />
-              <img src={artworkUrl(atual.para)} alt="" className="absolute w-52 h-52 object-contain evo-depois" style={{ filter: silhueta }} />
+              <img src={artworkUrl(evolucao.dexDe)} alt="" className="absolute w-52 h-52 object-contain evo-antes" style={{ filter: silhueta }} />
+              <img src={artworkUrl(evolucao.para)} alt="" className="absolute w-52 h-52 object-contain evo-depois" style={{ filter: silhueta }} />
             </>
           ) : (
-            <img src={artworkUrl(fase === 'fim' ? atual.para : atual.dexDe, atual.shiny)} alt="" className={`relative w-52 h-52 object-contain ${fase === 'fim' ? 'evo-revela' : ''}`} />
+            <img src={artworkUrl(fase === 'fim' ? evolucao.para : evolucao.dexDe, evolucao.shiny)} alt="" className={`relative w-52 h-52 object-contain ${fase === 'fim' ? 'evo-revela' : ''}`} />
           )}
         </div>
 
         <p className="text-base font-black text-forte text-center min-h-12">
           {fase === 'fim' ? (
             <>
-              Parabéns! {atual.de} evoluiu para <span className="text-amber-300">{especie(atual.para).nome}</span>!
+              Parabéns! {evolucao.de} evoluiu para <span className="text-amber-300">{especie(evolucao.para).nome}</span>!
             </>
           ) : fase === 'cancelada' ? (
-            `${atual.de} parou de evoluir.`
+            `${evolucao.de} parou de evoluir.`
           ) : (
-            `O quê? ${atual.de} está evoluindo!`
+            `O quê? ${evolucao.de} está evoluindo!`
           )}
         </p>
 
         {terminou ? (
-          <Botao variante="sucesso" className="px-8" onClick={() => setAtual(null)}>
+          <Botao variante="sucesso" className="px-8" onClick={aoFechar}>
             Continuar
           </Botao>
         ) : (
-          <Botao variante="perigo" className="px-6" onClick={cancelar}>
-            ✋ Cancelar evolução
-          </Botao>
+          aoCancelar && (
+            <Botao variante="perigo" className="px-6" onClick={cancelar}>
+              ✋ Cancelar evolução
+            </Botao>
+          )
         )}
       </div>
     </div>
+  )
+}
+
+/** Fila de evoluções do jogo (fora da batalha): mostra uma por vez e passa para a próxima no Continuar. */
+export default function TelaEvolucao() {
+  const s = useEstado()
+  const acao = useAcao()
+  const [atual, setAtual] = useState<(EvolucaoNaTela & { uid: string }) | null>(null)
+
+  // Pega a próxima evolução da fila quando não há nenhuma na tela.
+  const proxima = s.evolucoes?.[0]
+  const pokemon = proxima ? s.equipe.find((x) => x.uid === proxima.uid) : undefined
+  useEffect(() => {
+    if (atual || !proxima || !pokemon) return
+    setAtual({ uid: proxima.uid, de: pokemon.nome, dexDe: pokemon.dex, para: proxima.para, shiny: pokemon.shiny })
+  }, [atual, proxima, pokemon])
+
+  if (!atual) return null
+  return (
+    <AnimacaoEvolucao
+      key={atual.uid}
+      evolucao={atual}
+      aoEvoluir={() => acao((e) => confirmarEvolucao(e, atual.uid))}
+      aoCancelar={() => acao((e) => cancelarEvolucao(e, atual.uid))}
+      aoFechar={() => setAtual(null)}
+    />
   )
 }

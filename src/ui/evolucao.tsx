@@ -24,7 +24,7 @@ export function preEvolucao(dex: number): number | null {
 }
 
 export function textoCondicao(c: CondicaoEvolucao): string {
-  return c.tipo === 'nivel' ? `Nv. ${c.nivel}` : c.tipo === 'pedra' ? c.nome : c.texto
+  return c.tipo === 'nivel' ? `Lv. ${c.nivel}` : c.tipo === 'pedra' ? c.nome : c.texto
 }
 
 /** Nó da cadeia: a espécie e, à direita, as evoluções dela (uma por linha quando há ramificação, como no Eevee). */

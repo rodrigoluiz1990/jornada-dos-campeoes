@@ -1,8 +1,7 @@
-import { equipeGerada, nivelMinimoDe } from '../data/treinadores'
+import { darXpAoRival, ordemContra, pokemonDoResumo, refazerEquipe, XP_OFICIAL, xpDosEventos } from './elencoRival'
 import { simularBatalha } from './batalha'
 import { divisaoDoRank, nivelParaRank } from './divisao'
 import type { EstadoJogo, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
-import { deResumo } from './pokemon'
 
 // Rodada semanal do ranking: os rivais de cada classe se enfrentam aos pares (ranks próximos)
 // e o vencedor tira pontos do perdedor. A partida do jogador acontece na mesma rodada.
@@ -49,15 +48,15 @@ export function ordenarPorPontos(s: EstadoJogo): void {
     const r = t.rival
     const mudouClasse = divisaoDoRank(Math.round(r.rank)).id !== divisaoDoRank(novo).id
     r.rank = novo
-    if (mudouClasse) r.equipe = equipeGerada(novo, r.especies, nivelMinimoDe(r.titulo))
+    if (mudouClasse) refazerEquipe(r)
   })
   s.rivais.sort((a, b) => a.rank - b.rank)
 }
 
 /**
  * Numera o ranking de #1 até o último, sem buracos nem repetição, mantendo a ordem dos ranks atuais
- * (que podem ser provisórios, com fração). Rivais que mudam de classe ganham a equipe da classe nova;
- * com `regenerar`, todos ganham.
+ * (que podem ser provisórios, com fração). Rivais que mudam de classe refazem a equipe (o tamanho muda com a classe);
+ * com `regenerar`, todos refazem.
  */
 export function numerarRanking(s: EstadoJogo, regenerar = false): void {
   const todos = [
@@ -73,7 +72,7 @@ export function numerarRanking(s: EstadoJogo, regenerar = false): void {
     const r = t.rival
     const mudouClasse = divisaoDoRank(Math.round(r.rank)).id !== divisaoDoRank(novo).id
     r.rank = novo
-    if (regenerar || mudouClasse) r.equipe = equipeGerada(novo, r.especies, nivelMinimoDe(r.titulo))
+    if (regenerar || mudouClasse) refazerEquipe(r)
   })
   s.rivais.sort((a, b) => a.rank - b.rank)
 }
@@ -84,11 +83,19 @@ export function premioPartida(venceu: boolean, rankAdversario: number): number {
 }
 
 /** Quantas partidas recentes cada rival guarda (para a ficha dele). */
-const PARTIDAS_GUARDADAS = 6
+const PARTIDAS_GUARDADAS = 20
+const OUTRAS_GUARDADAS = 30
 
 /** Registra a partida na ficha do rival: as recentes, as vitórias e derrotas e o melhor rank. */
 export function registrarPartidaRival(r: Rival, p: PartidaRival): void {
-  r.partidas = [...(r.partidas ?? []), p].slice(-PARTIDAS_GUARDADAS)
+  // Guarda as últimas oficiais e as últimas das outras batalhas separadamente (os selvagens não empurram as oficiais).
+  const oficial = (x: PartidaRival) => !x.contexto || x.contexto === 'oficial'
+  const todas = [...(r.partidas ?? []), p]
+  const oficiais = todas.filter(oficial).slice(-PARTIDAS_GUARDADAS)
+  const outras = todas.filter((x) => !oficial(x)).slice(-OUTRAS_GUARDADAS)
+  r.partidas = todas.filter((x) => oficiais.includes(x) || outras.includes(x))
+  // Vitórias, derrotas e melhor rank contam só as partidas oficiais.
+  if (p.contexto && p.contexto !== 'oficial') return
   if (p.venceu) r.vitorias = (r.vitorias ?? 0) + 1
   else r.derrotas = (r.derrotas ?? 0) + 1
   r.melhorRank = Math.min(r.melhorRank ?? p.rankAntes, p.rank)
@@ -135,19 +142,27 @@ export function formatoDaSemana(s: EstadoJogo, rankRival: number): number {
   return s.formatoSemana ?? (s.jogador.rank <= RANK_FINAL_MUNDIAL && rankRival <= RANK_FINAL_MUNDIAL ? 6 : 3)
 }
 
-/** Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). */
-function jogarPartida(a: Rival, b: Rival): PartidaRodada {
+/**
+ * Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). Os Pokémon dos dois
+ * ganham a EXP dos nocautes que fizeram (vai para o histórico da partida).
+ */
+function jogarPartida(a: Rival, b: Rival): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
   const n = formatoPartida(a.rank, b.rank)
+  // Cada um escolhe a ordem contra quem o outro costuma abrir (o mais forte dele).
+  const lutamA = ordemContra(a.equipe, ordemContra(b.equipe)[0]).slice(0, n)
+  const lutamB = ordemContra(b.equipe, ordemContra(a.equipe)[0]).slice(0, n)
   const sim = simularBatalha(
-    { nome: a.nome, avatar: a.avatar, equipe: a.equipe.slice(0, n).map(deResumo) },
-    { nome: b.nome, avatar: b.avatar, equipe: b.equipe.slice(0, n).map(deResumo) },
+    { nome: a.nome, avatar: a.avatar, equipe: lutamA.map(pokemonDoResumo) },
+    { nome: b.nome, avatar: b.avatar, equipe: lutamB.map(pokemonDoResumo) },
+    { xpPorNocaute: (d) => d.nivel * XP_OFICIAL },
   )
-  const lado = (r: Rival) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: r.equipe.slice(0, n).map((p) => p.dex) })
+  const lado = (r: Rival, lutam: typeof lutamA) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: lutam.map((p) => p.dex) })
+  const partida = { a: lado(a, lutamA), b: lado(b, lutamB), kos: nocautes(sim.linhas), vencedor: sim.vencedor, rankDepois: { a: a.rank, b: b.rank } }
   const [venc, perd] = sim.vencedor === 'a' ? [a, b] : [b, a]
   aplicarPontos(venc, perd)
   venc.dinheiro += premioPartida(true, perd.rank)
   perd.dinheiro += premioPartida(false, venc.rank)
-  return { a: lado(a), b: lado(b), kos: nocautes(sim.linhas), vencedor: sim.vencedor, rankDepois: { a: a.rank, b: b.rank } }
+  return { partida, xpA: darXpAoRival(a, lutamA, xpDosEventos(sim.eventosA)), xpB: darXpAoRival(b, lutamB, sim.xpB) }
 }
 
 /**
@@ -168,16 +183,14 @@ export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[]
     const id = divisaoDoRank(r.rank).id
     porClasse.set(id, [...(porClasse.get(id) ?? []), r])
   }
-  const jogos = [...porClasse.values()].flatMap((rivais) => formarPares(rivais).map(([a, b]) => ({ a, b, partida: jogarPartida(a, b) })))
+  const jogos = [...porClasse.values()].flatMap((rivais) => formarPares(rivais).map(([a, b]) => ({ a, b, ...jogarPartida(a, b) })))
   ordenarPorPontos(s)
   for (const j of jogos) {
     j.partida.rankDepois = { a: j.a.rank, b: j.b.rank }
     const venceuA = j.partida.vencedor === 'a'
-    registrarPartidaRival(j.a, { data: s.data, semana: s.semana, adversarioId: j.b.id, venceu: venceuA, rankAntes: j.partida.a.rank, rank: j.a.rank })
-    registrarPartidaRival(j.b, { data: s.data, semana: s.semana, adversarioId: j.a.id, venceu: !venceuA, rankAntes: j.partida.b.rank, rank: j.b.rank })
+    registrarPartidaRival(j.a, { data: s.data, semana: s.semana, adversarioId: j.b.id, venceu: venceuA, rankAntes: j.partida.a.rank, rank: j.a.rank, xp: j.xpA })
+    registrarPartidaRival(j.b, { data: s.data, semana: s.semana, adversarioId: j.a.id, venceu: !venceuA, rankAntes: j.partida.b.rank, rank: j.b.rank, xp: j.xpB })
   }
-  // Quem jogou entra em campo na semana seguinte com outra formação do elenco.
-  for (const j of jogos) for (const r of [j.a, j.b]) r.equipe = equipeGerada(r.rank, r.especies, nivelMinimoDe(r.titulo))
 
   const partidas = jogos.map((j) => j.partida)
   const distancia = (p: PartidaRodada) => Math.min(Math.abs(p.a.rank - rankJogador), Math.abs(p.b.rank - rankJogador))

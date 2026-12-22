@@ -6,6 +6,7 @@ import { ehClara, useConfig } from '../store/config'
 import { useUi } from '../store/ui'
 import { Avatar, Painel, Sprite } from './componentes'
 import { useIdTreinador } from './idTreinador'
+import { formaNoPasso } from './pokemonNoPasso'
 
 export const COR_A = '#10b981'
 export const COR_B = '#f43f5e'
@@ -98,7 +99,7 @@ const CORTES = {
  * desencontradas, encaixadas pelos cantos cortados; o Pokémon em campo fica em laranja, como em chamas.
  * `externa`: a moldura afastada do centro (linhas ímpares).
  */
-function Moldura({ dex, shiny, adorno, estado, hp, hpMax, espelhado, externa }: { dex?: number; shiny?: boolean; adorno?: string; estado: EstadoMoldura; hp: number; hpMax: number; espelhado: boolean; externa: boolean }) {
+function Moldura({ dex, shiny, adorno, estado, espelhado, externa }: { dex?: number; shiny?: boolean; adorno?: string; estado: EstadoMoldura; espelhado: boolean; externa: boolean }) {
   const forma = CORTES[espelhado ? 'b' : 'a'][externa ? 'externa' : 'interna']
   const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
   const ativo = estado === 'ativo'
@@ -119,11 +120,6 @@ function Moldura({ dex, shiny, adorno, estado, hp, hpMax, espelhado, externa }: 
             className={`absolute inset-0 m-auto h-[92%] object-contain ${estado === 'ko' ? 'opacity-40' : ''} ${espelhado ? '' : '-scale-x-100'}`}
             style={{ filter: filtro }}
           />
-        )}
-        {(estado === 'normal' || estado === 'ativo') && hpMax > 0 && (
-          <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1.5 w-[50%] rounded bg-slate-950/70 overflow-hidden">
-            <div className="h-full" style={{ width: `${(hp / hpMax) * 100}%`, backgroundColor: hp / hpMax > 0.5 ? '#22c55e' : hp / hpMax > 0.2 ? '#eab308' : '#ef4444' }} />
-          </div>
         )}
       </div>
     </div>
@@ -147,9 +143,9 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
 
   const moldura = (lado: 'a' | 'b', i: number) => {
     const p = batalha[lado].equipe[i]
-    // Megaevoluído (a partir da linha em que aconteceu): a imagem da forma Mega no lugar da espécie e do adorno.
-    const mega = p?.mega && passo >= p.mega.linha ? p.mega.id : undefined
-    return <Moldura dex={mega ?? p?.dex} shiny={p?.shiny} adorno={mega ? undefined : p?.adorno} estado={estado(lado, i)} hp={linha[lado].hp[i] ?? 0} hpMax={p?.stats.hp ?? 0} espelhado={lado === 'b'} externa={i % 2 === 0} />
+    // A forma daquele passo: antes de evoluir na batalha, a anterior; megaevoluído, a Mega (sem adorno).
+    const forma = p ? formaNoPasso(p, passo) : undefined
+    return <Moldura dex={forma?.dex} shiny={p?.shiny} adorno={forma?.adorno} estado={estado(lado, i)} espelhado={lado === 'b'} externa={i % 2 === 0} />
   }
 
   return (

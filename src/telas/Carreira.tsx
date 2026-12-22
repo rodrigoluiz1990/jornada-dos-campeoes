@@ -99,7 +99,7 @@ function Resumo() {
 
       <Grupo titulo="Elenco e finanças">
         <Estatistica rotulo="Pokémon no elenco" valor={s.equipe.length} />
-        <Estatistica rotulo="Mais forte" valor={forte ? `${forte.nome} (Nv. ${forte.nivel})` : '—'} />
+        <Estatistica rotulo="Mais forte" valor={forte ? `${forte.nome} (Lv. ${forte.nivel})` : '—'} />
         <Estatistica rotulo="Total ganho" valor={formatarDinheiro(ganhos)} cor="text-emerald-400" />
         <Estatistica rotulo="Total gasto" valor={formatarDinheiro(gastos)} cor="text-rose-400" />
       </Grupo>

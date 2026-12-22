@@ -34,8 +34,8 @@ export const useJogo = create<StoreJogo>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ jogo: s.jogo }),
       // Ao subir, o save guardado passa por migrarSave (10: imagens do Masters; 11: ranking pelos pontos; 12: perfil dos rivais;
-      // 13: equipes dos líderes de ginásio no nível mínimo).
-      version: 13,
+      // 13: equipes dos líderes de ginásio no nível mínimo; 14: titulares selecionados).
+      version: 14,
       // Saves de versões antigas do jogo são convertidos ao abrir.
       migrate: (salvo) => {
         const { jogo } = (salvo ?? {}) as { jogo?: unknown }

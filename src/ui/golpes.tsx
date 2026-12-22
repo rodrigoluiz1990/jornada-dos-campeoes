@@ -11,7 +11,7 @@ export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; an
       <span className="w-[84px] shrink-0 flex justify-center">
         <TipoTag tipo={g.tipo} larguraFixa />
       </span>
-      <span className="font-bold text-forte flex-1 min-w-24 truncate" title={g.nome}>
+      <span className="font-bold text-forte flex-1 min-w-12 truncate" title={g.nome}>
         {g.nome}
       </span>
       <span className="text-slate-400 w-14 shrink-0 text-center">{NOME_CATEGORIA[g.categoria]}</span>
@@ -29,7 +29,7 @@ export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; an
 export function CabecalhoGolpes({ antes, depois = true }: { antes?: string; depois?: boolean }) {
   return (
     <div className="flex items-center gap-2 text-[10px] uppercase font-bold text-slate-500 pb-1 border-b border-slate-800 mb-1">
-      {antes !== undefined && <span className="w-9 shrink-0 text-center">{antes}</span>}
+      {antes !== undefined && <span className="w-7 shrink-0 text-center">{antes}</span>}
       <span className="w-[84px] shrink-0 text-center">Tipo</span>
       <span className="flex-1 text-center">Golpe</span>
       <span className="w-14 shrink-0 text-center">Categ.</span>
@@ -46,13 +46,13 @@ export function GolpesPorNivel({ dex, situacao }: { dex: number; situacao?: (id:
   if (lista.length === 0) return <p className="text-xs text-slate-500">Sem dados de aprendizado.</p>
   return (
     <div>
-      <CabecalhoGolpes antes="Nv." depois={!!situacao} />
+      <CabecalhoGolpes antes="Lv." depois={!!situacao} />
       <ul>
         {lista.map((x) => (
           <LinhaGolpe
             key={`${x.nivel}-${x.golpe}`}
             g={golpe(x.golpe)}
-            antes={<span className="w-9 shrink-0 text-center font-black text-amber-300">{x.nivel}</span>}
+            antes={<span className="w-7 shrink-0 text-center font-black text-amber-300">{x.nivel}</span>}
             depois={situacao?.(x.golpe, x.nivel)}
           />
         ))}

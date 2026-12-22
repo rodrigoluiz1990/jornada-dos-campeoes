@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import type { EstiloIcone } from '../data/itens'
 
 export type Tema = 'escuro' | 'claro' | 'personalizado'
 
@@ -33,7 +34,21 @@ interface StoreConfig {
   /** Cor de fundo do placar da partida (hex); vazio segue o tema. */
   fundoPartida: string
   definirFundoPartida: (cor: string) => void
+  /** Estilo dos ícones de itens (Loja, Mochila, item segurado etc.). */
+  iconesItens: EstiloIcone
+  definirIconesItens: (e: EstiloIcone) => void
+  /** Estilo do cartão dos Pokémon nas equipes (pré-partida, partida, Home e expedição). */
+  cartaoPokemon: EstiloCartao
+  definirCartaoPokemon: (e: EstiloCartao) => void
 }
+
+/** Cartão do Pokémon: completo (tipos, barras de HP e EXP lado a lado) ou compacto (anel de EXP na foto e a barra de HP). */
+export type EstiloCartao = 'completo' | 'compacto'
+
+export const ESTILOS_CARTAO: { id: EstiloCartao; nome: string; descricao: string }[] = [
+  { id: 'completo', nome: 'Completo', descricao: 'Tipos, HP e EXP em barras, item ao lado' },
+  { id: 'compacto', nome: 'Compacto', descricao: 'EXP no anel da foto, item no canto e a barra de HP' },
+]
 
 /** Preferências do jogador; ficam fora do save para valer em qualquer jogo. */
 export const useConfig = create<StoreConfig>()(
@@ -49,7 +64,21 @@ export const useConfig = create<StoreConfig>()(
       definirEstiloPartida: (estiloPartida) => set({ estiloPartida }),
       fundoPartida: '',
       definirFundoPartida: (fundoPartida) => set({ fundoPartida }),
+      iconesItens: '3d',
+      definirIconesItens: (iconesItens) => set({ iconesItens }),
+      cartaoPokemon: 'completo',
+      definirCartaoPokemon: (cartaoPokemon) => set({ cartaoPokemon }),
     }),
-    { name: 'jornada-dos-campeoes:config', storage: createJSONStorage(() => localStorage) },
+    {
+      name: 'jornada-dos-campeoes:config',
+      storage: createJSONStorage(() => localStorage),
+      // 1: o estilo de ícones "realista" (Legends: Arceus) virou "hisui", e o "rustico" virou "realista".
+      version: 1,
+      migrate: (salvo, versao) => {
+        const c = salvo as { iconesItens?: string }
+        if (versao < 1 && c?.iconesItens) c.iconesItens = { realista: 'hisui', rustico: 'realista' }[c.iconesItens] ?? c.iconesItens
+        return c as StoreConfig
+      },
+    },
   ),
 )
