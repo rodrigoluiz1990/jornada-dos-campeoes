@@ -3,6 +3,7 @@ import { INSTALACOES, nivelMaximo } from '../../game/ginasio'
 import { formatarDinheiro } from '../../game/util'
 import { useEstado } from '../../store/jogo'
 import { Botao, Painel } from '../../ui/componentes'
+import IconePredio from '../../ui/IconePredio'
 import { useAcao } from '../../ui/useAcao'
 
 export default function Instalacoes() {
@@ -24,7 +25,12 @@ export default function Instalacoes() {
           return (
             <Painel
               key={info.id}
-              titulo={`${info.icone} ${info.nome}`}
+              titulo={
+                <span className="flex items-center gap-1.5">
+                  {/* O Centro Pokémon é o prédio, no estilo dos ícones; as outras instalações, o emoji. */}
+                  {info.id === 'centroPokemon' ? <IconePredio predio="centro" tamanho={26} className="-my-1.5" /> : info.icone} {info.nome}
+                </span>
+              }
               acoes={
                 <div className="flex gap-1" aria-label={`Nível ${nivel} de ${max}`}>
                   {Array.from({ length: max }, (_, i) => (

@@ -4,7 +4,8 @@ import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
 import { avatarJogador, avatarUrl } from '../data/avatares'
 import { MASTERS, MASTERS_JOGADOR } from '../data/masters'
 import { PERSONAGENS } from '../data/personagens'
-import { ANIME, avatarDoRival, equipeGerada, especiesCurado, forca, gerarRivais, nivelMinimoDe, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
+import { SEM_RETRATO } from '../data/rostos'
+import { ANIME, avatarDoRival, SPRITE_SHOWDOWN_ANIME, equipeGerada, especiesCurado, forca, gerarRivais, nivelMinimoDe, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
 import { marcarPartidaSemanal } from './acoes'
 import { MAX_TITULARES, type EstadoJogo } from './modelo'
 import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
@@ -195,16 +196,18 @@ function v9paraV10(s: any): void {
 }
 
 /**
- * Imagens do Pokémon Masters EX (sem mudar a versão): rivais e desafiantes que as têm passam a usar o ícone delas, e o
- * jogador troca o sprite do Showdown pelo ícone do mesmo personagem (também na foto do Hall da Fama).
+ * Imagens do Pokémon Masters EX (sem mudar a versão): rivais e desafiantes que as têm passam a usar o ícone delas (e
+ * os do anime com sprite do Showdown escolhido, o sprite), e o jogador troca o sprite do Showdown pelo ícone do mesmo
+ * personagem (também na foto do Hall da Fama).
  */
 function atualizarAvatares(s: any): void {
   const doJogador = new Map(Object.keys(MASTERS_JOGADOR).map((id) => [avatarUrl(id), avatarJogador(id)]))
   const trocar = (avatar: string) => doJogador.get(avatar) ?? avatar
   s.jogador.avatar = trocar(s.jogador.avatar)
   for (const h of s.hallDaFama ?? []) h.treinador.avatar = trocar(h.treinador.avatar)
-  for (const r of s.rivais ?? []) if (MASTERS[r.id]) r.avatar = avatarDoRival(r.id, r.nome)
-  for (const d of s.ginasio?.desafiantes ?? []) if (MASTERS[d.id]) d.avatar = avatarDoRival(d.id, d.nome)
+  const escolhido = (id: string) => MASTERS[id] || SPRITE_SHOWDOWN_ANIME[id] || SEM_RETRATO.has(id)
+  for (const r of s.rivais ?? []) if (escolhido(r.id)) r.avatar = avatarDoRival(r.id, r.nome)
+  for (const d of s.ginasio?.desafiantes ?? []) if (escolhido(d.id)) d.avatar = avatarDoRival(d.id, d.nome)
 }
 
 /** Dados da ficha dos rivais (sem mudar a versão): idade, cidade natal, dinheiro, insígnias e ligas. */
@@ -245,7 +248,8 @@ export function migrarSave(dados: unknown): EstadoJogo {
   garantirPerfilRivais(s)
   ajustarLideres(s)
   garantirTitulares(s)
-  // Histórico dos treinadores enxuto (os saves com histórico longo passavam do limite do navegador).
+  // Histórico dos treinadores no formato curto e numerado (o completo fica no banco do navegador: store/historico).
   for (const r of s.rivais ?? []) compactarHistorico(r)
+  s.idJogo ??= novoId('jogo')
   return s as EstadoJogo
 }

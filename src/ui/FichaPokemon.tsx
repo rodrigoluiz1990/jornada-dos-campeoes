@@ -9,7 +9,6 @@ import type { Pokemon } from '../game/modelo'
 import { golpesAprendidos, xpParaProximoNivel } from '../game/pokemon'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { useUi } from '../store/ui'
 import { Botao, Modal, TipoTag, Vazio } from './componentes'
 import { ImagemRecortada } from './caixaVisivel'
 import { FUNDO_DESTAQUE, FUNDO_PARTE_BAIXA } from './FichaComum'
@@ -32,13 +31,14 @@ function Titulo({ children, cor = 'text-slate-300', acoes }: { children: ReactNo
   )
 }
 
-type Lista = 'nivel' | 'tms' | 'batalhas'
+type Lista = 'nivel' | 'tms' | 'batalhas' | 'adornos'
 
-/** Atalhos em cima do hexágono, como os da ficha do treinador. */
+/** Atalhos em cima do hexágono, como os da ficha do treinador (o de adornos só com algum comprado da espécie). */
 const ATALHOS: { id: Lista; icone: string; rotulo: string }[] = [
   { id: 'nivel', icone: '📖', rotulo: 'Golpes por nível' },
   { id: 'tms', icone: '💿', rotulo: 'Golpes por TM' },
   { id: 'batalhas', icone: '⚔️', rotulo: 'Batalhas' },
+  { id: 'adornos', icone: '🎀', rotulo: 'Adornos' },
 ]
 
 /**
@@ -57,6 +57,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
   const xpProx = xpParaProximoNivel(p.nivel)
   const adorno = p.adorno ? adornoInfo(p.adorno) : undefined
   const imagem = adorno ? imagemAdorno(adorno, p.shiny) : artworkUrl(p.dex, p.shiny)
+  const temAdornos = adornosDaEspecie(p.dex).some((a) => s.adornos?.includes(a.id))
   const fraquezas = TIPOS.filter((t) => efetividade(t, p.tipos) > 1)
   const resistencias = TIPOS.filter((t) => efetividade(t, p.tipos) < 1)
   const pctHp = p.stats.hp > 0 ? (p.hpAtual / p.stats.hp) * 100 : 0
@@ -66,11 +67,13 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
     nivel: `${p.nome} — golpes por nível`,
     tms: `${p.nome} — TMs que aceita`,
     batalhas: `${p.nome} — batalhas`,
+    adornos: `${p.nome} — adornos`,
   }
 
   return (
-    <Modal titulo={p.nome} aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
-      <div className="relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 text-white p-4" style={{ background: FUNDO_DESTAQUE }}>
+    <Modal titulo={p.nome} aoFechar={aoFechar} largura="max-w-6xl" semCabecalho>
+      {/* Janela larga: as colunas da arte e das informações com folga dos dois lados do hexágono. */}
+      <div className="relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 lg:gap-x-12 text-white p-4 lg:px-6" style={{ background: FUNDO_DESTAQUE }}>
         {/* A arte (ou o adorno) enquadrada pela parte visível; embaixo, o HP, a EXP e a captura (Pokébola e data). */}
         <div className="flex flex-col items-center justify-center gap-3">
           <ImagemRecortada src={imagem} largura={290} altura={290} ocupa={0.96} className={`drop-shadow-[0_14px_22px_#0008] ${p.hpAtual === 0 ? 'grayscale opacity-50' : ''}`} />
@@ -122,7 +125,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
 
         <div className="flex flex-col items-center gap-2">
           <div className="flex gap-2">
-            {ATALHOS.map((a) => (
+            {ATALHOS.filter((a) => a.id !== 'adornos' || temAdornos).map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -174,9 +177,6 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
               <div className="flex flex-wrap gap-1">{resistencias.map((t) => <TipoTag key={t} tipo={t} />)}</div>
             </div>
           </section>
-          <section>
-            <SecaoAdorno p={p} />
-          </section>
         </div>
       </div>
 
@@ -192,6 +192,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
             {lista === 'nivel' && <ListaPorNivel p={p} />}
             {lista === 'tms' && <ListaTms p={p} />}
             {lista === 'batalhas' && <ListaBatalhas p={p} />}
+            {lista === 'adornos' && <ListaAdornos p={p} />}
           </Modal>,
           document.body,
         )}
@@ -199,40 +200,26 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
   )
 }
 
-/** Adornos comprados da espécie: um clique põe, outro tira. Sem nenhum comprado, indica a Loja. */
-function SecaoAdorno({ p }: { p: Pokemon }) {
+/** Adornos comprados da espécie (atalho do alto): um clique põe, outro tira. */
+function ListaAdornos({ p }: { p: Pokemon }) {
   const s = useEstado()
   const acao = useAcao()
-  const ir = useUi((u) => u.ir)
-  const todos = adornosDaEspecie(p.dex)
-  if (todos.length === 0) return null
-  const meus = todos.filter((a) => s.adornos?.includes(a.id))
+  const meus = adornosDaEspecie(p.dex).filter((a) => s.adornos?.includes(a.id))
   return (
-    <div>
-      <Titulo>Adorno</Titulo>
-      {meus.length === 0 ? (
-        <p className="text-[11px] text-slate-300">
-          {todos.length} adorno(s) de {p.nome} na{' '}
-          <button type="button" className="cursor-pointer font-bold text-rose-300 hover:text-rose-200" onClick={() => ir('loja')}>
-            Loja
-          </button>
-          .
-        </p>
-      ) : (
-        <div className="flex flex-wrap gap-1.5">
-          {meus.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              title={a.nome}
-              onClick={() => acao((e) => equiparAdorno(e, p.uid, p.adorno === a.id ? null : a.id))}
-              className={`cursor-pointer w-10 h-10 rounded-xl border-2 grid place-items-center bg-black/25 transition ${p.adorno === a.id ? 'border-emerald-400' : 'border-white/15 hover:border-white/40'}`}
-            >
-              <img src={imagemAdorno(a, p.shiny)} alt="" className="max-h-[86%] max-w-[86%] object-contain" />
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-2.5">
+      {meus.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          title={p.adorno === a.id ? 'Clique para tirar' : `Usar em ${p.nome}`}
+          onClick={() => acao((e) => equiparAdorno(e, p.uid, p.adorno === a.id ? null : a.id))}
+          className={`cursor-pointer flex flex-col items-center p-2 rounded-xl border-2 bg-black/25 transition ${p.adorno === a.id ? 'border-emerald-400' : 'border-white/15 hover:border-white/40'}`}
+        >
+          <img src={imagemAdorno(a, p.shiny)} alt="" className="h-20 w-full object-contain" />
+          <span className="block mt-1 text-xs font-extrabold text-forte leading-tight">{a.nome}</span>
+          <span className={`block text-[10px] font-bold ${p.adorno === a.id ? 'text-emerald-400' : 'text-slate-400'}`}>{p.adorno === a.id ? '✓ Em uso' : 'Usar'}</span>
+        </button>
+      ))}
     </div>
   )
 }

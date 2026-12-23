@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { especie } from '../data/especies'
 import { aprendizado } from '../data/golpes'
-import { CATEGORIAS_ITEM, golpeDoTm, ITENS, LIMITE_MOCHILA, totalNaMochila, type CategoriaItem, type ItemInfo } from '../data/itens'
+import { CATEGORIAS_ITEM, golpeDoTm, ITENS, type CategoriaItem, type ItemInfo } from '../data/itens'
 import { TIPOS, type Tipo } from '../data/tipos'
-import { comprarItem } from '../game/acoes'
 import { golpesAprendidos } from '../game/pokemon'
 import { formatarDinheiro } from '../game/util'
-import { useEstado, useJogo } from '../store/jogo'
-import { Abas, Botao, TituloTela, Vazio } from '../ui/componentes'
-import ModalItem from '../ui/ModalItem'
+import { useEstado } from '../store/jogo'
+import { Abas, TituloTela, Vazio } from '../ui/componentes'
+import ModalCompra from '../ui/ModalCompra'
 import { ContadorMochila, ItemIcone } from '../ui/itens'
 import IconePintado from '../ui/IconePintado'
 import LojaAdornos from './LojaAdornos'
@@ -22,42 +20,21 @@ const GRUPOS_EVOLUCAO: { id: GrupoEvolucao; nome: string }[] = [
 
 export default function Loja() {
   const s = useEstado()
-  const [categoria, setCategoria] = useState<CategoriaItem | 'adornos'>('cura')
+  const [categoria, setCategoria] = useState<CategoriaItem | 'adornos' | 'todos'>('todos')
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<Tipo | ''>('')
   const [soCompativeis, setSoCompativeis] = useState(false)
   const [grupo, setGrupo] = useState<GrupoEvolucao>('evolucao')
-  /** Quantidade escolhida em cada item (1 quando não mexida). */
-  const [quantidades, setQuantidades] = useState<Record<string, number>>({})
-  /** Item aberto no modal de compra e o resultado da última compra nele (aparece no próprio modal). */
-  const [aberto, setAbertoItem] = useState<ItemInfo | null>(null)
-  const [compra, setCompra] = useState<{ msg: string; ok: boolean } | null>(null)
-  const setAberto = (i: ItemInfo | null) => {
-    setAbertoItem(i)
-    setCompra(null)
-  }
-  const executar = useJogo((j) => j.executar)
-  // Quantidade máxima: o que o dinheiro paga e, nos consumíveis, o espaço que sobra na mochila.
-  const espaco = LIMITE_MOCHILA - totalNaMochila(s.mochila)
-  const maximo = (i: ItemInfo) => Math.max(1, Math.min(Math.floor(s.jogador.dinheiro / i.preco), espaco))
-  // Depois de uma compra o saldo cai, então a quantidade também respeita o novo máximo.
-  const qtd = (i: ItemInfo) => Math.min(quantidades[i.id] ?? 1, maximo(i))
-  const mudarQtd = (i: ItemInfo, n: number) =>
-    setQuantidades((q) => ({ ...q, [i.id]: Math.min(maximo(i), Math.max(1, Math.floor(n) || 1)) }))
+  /** Item aberto no modal de compra. */
+  const [aberto, setAberto] = useState<ItemInfo | null>(null)
 
   /** Pokémon do elenco que podem aprender o TM (e ainda não aprenderam). */
   const aceitam = (i: ItemInfo) => {
     const g = golpeDoTm(i.id)
     return s.equipe.filter((p) => aprendizado(p.dex).tms.includes(g.id) && !golpesAprendidos(p).includes(g.id))
   }
-  /** Quem do elenco usa a pedra: "Pikachu → Raichu" nas de evolução, o próprio Pokémon nas megapedras. */
-  const usamNoElenco = (i: ItemInfo): string[] => {
-    const e = i.efeito
-    if (e.tipo === 'evolucao') return s.equipe.flatMap((p) => e.evolucoes.filter(([de]) => de === p.dex).map(([, para]) => `${p.nome} → ${especie(para).nome}`))
-    if (e.tipo === 'mega') return s.equipe.filter((p) => p.dex === e.dex).map((p) => p.nome)
-    return []
-  }
   const itens = ITENS.filter((i) => {
+    if (categoria === 'todos') return true
     if (i.categoria !== categoria) return false
     if (categoria === 'evolucao') return i.efeito.tipo === grupo
     if (categoria !== 'tm') return true
@@ -67,17 +44,20 @@ export default function Loja() {
     return !soCompativeis || aceitam(i).length > 0
   })
 
-  /** Abas principais: as categorias de itens e, por último, os adornos. */
+  /** Abas principais: Todos (como na Mochila), as categorias de itens e, por último, os adornos. */
   const abasPrincipais = (
     <Abas
-      abas={[...CATEGORIAS_ITEM.map((c) => ({ id: c.id as CategoriaItem | 'adornos', nome: c.nome, icone: c.icone })), { id: 'adornos' as const, nome: 'Adornos', icone: '🎀' }].map((a) => ({
-        id: a.id,
-        rotulo: (
-          <>
-            <IconePintado pasta="abas" id={a.id} emoji={a.icone} tamanho={22} classeImagem="-my-1" /> {a.nome}
-          </>
-        ),
-      }))}
+      abas={[
+        { id: 'todos' as const, rotulo: <>Todos</> },
+        ...[...CATEGORIAS_ITEM.map((c) => ({ id: c.id as CategoriaItem | 'adornos', nome: c.nome, icone: c.icone })), { id: 'adornos' as const, nome: 'Adornos', icone: '🎀' }].map((a) => ({
+          id: a.id,
+          rotulo: (
+            <>
+              <IconePintado pasta="abas" id={a.id} emoji={a.icone} tamanho={22} classeImagem="-my-1" /> {a.nome}
+            </>
+          ),
+        })),
+      ]}
       atual={categoria}
       aoMudar={setCategoria}
     />
@@ -133,64 +113,7 @@ export default function Loja() {
         ))}
       </div>
 
-      {aberto && (
-        <ModalItem item={aberto} aoFechar={() => setAberto(null)}>
-          {aberto.categoria === 'evolucao' && (
-            <div className="text-xs">
-              {usamNoElenco(aberto).length > 0 ? <span className="text-emerald-300">No elenco: {usamNoElenco(aberto).join(', ')}</span> : <span className="text-slate-400">Ninguém do elenco usa.</span>}
-            </div>
-          )}
-          {aberto.categoria === 'tm' && (
-            <div className="text-xs">
-              {aceitam(aberto).length > 0 ? (
-                <span className="text-emerald-300">Aprendem: {aceitam(aberto).map((p) => p.nome).join(', ')}</span>
-              ) : (
-                <span className="text-slate-400">Ninguém do elenco aprende.</span>
-              )}
-            </div>
-          )}
-          {/* O resultado da compra aparece aqui; sem ele, por que não dá para comprar (mochila cheia ou falta dinheiro). */}
-          {compra ? (
-            <div className={`text-xs font-bold px-2.5 py-1.5 rounded-lg border ${compra.ok ? 'text-emerald-200 bg-emerald-500/15 border-emerald-400/40' : 'text-rose-200 bg-rose-500/15 border-rose-400/40'}`}>
-              {compra.ok ? '✓ ' : ''}
-              {compra.msg} {compra.ok && <span className="font-semibold opacity-80">(agora na mochila: {s.mochila[aberto.id] ?? 0})</span>}
-            </div>
-          ) : espaco <= 0 ? (
-            <div className="text-xs font-bold text-rose-300">A mochila está cheia ({totalNaMochila(s.mochila)}/{LIMITE_MOCHILA}).</div>
-          ) : s.jogador.dinheiro < aberto.preco ? (
-            <div className="text-xs font-bold text-rose-300">Dinheiro insuficiente.</div>
-          ) : null}
-          <div className="mt-auto pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-2xl font-black text-emerald-300">{formatarDinheiro(aberto.preco * qtd(aberto))}</div>
-            <div className="flex items-center gap-1.5">
-              <div className="flex items-center">
-                <Botao className="px-2.5! rounded-r-none!" disabled={qtd(aberto) <= 1} onClick={() => mudarQtd(aberto, qtd(aberto) - 1)}>
-                  −
-                </Botao>
-                <input
-                  type="number"
-                  min={1}
-                  max={maximo(aberto)}
-                  value={qtd(aberto)}
-                  onChange={(e) => mudarQtd(aberto, Number(e.target.value))}
-                  onFocus={(e) => e.target.select()}
-                  className="w-12 py-2 bg-slate-900 border-y border-slate-700 text-xs font-extrabold text-center text-forte [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                />
-                <Botao className="px-2.5! rounded-l-none!" disabled={qtd(aberto) >= maximo(aberto)} onClick={() => mudarQtd(aberto, qtd(aberto) + 1)}>
-                  +
-                </Botao>
-              </div>
-              <Botao
-                variante="primario"
-                disabled={s.jogador.dinheiro < aberto.preco * qtd(aberto) || espaco < qtd(aberto)}
-                onClick={() => setCompra(executar((e) => comprarItem(e, aberto.id, qtd(aberto))))}
-              >
-                Comprar
-              </Botao>
-            </div>
-          </div>
-        </ModalItem>
-      )}
+      {aberto && <ModalCompra item={aberto} aoFechar={() => setAberto(null)} />}
       </>}
     </>
   )

@@ -11,6 +11,7 @@ import { ImagemRecortada } from './caixaVisivel'
 import { FUNDO_DESTAQUE, FUNDO_PARTE_BAIXA, TabelaPartidas, type LinhaPartida } from './FichaComum'
 import { CadeiaEvolutiva } from './evolucao'
 import { CabecalhoGolpes, GolpesPorNivel, LinhaGolpe, TmsCompativeis } from './golpes'
+import { useHistoricoRival } from './useHistoricoRival'
 
 const NIVEL_INICIAL = 5
 
@@ -243,7 +244,7 @@ function ListaAprendidos({ dex, nivel }: { dex: number; nivel: number }) {
 /** Partidas oficiais do treinador dono do Pokémon (o jogo não guarda quais Pokémon dele lutaram em cada uma). */
 function ListaBatalhasDoRival({ rival }: { rival: Rival }) {
   const s = useEstado()
-  const linhas: LinhaPartida[] = [...(rival.partidas ?? [])].reverse().map((p) => ({
+  const linhas: LinhaPartida[] = [...useHistoricoRival(rival)].reverse().map((p) => ({
     ...p,
     adversario: p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null),
   }))

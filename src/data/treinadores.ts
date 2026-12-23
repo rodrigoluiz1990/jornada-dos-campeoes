@@ -9,7 +9,7 @@ import { ESPECIES_ANIME_CURADOS, PERSONAGENS_ANIME } from './personagens-anime'
 import { LIGAS } from './ligas'
 import { CIDADES } from './regioes'
 import { MASTERS } from './masters'
-import { ROSTOS } from './rostos'
+import { ROSTOS, SEM_RETRATO } from './rostos'
 
 export interface PersonagemAnime {
   id: string
@@ -31,13 +31,26 @@ function avatarFixo(nome: string): string {
 }
 
 /**
- * Ícone do Pokémon Masters EX (public/masters), quando o personagem tem ícone e corpo inteiro lá; senão o retrato do
- * rosto (public/treinadores); senão o sprite do Showdown ou um genérico.
+ * Personagens do anime que usam o sprite do Showdown no lugar do retrato (o recorte não mostrava o personagem ou ele
+ * estava com um genérico).
+ */
+export const SPRITE_SHOWDOWN_ANIME: Record<string, string> = {
+  t_an_mr_briney: 'mrbriney',
+  t_an_xerosic: 'xerosic',
+}
+
+/**
+ * Ícone do Pokémon Masters EX (public/masters), quando o personagem tem ícone e corpo inteiro lá; senão o sprite do
+ * Showdown escolhido (SPRITE_SHOWDOWN_ANIME); a silhueta genérica para quem não tem imagem própria (SEM_RETRATO); senão
+ * a foto recortada (public/treinadores); senão o sprite do Showdown ou um genérico.
  */
 function avatarDe(id: string, nome: string, sprite: string | null = null): string {
   if (MASTERS[id]) return mastersIcone(MASTERS[id])
+  if (SPRITE_SHOWDOWN_ANIME[id]) return avatarUrl(SPRITE_SHOWDOWN_ANIME[id])
   // Fora do Vite (testes no Node) não há import.meta.env.
-  if (ROSTOS.has(id)) return `${import.meta.env?.BASE_URL ?? '/'}treinadores/${id}.webp`
+  const base = `${import.meta.env?.BASE_URL ?? '/'}treinadores/`
+  if (SEM_RETRATO.has(id)) return `${base}desconhecido.webp`
+  if (ROSTOS.has(id)) return `${base}${id}.webp`
   return sprite ? avatarUrl(sprite) : avatarFixo(nome)
 }
 

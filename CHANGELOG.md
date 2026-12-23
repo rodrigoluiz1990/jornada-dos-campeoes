@@ -2,6 +2,31 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 23/12/2026: Histórico dos treinadores no navegador, sugestão na pré-partida, fotos de perfil novas e prédios dos jogos
+
+- Histórico das batalhas dos treinadores muito maior: fica guardado à parte no navegador (IndexedDB), fora do save. Cada treinador guarda as partidas oficiais, de ginásio e da Elite 4 do último ano (52 semanas); antes eram só as últimas 10. As batalhas dos treinadores contra selvagens não entram mais no histórico (a EXP e o HP delas continuam valendo), e as já guardadas saem ao abrir o jogo. O save fica menor e cada ação grava mais rápido. A ficha do treinador mostra todo esse histórico, com rolagem, e a Carreira, a sequência e as vitórias dele usam o histórico completo.
+- Exportar save leva junto o histórico dos treinadores, e importar devolve ele para o navegador.
+- CONTINUAR ▶ do topo (avançar a semana ou até a defesa do ginásio) sempre volta para a Home.
+- Expedição: o Centro Pokémon libera quando qualquer Pokémon do elenco está ferido (antes olhava só os titulares e ficava bloqueado com os feridos no banco); com o HP cheio, o botão mostra o motivo ("HP cheio"). O botão do Centro na cidade se chama "Recuperar Pokémons".
+- Loja: aba Todos (a primeira, como na Mochila) e os cartões de adornos menores, mais por linha.
+- Home, Próxima partida oficial: mostra a equipe inteira do adversário, a mesma do modal dele (antes só os primeiros do formato da semana, que nem eram os que lutam: ele escolhe na hora). Sem a etiqueta do formato (3x3) e com a foto do treinador maior.
+- Pré-partida: bloco "Sugestão para esta partida", com os Pokémon do elenco que mais rendem contra a equipe do adversário (pelos tipos, nível e stats), contra quem cada um é forte ou fraco e até dois itens para segurar (megapedra, baga do tipo que mais ameaça, item de dano, Cachecol se for mais lento); Equipar quando o item está na mochila, Comprar (1 unidade) quando não está, e "Escalar sugestão" põe os sugeridos na frente. Sai o bloco Análise de tipos (a sugestão já mostra contra quem cada um é forte ou fraco). A equipe do adversário na partida oficial mostra quem ele vai escalar contra o seu primeiro Pokémon (como na partida).
+- Fotos de perfil dos treinadores do anime refeitas: da barriga para cima, enquadradas pela cabeça (detectada na imagem), e em 256px (mais nítidas). Nas cenas em close, o quadro desce até os ombros. Uschi e Shulin, cuja imagem mostrava só um Pokémon, ficam com uma silhueta genérica.
+- Mr. Briney e Xerosic com o sprite dos jogos (Pokémon Showdown): o retrato do Mr. Briney mostrava só o barco, e o Xerosic usava um sprite genérico.
+- Pré-partida: o Rotom Drone flutua por cima da tela (só nela), no canto de cima à direita, com um balão explicando a partida: o tipo e o formato, os dois treinadores com foto (VS), quantos Pokémon cada um usa e quem do seu time luta. O ✕ fecha o balão e tocar no Rotom abre de novo. Sai o quadro do estilo de batalha.
+- Centro Pokémon com o prédio dos jogos no estilo de ícones escolhido nas Configurações (Pixel art: Game Boy; 2D: GBA; 3D: DS; Hisui e Realista: o moderno), no lugar do emoji: no botão do alto e na cidade da expedição e nas Instalações do ginásio. A loja da cidade na expedição usa o Poké Mart da mesma época (Game Boy, GBA, DS e o moderno, de Brilliant Diamond). A loja da cidade abre no desenho da Loja principal (ícones em círculos com o preço; o clique abre o modal de compra com a quantidade).
+- Expedição, ginásio: o líder em viagem aparece como "fora do ginásio"; a sua força e o "N Pokémon perto do nível X" saem do texto do líder; a força fica na dica do botão Desafiar (com a conta e o nível que o líder aceita).
+- Placar da partida (estilo Johto): os Pokémon preenchem a caixa deles, pela parte visível do sprite (os de sprite com margem grande, como o Krabby, ficavam pequenos).
+- Os avisos aparecem no meio da tela (antes no topo), maiores.
+- Como Jogar: explica como a sua força é calculada no desafio do ginásio.
+- Expedição, ginásio: o botão Pedir batalha virou Desafiar, com a insígnia em cima dele e a foto do líder maior. O líder só recusa o desafio se a sua equipe for muito mais fraca (15 níveis ou mais abaixo da dele; antes, 5); os treinadores do ranking seguem a mesma regra. A Elite 4 continua igual.
+- Expedição: a Equipe da expedição tem as setas para mudar a ordem dos Pokémon (como na pré-partida); nas batalhas entram os primeiros com HP.
+- Expedição: quando ela acaba (fim dos dias ou Encerrar expedição), o jogo volta para a Home.
+- Expedição: no domingo você fica em casa (menu normal e partida oficial); depois da partida, o botão do alto vira "Partir para a região" e a tela da viagem abre na segunda-feira, na primeira cidade do roteiro.
+- Pré-partida: o Comprar da sugestão abre o mesmo modal de compra da Loja (com a quantidade); o preço fica fora do botão, à esquerda.
+- Partida: os Pokémon do adversário não aparecem no placar antes de entrarem em campo (fica só o espaço vazio, sem a silhueta, em todos os estilos de placar); na narração, o nome dos golpes em negrito e o nome dos Pokémon na cor do lado (os seus em verde, os do adversário em vermelho).
+- Ficha do Pokémon mais larga, com mais folga dos lados do hexágono. Os adornos saíram de baixo de Fraqueza e viraram um atalho (🎀) em cima, ao lado dos outros, quando há adorno comprado da espécie: abre os adornos para pôr ou tirar.
+
 ## 23/12/2026: Correção da partida em jogos avançados, avisos de W.O. e da compra
 
 - Correção: iniciar a partida não abria a narração em jogos avançados. O histórico dos treinadores deixava o save maior que o limite do navegador, e a gravação falhava; agora cada treinador guarda as últimas 10 partidas oficiais e as últimas 10 outras batalhas, num formato compacto (o save cai para cerca de 3,6 MB), os saves antigos são enxugados ao abrir e, se o navegador recusar a gravação, o jogo continua e avisa.

@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { migrarSave } from '../game/migracao'
+import type { PartidaRival } from '../game/modelo'
+import { importarHistorico } from '../store/historico'
 import { useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import ComoJogar from '../ui/ComoJogar'
@@ -15,8 +17,12 @@ export default function Inicio() {
 
   function carregarArquivo(f: File) {
     f.text()
-      .then((txt) => {
-        definir(migrarSave(JSON.parse(txt)))
+      .then(async (txt) => {
+        // O histórico das batalhas dos treinadores vem junto no arquivo e volta para o banco do navegador.
+        const { historico, ...dados } = JSON.parse(txt) as { historico?: Record<string, PartidaRival[]> }
+        const jogo = migrarSave(dados)
+        if (historico) await importarHistorico(jogo.idJogo!, historico)
+        definir(jogo)
         entrarNoJogo()
         avisar('Jogo carregado!')
       })

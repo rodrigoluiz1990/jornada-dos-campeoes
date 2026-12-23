@@ -75,6 +75,19 @@ export function alternarTitular(s: EstadoJogo, uid: string): Resultado {
   return ok(`${p.nome} vai lutar nas partidas.`)
 }
 
+/**
+ * Escala os Pokémon na frente dos titulares, nesta ordem (a sugestão da pré-partida): viram titulares e, passando de
+ * MAX_TITULARES, saem os últimos titulares que não estão na lista.
+ */
+export function escalarNaFrente(s: EstadoJogo, uids: string[]): Resultado {
+  const escolhidos = uids.map((u) => s.equipe.find((p) => p.uid === u)).filter((p): p is Pokemon => !!p && !p.treino)
+  if (escolhidos.length === 0) return falha('Nenhum Pokémon para escalar.')
+  s.equipe = [...escolhidos, ...s.equipe.filter((p) => !escolhidos.includes(p))]
+  for (const p of escolhidos) p.titular = true
+  for (const p of s.equipe.filter((x) => x.titular && !x.treino).slice(MAX_TITULARES)) p.titular = false
+  return ok(`Escalados na frente: ${escolhidos.map((p) => p.nome).join(', ')}.`)
+}
+
 // ---------- Novo jogo ----------
 
 export interface ConfigNovoJogo {
@@ -92,6 +105,7 @@ export function criarNovoJogo(c: ConfigNovoJogo): EstadoJogo {
   const s: EstadoJogo = {
     versao: 10,
     // O jogador começa no fundo: a posição provisória fica abaixo de todos os rivais até numerar o ranking.
+    idJogo: novoId('jogo'),
     jogador: { nome: c.nome, idade: c.idade, cidadeNatal: c.cidadeNatal, regiao: c.regiao, avatar: c.avatar, rank: Infinity, pontos: 100, dinheiro: 0 },
     semana: 1,
     data: '2026-03-01',
@@ -926,7 +940,7 @@ function comecarExpedicao(s: EstadoJogo, regiao: string): void {
     s,
     'Diário de Viagem',
     `Expedição em ${regiao}`,
-    `A expedição começou. Depois da partida oficial de domingo, siga viagem: uma cidade por dia, de segunda a sábado${trajeto.length ? ` (roteiro: ${trajeto.join(', ')})` : ''}. Cada cidade tem os seus Pokémon selvagens.`,
+    `A expedição começou. Depois da partida oficial de domingo, parta pelo botão do alto (Partir para a região) e siga viagem: uma cidade por dia, de segunda a sábado${trajeto.length ? ` (roteiro: ${trajeto.join(', ')})` : ''}. Cada cidade tem os seus Pokémon selvagens.`,
   )
 }
 

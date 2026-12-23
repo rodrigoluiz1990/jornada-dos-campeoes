@@ -1,17 +1,17 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { especie, especiesDaRegiao } from '../data/especies'
-import { ITENS, itensDaLojaDaCidade, type ItemId } from '../data/itens'
+import { ITENS, itensDaLojaDaCidade, type ItemId, type ItemInfo } from '../data/itens'
 import { ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '../data/ligas'
 import { REGIOES } from '../data/regioes'
 import {
-  adversarioDaSemana, avancarSemana, batalharSelvagem, cancelarExpedicao, comprarItem, chanceDeCaptura, encerrarExpedicao,
-  especiesDaCidade, lancarPokebola, titulares,
+  adversarioDaSemana, avancarSemana, batalharSelvagem, cancelarExpedicao, chanceDeCaptura, encerrarExpedicao,
+  especiesDaCidade, lancarPokebola, moverNaEquipe, titulares,
 } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import {
   DIAS_EXPEDICAO, NOMES_DIAS, agendarExpedicao, desafiarElite, desafiarLider, destinosDaRegiao, eliteLiberada, equipeDoTreinador, escolherCidade, forcaDaEquipe, infoElite, infoLider,
-  insigniasNaRegiao, motivoDestino, tirarDoTrajeto, usarCentroPokemon, viajarPara,
+  insigniasNaRegiao, motivoDestino, TOLERANCIA_GINASIO, tirarDoTrajeto, usarCentroPokemon, viajarPara,
 } from '../game/liga'
 import { emCasa } from '../game/npc'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
@@ -25,7 +25,9 @@ import { Avatar, Botao, Insignia, Modal, Painel, Sprite, TipoTag, TituloTela, Va
 import CartaoPokemon, { useGradeCartoes } from '../ui/CartaoPokemon'
 import FichaInicial from '../ui/FichaInicial'
 import FichaPokemon from '../ui/FichaPokemon'
-import { ItemIcone } from '../ui/itens'
+import { ContadorMochila, ItemIcone } from '../ui/itens'
+import IconePredio from '../ui/IconePredio'
+import ModalCompra from '../ui/ModalCompra'
 import { useAcao } from '../ui/useAcao'
 import { useIdTreinador } from '../ui/idTreinador'
 
@@ -201,13 +203,14 @@ function MontarRoteiro({ regiao, inicial, aoMarcar, aoVoltar }: { regiao: string
 }
 
 /** Botão do Centro Pokémon: uma vez por dia, e depois dele o dia acaba (pede confirmação). */
-function BotaoCentro({ rotulo, className }: { rotulo: string; className?: string }) {
+function BotaoCentro({ rotulo, className }: { rotulo: ReactNode; className?: string }) {
   const s = useEstado()
   const acao = useAcao()
   const [confirmar, setConfirmar] = useState(false)
   const exp = s.expedicao!
   const noDesafio = exp.elite !== null && exp.elite > 0
-  const hpCheio = titulares(s).every((p) => p.hpAtual >= p.stats.hp)
+  // O Centro cura todo o elenco: os feridos fora dos titulares também liberam o botão.
+  const hpCheio = s.equipe.every((p) => p.hpAtual >= p.stats.hp)
   const motivo = !exp.cidade
     ? 'Chegue a uma cidade para usar o Centro Pokémon'
     : exp.diaEncerrado
@@ -221,6 +224,8 @@ function BotaoCentro({ rotulo, className }: { rotulo: string; className?: string
     <>
       <Botao className={className} disabled={motivo !== null} title={motivo ?? 'Recupera o HP da equipe, de graça; depois dele o dia acaba'} onClick={() => setConfirmar(true)}>
         {rotulo}
+        {/* Com o HP cheio, o motivo fica à vista, não só no título. */}
+        {!exp.diaEncerrado && hpCheio && <span className="ml-1.5 text-[10px] font-bold opacity-80">• HP cheio</span>}
       </Botao>
       {confirmar &&
         createPortal(
@@ -238,7 +243,7 @@ function BotaoCentro({ rotulo, className }: { rotulo: string; className?: string
                   setConfirmar(false)
                 }}
               >
-                Recuperar e encerrar o dia
+                Recuperar Pokémons
               </Botao>
             </div>
           </Modal>,
@@ -248,24 +253,34 @@ function BotaoCentro({ rotulo, className }: { rotulo: string; className?: string
   )
 }
 
-/** Os Pokémon que foram na expedição (os titulares), no cartão da pré-partida; o toque abre a ficha. */
+/**
+ * Os Pokémon que foram na expedição (os titulares), no cartão da pré-partida: as setas em volta da posição mudam a ordem
+ * (nas batalhas entram os primeiros com HP); o toque no cartão abre a ficha.
+ */
 function EquipeDaExpedicao() {
   const s = useEstado()
+  const acao = useAcao()
   const [aberto, setAberto] = useState<string | null>(null)
   const equipe = titulares(s)
   const grade = useGradeCartoes()
   return (
     <Painel titulo={`Equipe da expedição (${equipe.length})`}>
       <div className={grade}>
-        {equipe.map((p) => (
-          <button
-            key={p.uid}
-            type="button"
-            onClick={() => setAberto(p.uid)}
-            className="cursor-pointer w-full text-left p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition"
-          >
-            <CartaoPokemon p={p} equipavel />
-          </button>
+        {equipe.map((p, i) => (
+          <div key={p.uid} className="flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition">
+            <div className="w-5 shrink-0 flex flex-col items-center">
+              <button type="button" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
+                ▲
+              </button>
+              <span className="text-xs font-black text-slate-500 leading-5">{i + 1}</span>
+              <button type="button" disabled={i === equipe.length - 1} onClick={() => acao((e) => moverNaEquipe(e, p.uid, 1))} title="Descer" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
+                ▼
+              </button>
+            </div>
+            <div role="button" tabIndex={0} onClick={() => setAberto(p.uid)} title="Ver a ficha" className="cursor-pointer flex-1 min-w-0 text-left">
+              <CartaoPokemon p={p} equipavel />
+            </div>
+          </div>
         ))}
       </div>
       {aberto && createPortal(<FichaPokemon uid={aberto} aoFechar={() => setAberto(null)} />, document.body)}
@@ -469,11 +484,11 @@ function ModalCidade({ cidade, aoFechar }: { cidade: string; aoFechar: () => voi
     <Modal titulo={sede ? `🏆 ${cidade}` : cidade} aoFechar={aoFechar} largura="max-w-lg">
       <div className="space-y-3 text-sm">
         <div className="flex items-center gap-2 text-slate-300">
-          <span className="text-xl">🏥</span> Centro Pokémon: recupera a equipe de graça, uma vez por dia (depois dele, o dia acaba).
+          <IconePredio predio="centro" tamanho={30} className="-my-1" /> Centro Pokémon: recupera a equipe de graça, uma vez por dia (depois dele, o dia acaba).
         </div>
         <div className="text-slate-300">
           <div className="flex items-center gap-2">
-            <span className="text-xl">🏪</span> Loja:
+            <IconePredio predio="mart" tamanho={30} className="-my-1" /> Loja:
           </div>
           <div className="flex flex-wrap gap-1 mt-1">
             {itensDaLojaDaCidade(exp.regiao, cidade).map((i) => (
@@ -609,18 +624,18 @@ function LocalAtual() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-        <span className="text-2xl">🏥</span>
+        <IconePredio predio="centro" tamanho={44} className="shrink-0" />
         <div className="flex-1 min-w-40">
           <div className="font-extrabold text-forte text-sm">Centro Pokémon</div>
           <div className="text-[11px] text-slate-400">
             HP da equipe: {Math.round((hp / Math.max(1, hpMax)) * 100)}%{noDesafio && ' • fechado durante o desafio da liga'}
-            {exp.diaEncerrado ? ' • já usado hoje' : ' • uma vez por dia, encerra o dia'}
+            {' '}• uma vez por dia, encerra o dia
           </div>
         </div>
-        <BotaoCentro rotulo="Recuperar e encerrar o dia" />
+        <BotaoCentro rotulo="Recuperar Pokémons" />
       </div>
       <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
-        <span className="text-2xl">🏪</span>
+        <IconePredio predio="mart" tamanho={44} className="shrink-0" />
         <div className="flex-1 min-w-40">
           <div className="font-extrabold text-forte text-sm">Loja de {exp.cidade}</div>
           <div className="text-[11px] text-slate-400">{itensDaLojaDaCidade(exp.regiao, exp.cidade).length} itens, alguns só desta cidade</div>
@@ -650,24 +665,20 @@ function DesafioGinasio({ g }: { g: GinasioOficial }) {
   // O líder é um treinador do ranking: em expedição nesta semana, o ginásio fica fechado.
   const lider = s.rivais.find((r) => r.nome === g.lider)
   const viajando = !!lider && !emCasa(s, lider)
+  // A sua força fica na dica do Desafiar: a média dos seus titulares mais fortes, na quantidade que o líder usa.
+  const forca = forcaDaEquipe(s, info.tamanho)
 
   return (
     <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center gap-3">
-      <Insignia id={g.insignia.id} tamanho={56} titulo={g.insignia.nome} />
-      <Avatar src={info.avatar} tamanho={56} treinador={idTreinador(g.lider)} />
+      <Avatar src={info.avatar} tamanho={88} treinador={idTreinador(g.lider)} />
       <div className="flex-1 min-w-44">
         <div className="font-extrabold text-forte">{g.lider}</div>
         <div className="text-[11px] text-slate-400">
           Líder do ginásio • {g.insignia.nome}
-          {viajando && <span className="text-amber-300 font-bold"> • ✈️ viajando nesta semana</span>}
+          {viajando && <span className="text-amber-300 font-bold"> • fora do ginásio</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[11px] text-slate-300">
           {g.insignia.tipo && <TipoTag tipo={g.insignia.tipo} />}
-          {!conquista && (
-            <span>
-              {info.tamanho} Pokémon perto do nível {info.nivel} • sua força: {forcaDaEquipe(s, info.tamanho)}
-            </span>
-          )}
         </div>
         {!conquista && (
           <div className="flex flex-wrap gap-0.5 mt-1">
@@ -679,18 +690,22 @@ function DesafioGinasio({ g }: { g: GinasioOficial }) {
           </div>
         )}
       </div>
-      {conquista ? (
-        <span className="text-xs font-bold text-emerald-400">✓ Conquistada em {formatarData(conquista.data)}</span>
-      ) : (
-        <Botao
-          variante="primario"
-          disabled={exp.batalhou || exp.diaEncerrado || viajando}
-          title={viajando ? `${g.lider} está viajando nesta semana` : exp.diaEncerrado ? 'O dia acabou: siga viagem' : exp.batalhou ? 'Você já batalhou hoje: viaje e volte em outro dia' : 'O líder pode recusar se a sua equipe for fraca demais'}
-          onClick={() => acao(desafiarLider)}
-        >
-          ⚔️ Pedir batalha
-        </Botao>
-      )}
+      {/* A insígnia em cima do Desafiar (ou de quando foi conquistada). */}
+      <div className="flex flex-col items-center gap-2">
+        <Insignia id={g.insignia.id} tamanho={56} titulo={g.insignia.nome} />
+        {conquista ? (
+          <span className="text-xs font-bold text-emerald-400">✓ Conquistada em {formatarData(conquista.data)}</span>
+        ) : (
+          <Botao
+            variante="primario"
+            disabled={exp.batalhou || exp.diaEncerrado || viajando}
+            title={viajando ? `${g.lider} está fora do ginásio nesta semana` : exp.diaEncerrado ? 'O dia acabou: siga viagem' : exp.batalhou ? 'Você já batalhou hoje: viaje e volte em outro dia' : `Sua força: ${forca} (média de nível dos seus ${info.tamanho} titulares mais fortes; vaga vazia conta 0). ${g.lider} só recusa se ela ficar ${TOLERANCIA_GINASIO} níveis ou mais abaixo do nível dele (${info.nivel}).`}
+            onClick={() => acao(desafiarLider)}
+          >
+            ⚔️ Desafiar
+          </Botao>
+        )}
+      </div>
     </div>
   )
 }
@@ -772,7 +787,13 @@ export function TelaExpedicao() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-black tabular-nums"><IconePintado id="financas" emoji="💰" tamanho={22} className="-my-1 align-middle" /> {formatarDinheiro(s.jogador.dinheiro)}</span>
-          <BotaoCentro rotulo="🏥 Centro Pokémon" />
+          <BotaoCentro
+            rotulo={
+              <>
+                <IconePredio predio="centro" tamanho={24} className="-my-1 align-middle" /> Centro Pokémon
+              </>
+            }
+          />
           <Botao onClick={() => setModal('pokemons')}><IconePintado id="elenco" emoji="📋" tamanho={20} className="-my-1 align-middle" /> Pokémons</Botao>
           <Botao onClick={() => setModal('mochila')}><IconePintado id="mochila" emoji="🎒" tamanho={20} className="-my-1 align-middle" /> Mochila</Botao>
           <Botao onClick={() => setModal('calendario')}><IconePintado id="calendario" emoji="📅" tamanho={20} className="-my-1 align-middle" /> Calendário</Botao>
@@ -834,32 +855,35 @@ export function TelaExpedicao() {
   )
 }
 
-/** Loja da cidade: os itens dela, um por vez (a mochila e o dinheiro são os mesmos da Loja principal). */
+/**
+ * Loja da cidade, no desenho da Loja principal: só o ícone de cada item num círculo, com o preço embaixo; o clique abre o
+ * mesmo modal de compra (com a quantidade). A mochila e o dinheiro são os mesmos da Loja principal.
+ */
 function LojaDaCidade({ regiao, cidade, aoFechar }: { regiao: string; cidade: string; aoFechar: () => void }) {
   const s = useEstado()
-  const acao = useAcao()
+  const [aberto, setAberto] = useState<ItemInfo | null>(null)
   return (
-    <Modal titulo={`🏪 Loja de ${cidade}`} aoFechar={aoFechar} largura="max-w-lg">
-      <p className="text-xs text-slate-400 mb-3">Saldo: {formatarDinheiro(s.jogador.dinheiro)}</p>
-      <div className="space-y-2">
+    <Modal titulo={`Loja de ${cidade}`} aoFechar={aoFechar} largura="max-w-2xl">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <IconePredio predio="mart" tamanho={48} />
+        <span className="text-sm text-slate-300">
+          Saldo: <b className="text-emerald-400">{formatarDinheiro(s.jogador.dinheiro)}</b>
+        </span>
+        <span className="ml-auto">
+          <ContadorMochila mochila={s.mochila} />
+        </span>
+      </div>
+      <div className="painel rounded-2xl p-4 flex flex-wrap gap-x-6 gap-y-4">
         {itensDaLojaDaCidade(regiao, cidade).map((i) => (
-          <div key={i.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
-            <ItemIcone item={i} />
-            <div className="flex-1 min-w-0">
-              <div className="text-sm font-extrabold text-forte">
-                {i.nome} <span className="text-sky-400 text-xs">×{s.mochila[i.id] ?? 0}</span>
-              </div>
-              <div className="text-[11px] text-slate-400 truncate" title={i.descricao}>
-                {i.descricao}
-              </div>
-            </div>
-            <span className="text-sm font-black text-emerald-400 whitespace-nowrap">{formatarDinheiro(i.preco)}</span>
-            <Botao variante="primario" disabled={s.jogador.dinheiro < i.preco} onClick={() => acao((e) => comprarItem(e, i.id, 1))}>
-              Comprar
-            </Botao>
-          </div>
+          <button key={i.id} type="button" onClick={() => setAberto(i)} title={i.nome} className="cursor-pointer group flex flex-col items-center gap-1">
+            <span className="w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 group-hover:border-amber-200 group-hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition">
+              <ItemIcone item={i} tamanho={46} />
+            </span>
+            <span className="min-w-16 px-2 rounded-md bg-slate-950/70 text-[11px] font-black text-emerald-300 tabular-nums text-center">{formatarDinheiro(i.preco)}</span>
+          </button>
         ))}
       </div>
+      {aberto && createPortal(<ModalCompra item={aberto} aoFechar={() => setAberto(null)} />, document.body)}
     </Modal>
   )
 }

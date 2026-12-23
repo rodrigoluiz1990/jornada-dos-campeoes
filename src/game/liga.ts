@@ -21,8 +21,10 @@ export const DIAS_EXPEDICAO = 6
 /** Nome curto de cada dia da semana (0 = domingo). */
 export const NOMES_DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
-/** Quanto abaixo do nível do líder a equipe pode estar antes de ele recusar a batalha. */
+/** Quanto abaixo do nível da Elite 4 a equipe pode estar antes de ela recusar a batalha. */
 const TOLERANCIA_NIVEL = 5
+/** No ginásio o líder só recusa quando a diferença de força é bem grande (e os treinadores do ranking seguem a mesma regra). */
+export const TOLERANCIA_GINASIO = 15
 
 /** Média de nível dos titulares mais fortes; posições vazias contam como zero (equipe pequena é equipe fraca). */
 export function forcaDaEquipe(s: EstadoJogo, tamanho: number): number {
@@ -152,10 +154,10 @@ export function infoLider(s: EstadoJogo, g: GinasioOficial): InfoDesafio {
     nivel,
     tamanho,
     recusa: p && !emCasa(s, p)
-      ? `${g.lider} está viajando nesta semana: o ginásio de ${g.cidade} está fechado.`
+      ? `${g.lider} está fora do ginásio nesta semana: o ginásio de ${g.cidade} está fechado.`
       : p && desafiadoNoDia(p, dataDoDia(s))
         ? `${g.lider} já recebeu um desafiante hoje. Volte em outro dia.`
-      : forca < nivel - TOLERANCIA_NIVEL
+      : forca < nivel - TOLERANCIA_GINASIO
         ? `${g.lider}: "Sua equipe ainda não está pronta para a ${g.insignia.nome}. Volte com ${tamanho} Pokémon perto do nível ${nivel}."`
         : null,
   }
@@ -194,6 +196,19 @@ export function avancarOvos(s: EstadoJogo): string[] {
   }
   s.ovos = (s.ovos ?? []).filter((o) => o.cidades > 0)
   return nasceram
+}
+
+/**
+ * Sai de casa depois da partida de domingo (até lá o treinador fica em casa, com o menu normal): vai à primeira cidade
+ * do roteiro, na segunda; sem roteiro, a tela da viagem abre para escolher a cidade.
+ */
+export function partirExpedicao(s: EstadoJogo): Resultado {
+  const exp = s.expedicao
+  if (!exp) return falha('Você não está em expedição.')
+  if (s.adversarioSemanaId) return falha('Jogue a partida oficial de domingo antes de partir.')
+  exp.partiu = true
+  if (exp.trajeto?.length) return viajarPara(s, exp.trajeto[0])
+  return ok(`Você partiu para ${exp.regiao}: escolha a primeira cidade.`)
 }
 
 /** Viaja para outra cidade da região (ou para a sede da liga). Gasta um dia da expedição. */

@@ -82,7 +82,7 @@ interface TemaSlot {
 }
 
 
-/** Um Pokémon da equipe numa moldura (silhueta até entrar, apagado se nocauteado), com a barra de HP. */
+/** Um Pokémon da equipe numa moldura (vazia até entrar: o adversário não aparece antes; apagado se nocauteado). */
 /**
  * `altura`: quando diferente da largura (`tam`), a moldura vira retângulo. `semVida`: o Pokémon ocupa a moldura toda
  * (o HP de cada um fica no bloco das equipes, embaixo do placar).
@@ -102,7 +102,7 @@ function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, sty
   const p = c.batalha[lado].equipe[i]
   const clip = FORMAS[forma]
   const raio = forma === 'circulo' ? '9999px' : forma === 'quadrado' ? '8px' : undefined
-  const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
+  const filtro = estado === 'ko' ? 'grayscale(1)' : undefined
   const borda = estado === 'ativo' ? tema.ativo : tema.borda
   // A forma daquele passo (antes de evoluir na batalha, a anterior; megaevoluído, a Mega): o adorno ou o sprite.
   const especieNoPasso = p ? formaNoPasso(p, c.passo) : undefined
@@ -131,7 +131,7 @@ function Slot({ c, lado, i, forma, tam, altura = tam, semVida = false, tema, sty
       }}
     >
       <div className="relative w-full h-full overflow-hidden" style={{ background: forma === 'livre' ? undefined : estado === 'ativo' ? `${tema.ativo}55` : tema.fundo, clipPath: clip, borderRadius: raio }}>
-        {p && estado !== 'vazio' && (
+        {p && estado !== 'vazio' && estado !== 'oculto' && (
           // O espelho do lado A fica no contêiner, para não mexer no enquadramento calculado.
           <div className={`absolute inset-0 ${lado === 'a' ? '-scale-x-100' : ''}`}>
             <img

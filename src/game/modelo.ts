@@ -53,6 +53,8 @@ export interface PokemonResumo {
 
 /** Partida oficial de um rival (contra outro rival na rodada da semana ou contra você). */
 export interface PartidaRival {
+  /** Número da batalha na carreira do treinador (1, 2, 3...): a chave dela no histórico do navegador (store/historico). */
+  n?: number
   data: string
   semana: number
   /** Id do adversário; 'jogador' quando foi contra você. */
@@ -62,10 +64,11 @@ export interface PartidaRival {
   rank: number
   /** EXP que cada Pokémon dele ganhou na partida (pelos nocautes), como [espécie, EXP]. Ausente nas partidas antigas. */
   xp?: [number, number][]
-  /** Tipo da batalha; ausente = partida oficial (só as oficiais contam nas vitórias e derrotas). */
-  contexto?: 'oficial' | 'ginasio' | 'elite' | 'selvagem'
-  /** Nome e espécie do adversário quando ele não é treinador do ranking (Pokémon selvagem). */
-  adversario?: { nome: string; dex?: number }
+  /**
+   * Tipo da batalha; ausente = partida oficial (só as oficiais contam nas vitórias e derrotas). Só batalhas entre
+   * treinadores: as contra selvagens não ficam no histórico.
+   */
+  contexto?: 'oficial' | 'ginasio' | 'elite'
 }
 
 export interface Rival {
@@ -101,8 +104,13 @@ export interface Rival {
   dinheiro: number
   insignias: number
   ligas: number
-  /** Últimas partidas oficiais (as mais recentes no fim) e os totais; ausentes em saves antigos. */
+  /**
+   * Batalhas recentes (as mais recentes no fim): as últimas oficiais e as da semana. O histórico completo fica no banco
+   * do navegador (store/historico); ausentes em saves antigos.
+   */
   partidas?: PartidaRival[]
+  /** Quantas batalhas ele já teve (numera as `partidas`). */
+  batalhas?: number
   vitorias?: number
   derrotas?: number
   melhorRank?: number
@@ -166,6 +174,8 @@ export interface Expedicao {
   trajeto?: string[]
   /** Usou o Centro Pokémon hoje: o dia acabou (sem batalhas nem capturas até a próxima viagem). */
   diaEncerrado?: boolean
+  /** Saiu de casa (depois da partida de domingo), sem roteiro: a tela da viagem abre para escolher a primeira cidade. */
+  partiu?: boolean
   /** Cidades já visitadas, com o dia da viagem (para o calendário). Ausente em saves antigos. */
   visitadas?: { dia: number; cidade: string }[]
   /** Nomes dos Pokémon capturados na expedição (para o diário da volta). Ausente em saves antigos. */
@@ -390,6 +400,8 @@ export interface Batalha {
 
 export interface EstadoJogo {
   versao: 10
+  /** Identifica o jogo no histórico das batalhas guardado no navegador (store/historico); ausente em saves antigos. */
+  idJogo?: string
   jogador: Jogador
   semana: number
   data: string

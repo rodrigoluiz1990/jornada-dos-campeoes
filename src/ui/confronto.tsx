@@ -4,6 +4,7 @@ import type { Batalha, LadoBatalha, PartidaRodada } from '../game/modelo'
 import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { ehClara, useConfig } from '../store/config'
 import { useUi } from '../store/ui'
+import { ImagemPreenchida } from './caixaVisivel'
 import { Avatar, Painel, Sprite } from './componentes'
 import { useIdTreinador } from './idTreinador'
 import { formaNoPasso } from './pokemonNoPasso'
@@ -101,7 +102,7 @@ const CORTES = {
  */
 function Moldura({ dex, shiny, adorno, estado, espelhado, externa }: { dex?: number; shiny?: boolean; adorno?: string; estado: EstadoMoldura; espelhado: boolean; externa: boolean }) {
   const forma = CORTES[espelhado ? 'b' : 'a'][externa ? 'externa' : 'interna']
-  const filtro = estado === 'oculto' ? 'brightness(0) invert(0.6)' : estado === 'ko' ? 'grayscale(1)' : undefined
+  const filtro = estado === 'ko' ? 'grayscale(1)' : undefined
   const ativo = estado === 'ativo'
   return (
     <div
@@ -112,12 +113,14 @@ function Moldura({ dex, shiny, adorno, estado, espelhado, externa }: { dex?: num
         className="relative w-full h-full"
         style={{ clipPath: forma, background: ativo ? 'linear-gradient(0deg, #c2410c, #f97316 45%, #fb923c 75%, #fed7aa)' : 'linear-gradient(180deg, #57536e, #46425a)' }}
       >
-        {dex !== undefined && estado !== 'vazio' && (
-          <img
+        {/* O adversário não aparece antes de entrar em campo: fica só o espaço vazio. */}
+        {dex !== undefined && estado !== 'vazio' && estado !== 'oculto' && (
+          // Preenche a moldura pela parte visível do sprite (os do HOME têm margens diferentes: um Krabby ficava pequeno).
+          <ImagemPreenchida
             src={adorno && adornoInfo(adorno) ? imagemAdorno(adornoInfo(adorno)!, shiny) : spriteHdUrl(dex, shiny)}
-            alt=""
-            loading="lazy"
-            className={`absolute inset-0 m-auto h-[92%] object-contain ${estado === 'ko' ? 'opacity-40' : ''} ${espelhado ? '' : '-scale-x-100'}`}
+            ocupa={0.92}
+            espelhado={!espelhado}
+            className={estado === 'ko' ? 'opacity-40' : ''}
             style={{ filter: filtro }}
           />
         )}

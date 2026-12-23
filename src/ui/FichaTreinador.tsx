@@ -2,11 +2,11 @@ import { useMemo } from 'react'
 import { divisaoDoRank } from '../game/divisao'
 import { ginasioAtivo } from '../game/ginasio'
 import { estadoDoRival } from '../game/estadoRival'
-import type { Rival } from '../game/modelo'
+import type { PartidaRival, Rival } from '../game/modelo'
 import { formatarData, formatarDinheiro } from '../game/util'
-import { spriteHdUrl } from '../data/especies'
 import { useEstado } from '../store/jogo'
 import { useAtalhosFicha } from './AtalhosFicha'
+import { useHistoricoRival } from './useHistoricoRival'
 import { DivisaoTag, Modal } from './componentes'
 import { EstadoFichaProvider } from './estadoFicha'
 import {
@@ -26,13 +26,14 @@ import {
 export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFechar: () => void }) {
   const s = useEstado()
   // Insígnias, Hall da Fama, Carreira e Conquistas mostram o jogo visto por ele.
-  const estado = useMemo(() => estadoDoRival(s, rival), [s, rival])
+  const historico = useHistoricoRival(rival)
+  const estado = useMemo(() => estadoDoRival(s, rival, historico), [s, rival, historico])
   const atalhos = useAtalhosFicha()
   const vitorias = rival.vitorias ?? 0
   const derrotas = rival.derrotas ?? 0
   const jogos = vitorias + derrotas
   // Vitórias, derrotas e sequência contam só as partidas oficiais.
-  const partidas = (rival.partidas ?? []).filter((p) => !p.contexto || p.contexto === 'oficial')
+  const partidas = historico.filter((p) => !p.contexto || p.contexto === 'oficial')
   let sequencia = 0
   for (let i = partidas.length - 1; i >= 0 && partidas[i].venceu === partidas.at(-1)!.venceu; i--) sequencia++
 
@@ -94,7 +95,10 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
         <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
             <Cabecalho titulo="Últimas batalhas" />
-            <UltimasPartidas rival={rival} />
+            {/* O histórico vai longe (meses de batalhas): rola dentro do bloco. */}
+            <div className="max-h-[360px] overflow-y-auto pr-1">
+              <UltimasPartidas historico={historico} />
+            </div>
           </section>
           <section className="min-w-0">
             <Cabecalho titulo="Próximas partidas" />
@@ -107,13 +111,13 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
   )
 }
 
-const TIPO_BATALHA = { ginasio: 'Ginásio', elite: 'Elite 4', selvagem: 'Selvagem' } as const
+const TIPO_BATALHA = { ginasio: 'Ginásio', elite: 'Elite 4' } as const
 
-function UltimasPartidas({ rival }: { rival: Rival }) {
+function UltimasPartidas({ historico }: { historico: PartidaRival[] }) {
   const s = useEstado()
-  const linhas: LinhaPartida[] = [...(rival.partidas ?? [])].reverse().map((p) => ({
+  const linhas: LinhaPartida[] = [...historico].reverse().map((p) => ({
     ...p,
-    adversario: p.adversario ? { nome: p.adversario.nome, avatar: p.adversario.dex ? spriteHdUrl(p.adversario.dex) : '' } : (p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null)),
+    adversario: p.adversarioId === 'jogador' ? { ...s.jogador, id: 'jogador' } : (s.rivais.find((r) => r.id === p.adversarioId) ?? null),
     tipo: p.contexto && p.contexto !== 'oficial' ? TIPO_BATALHA[p.contexto] : undefined,
     // Fora das oficiais o rank não muda: não mostra.
     ...(p.contexto && p.contexto !== 'oficial' ? { rank: undefined, rankAntes: undefined } : {}),

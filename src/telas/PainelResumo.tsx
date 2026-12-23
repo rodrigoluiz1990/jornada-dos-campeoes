@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { adversarioDaSemana, dataAtual, titulares } from '../game/acoes'
-import { formatoDaSemana } from '../game/rodada'
 import { RANK_LICENCA } from '../game/divisao'
 import { faixaPrestigio, ginasioAtivo, insigniasDaRegiao, instalacaoInfo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
@@ -73,7 +72,7 @@ export default function PainelResumo() {
             // Mesmo padrão do cartão de desafiante: nome e insígnias, título, classe e rank, cidade e região; a equipe embaixo.
             <div>
               <div className="flex items-center gap-3">
-                <Avatar src={rival.avatar} tamanho={52} treinador={rival.id} />
+                <Avatar src={rival.avatar} tamanho={84} treinador={rival.id} />
                 <div className="min-w-0 space-y-0.5 text-[11px] text-slate-400">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-sm font-extrabold text-forte">{rival.nome}</span>
@@ -85,12 +84,7 @@ export default function PainelResumo() {
                       ))}
                     </span>
                   </div>
-                  <div className="font-bold text-slate-300 truncate">
-                    {rival.titulo}
-                    <span className="ml-2 px-1.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/40 text-sky-300 font-black" title="Pokémon por lado">
-                      {formatoDaSemana(s, rival.rank)}x{formatoDaSemana(s, rival.rank)}
-                    </span>
-                  </div>
+                  <div className="font-bold text-slate-300 truncate">{rival.titulo}</div>
                   <div className="flex items-center gap-1.5">
                     <DivisaoTag rank={rival.rank} />
                     <span className="text-sky-400 font-bold">Rank #{rival.rank}</span>
@@ -100,8 +94,9 @@ export default function PainelResumo() {
                   </div>
                 </div>
               </div>
+              {/* A equipe dele, a mesma da ficha (quem luta e em que ordem ele escolhe na hora da partida). */}
               <div className="flex gap-0.5 mt-2">
-                {rival.equipe.slice(0, formatoDaSemana(s, rival.rank)).map((p, i) => (
+                {rival.equipe.map((p, i) => (
                   <SpriteFicha key={i} p={p} rival={rival} />
                 ))}
               </div>

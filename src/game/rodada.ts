@@ -82,39 +82,44 @@ export function premioPartida(venceu: boolean, rankAdversario: number): number {
   return venceu ? 400 + nivelParaRank(rankAdversario) * 30 : 150
 }
 
-/** Quantas partidas recentes cada rival guarda (para a ficha dele). */
-// Poucas por treinador: são centenas de treinadores, e o save inteiro precisa caber no navegador (cerca de 5 MB).
-const PARTIDAS_GUARDADAS = 10
-const OUTRAS_GUARDADAS = 10
-
-/** Registra a partida na ficha do rival: as recentes, as vitórias e derrotas e o melhor rank. */
 /**
- * Enxuga o histórico de um treinador: as últimas oficiais e as últimas das outras batalhas, com a EXP como
- * [espécie, EXP] (saves de antes guardavam objetos e a imagem do selvagem).
+ * Quantas partidas oficiais cada rival guarda no save. São centenas de treinadores, e o save inteiro precisa caber no
+ * navegador (cerca de 5 MB): o histórico completo vai para o banco do navegador (store/historico).
+ */
+const OFICIAIS_NO_SAVE = 5
+
+const ehOficial = (x: PartidaRival) => !x.contexto || x.contexto === 'oficial'
+
+/**
+ * Acerta o histórico de um treinador de saves antigos: sem as batalhas contra selvagens (não ficam mais no histórico),
+ * a EXP como [espécie, EXP] (saves de antes guardavam objetos) e as batalhas numeradas.
  */
 export function compactarHistorico(r: Rival): void {
-  const oficial = (x: PartidaRival) => !x.contexto || x.contexto === 'oficial'
-  const todas = (r.partidas ?? []).map((x) => {
-    const xp = x.xp as unknown as ({ dex: number; xp: number } | [number, number])[] | undefined
-    const adv = x.adversario as { nome: string; dex?: number; avatar?: string } | undefined
-    return {
-      ...x,
-      xp: xp?.map((g) => (Array.isArray(g) ? g : ([g.dex, g.xp] as [number, number]))),
-      ...(adv && { adversario: { nome: adv.nome, ...(adv.dex !== undefined && { dex: adv.dex }) } }),
-    }
-  })
-  const oficiais = todas.filter(oficial).slice(-PARTIDAS_GUARDADAS)
-  const outras = todas.filter((x) => !oficial(x)).slice(-OUTRAS_GUARDADAS)
-  r.partidas = todas.filter((x) => oficiais.includes(x) || outras.includes(x))
+  let n = r.batalhas ?? 0
+  const antigas = (r.partidas ?? []) as (Omit<PartidaRival, 'contexto'> & { contexto?: string; adversario?: unknown })[]
+  r.partidas = antigas
+    .filter((x) => x.contexto !== 'selvagem')
+    .map(({ adversario: _, ...x }) => {
+      const xp = x.xp as unknown as ({ dex: number; xp: number } | [number, number])[] | undefined
+      return {
+        ...x,
+        contexto: x.contexto as PartidaRival['contexto'],
+        n: x.n ?? ++n,
+        xp: xp?.map((g) => (Array.isArray(g) ? g : ([g.dex, g.xp] as [number, number]))),
+      }
+    })
+  r.batalhas = Math.max(n, ...r.partidas.map((x) => x.n!))
 }
 
+/** Registra a partida na ficha do rival: as recentes, as vitórias e derrotas e o melhor rank. */
 export function registrarPartidaRival(r: Rival, p: PartidaRival): void {
-  // Guarda as últimas oficiais e as últimas das outras batalhas separadamente (os selvagens não empurram as oficiais).
-  const oficial = (x: PartidaRival) => !x.contexto || x.contexto === 'oficial'
-  const todas = [...(r.partidas ?? []), p]
-  const oficiais = todas.filter(oficial).slice(-PARTIDAS_GUARDADAS)
-  const outras = todas.filter((x) => !oficial(x)).slice(-OUTRAS_GUARDADAS)
-  r.partidas = todas.filter((x) => oficiais.includes(x) || outras.includes(x))
+  r.batalhas = (r.batalhas ?? 0) + 1
+  const nova = { ...p, n: r.batalhas }
+  // No save ficam as últimas oficiais e as de ginásio e Elite 4 da semana (eles aceitam um desafio por dia:
+  // desafiadoNoDia). As anteriores já foram para o banco do navegador.
+  const todas = [...(r.partidas ?? []), nova]
+  const oficiais = todas.filter(ehOficial).slice(-OFICIAIS_NO_SAVE)
+  r.partidas = todas.filter((x) => oficiais.includes(x) || (!ehOficial(x) && x.semana === p.semana))
   // Vitórias, derrotas e melhor rank contam só as partidas oficiais.
   if (p.contexto && p.contexto !== 'oficial') return
   if (p.venceu) r.vitorias = (r.vitorias ?? 0) + 1

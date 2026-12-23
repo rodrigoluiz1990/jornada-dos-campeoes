@@ -5,6 +5,7 @@ import { entrarNoElenco, movimentar, ok, falha, trocarAvatar } from '../game/aco
 import { criarPokemon } from '../game/pokemon'
 import { RANK_LICENCA } from '../game/divisao'
 import { ordenarPorPontos } from '../game/rodada'
+import { exportarHistorico } from '../store/historico'
 import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import ComoJogar from '../ui/ComoJogar'
@@ -21,8 +22,12 @@ export default function Configuracoes() {
   const [manual, setManual] = useState(false)
   const [galeria, setGaleria] = useState(false)
 
-  function exportar() {
-    const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' })
+  async function exportar() {
+    // O histórico das batalhas dos treinadores (guardado à parte no navegador) vai junto no arquivo.
+    const historico = await exportarHistorico(s.idJogo)
+    // O save vai com recuo (legível); o histórico, que é grande, vai compacto.
+    const texto = JSON.stringify({ ...s, historico: 0 }, null, 2).replace(/"historico": 0(\s*)}$/, (_, fim: string) => `"historico": ${JSON.stringify(historico)}${fim}}`)
+    const blob = new Blob([texto], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url

@@ -1,7 +1,7 @@
 import { especie } from '../data/especies'
 import { LIGAS, type Liga } from '../data/ligas'
 import { ginasioInicial } from './ginasio'
-import type { EstadoJogo, InsigniaConquistada, RegistroHallDaFama, Rival } from './modelo'
+import type { EstadoJogo, InsigniaConquistada, PartidaRival, RegistroHallDaFama, Rival } from './modelo'
 import { deResumo } from './pokemon'
 import { somarDias } from './util'
 
@@ -29,7 +29,7 @@ export function insigniasDoRival(s: EstadoJogo, r: Rival): InsigniaConquistada[]
  * liga vencida vira um registro no Hall da Fama com a equipe atual. As datas são estimadas, antes do início do jogo.
  * As partidas são as que ele guarda (contra outros rivais ou contra você, com o id 'jogador').
  */
-export function estadoDoRival(s: EstadoJogo, r: Rival): EstadoJogo {
+export function estadoDoRival(s: EstadoJogo, r: Rival, historico: PartidaRival[] = r.partidas ?? []): EstadoJogo {
   const inicio = somarDias(s.data, -7 * (s.semana - 1))
   const insignias = insigniasDoRival(s, r)
   const completas = ligasDoRival(r).filter((l) => l.ginasios.every((g) => insignias.some((i) => i.id === g.insignia.id)))
@@ -43,7 +43,7 @@ export function estadoDoRival(s: EstadoJogo, r: Rival): EstadoJogo {
     equipe: r.equipe.map((p) => ({ dex: p.dex, nome: especie(p.dex).nome, nivel: p.nivel })),
   }))
   // Só as partidas oficiais (as outras batalhas aparecem no histórico do modal, com o tipo).
-  const partidas = (r.partidas ?? []).filter((p) => !p.contexto || p.contexto === 'oficial')
+  const partidas = historico.filter((p) => !p.contexto || p.contexto === 'oficial')
   // Você aparece como adversário nas partidas dele: entra na lista de rivais com o id 'jogador'.
   const voce = { ...s.jogador, id: 'jogador', titulo: 'Treinador', equipe: [], especies: [] } as unknown as Rival
   const lider = LIGAS.some((l) => l.ginasios.some((g) => g.lider === r.nome))

@@ -1,6 +1,7 @@
-import { useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { adversarioDaSemana, avancarAteDefesa, avancarSemana, dataAtual, defesasDaSemana, defesasDeHoje, jogarDefesa, jogarPartidaOficial, titulares } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
+import { partirExpedicao } from '../game/liga'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
@@ -54,6 +55,13 @@ export default function Central() {
   const acao = useAcao()
   // Iniciar a partida oficial sem nenhum titular com HP é derrota por W.O.: pede confirmação antes.
   const [confirmarWo, setConfirmarWo] = useState(false)
+  // A expedição acabou (fim dos dias, Encerrar ou a semana virou): volta para a Home.
+  const emExpedicao = s.expedicao !== null
+  const estavaEmExpedicao = useRef(emExpedicao)
+  useEffect(() => {
+    if (estavaEmExpedicao.current && !emExpedicao) ir('painel')
+    estavaEmExpedicao.current = emExpedicao
+  }, [emExpedicao, ir])
 
   const naoLidas = s.mensagens.filter((m) => !m.lida).length
   const desafiantes = ginasioAtivo(s.ginasio) ? s.ginasio.desafiantes.length : 0
@@ -72,8 +80,10 @@ export default function Central() {
       </>
     )
 
-  // Expedição em andamento: tela própria, sem menus (a pré-partida e a batalha continuam abrindo por cima).
-  if (s.expedicao && tela !== 'partida')
+  // Expedição em andamento: tela própria, sem menus (a pré-partida e a batalha continuam abrindo por cima). No domingo o
+  // treinador ainda está em casa (menu normal, partida oficial); a viagem começa quando ele parte, para a segunda.
+  const emViagem = s.expedicao !== null && (s.expedicao.dia > 0 || !!s.expedicao.partiu)
+  if (emViagem && tela !== 'partida')
     return (
       <>
         <TelaExpedicao />
@@ -91,10 +101,14 @@ export default function Central() {
     if (naPrePartida && !titulares(s).some((p) => p.hpAtual > 0)) setConfirmarWo(true)
     else if (naPrePartida) acao(jogarPartidaOficial)
     else if (rival) ir('partida')
+    else if (s.expedicao && !emViagem) acao(partirExpedicao)
     else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
     else if (defesa) prepararDefesa(defesa.id)
-    else if (proximaDefesa) acao(avancarAteDefesa)
-    else acao(avancarSemana)
+    else {
+      // Avançar o tempo sempre volta para a Home (antes da ação: se ela abrir uma batalha, a batalha fica por cima).
+      ir('painel')
+      acao(proximaDefesa ? avancarAteDefesa : avancarSemana)
+    }
   }
 
   return (
@@ -150,9 +164,9 @@ export default function Central() {
               variante="sucesso"
               className="h-12 px-6 py-0 text-sm"
               onClick={continuar}
-              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao && !emViagem ? `Partir para ${s.expedicao.regiao}: segunda-feira, primeira cidade da viagem` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
+              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : s.expedicao && !emViagem ? `🧭 Partir para ${s.expedicao.regiao}` : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
                 <span className="inline-flex items-center gap-1.5">
                   <IconePintado id="ginasio" emoji="🏛️" tamanho={24} /> Defender ginásio
                 </span>

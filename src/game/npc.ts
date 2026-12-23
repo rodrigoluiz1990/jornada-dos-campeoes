@@ -6,7 +6,7 @@ import { chanceDeCaptura, gerarEncontros } from './acoes'
 import { simularBatalha } from './batalha'
 import { darXpAoRival, elencoDe, ordemContra, pokemonDoResumo, refazerEquipe, rivalCaptura, xpDosEventos } from './elencoRival'
 import { insigniasDoRival } from './estadoRival'
-import { DIAS_EXPEDICAO, destinosDaRegiao } from './liga'
+import { DIAS_EXPEDICAO, destinosDaRegiao, TOLERANCIA_GINASIO } from './liga'
 import type { EstadoJogo, LadoBatalha, PartidaRival, PokemonResumo, Rival } from './modelo'
 import { calcularStats, criarPokemon } from './pokemon'
 import { registrarPartidaRival } from './rodada'
@@ -24,9 +24,6 @@ const XP_ELITE = 10
 
 /** Quantos Pokémon um treinador guarda no elenco (depois disso, não captura mais). */
 const MAX_ELENCO = 12
-
-/** Quanto abaixo do nível médio do líder a equipe pode estar para o treinador arriscar o desafio. */
-const TOLERANCIA = 5
 
 /** Chance de um treinador sair em expedição numa semana em que tem motivo (insígnia a buscar ou espaço para capturar). */
 const CHANCE_EXPEDICAO = 0.4
@@ -126,7 +123,7 @@ function decidirExpedicao(s: EstadoJogo, r: Rival): Rival['expedicao'] {
   const liga = ligaComInsigniaFaltando(s, r)
   const regiao = liga?.regiao ?? (ligaDaRegiao(r.regiao) ? r.regiao : LIGAS[0].regiao)
   const forca = nivelMedio(timeDe(r))
-  const ginasios = liga ? liga.ginasios.filter((g) => !temInsignia(s, r, g.insignia.id) && g.lider !== r.nome && forca >= nivelDoLider(s, g) - TOLERANCIA) : []
+  const ginasios = liga ? liga.ginasios.filter((g) => !temInsignia(s, r, g.insignia.id) && g.lider !== r.nome && forca >= nivelDoLider(s, g) - TOLERANCIA_GINASIO) : []
   const elite = liga && liga.ginasios.every((g) => temInsignia(s, r, g.insignia.id)) && !temEliteNaLiga(r, liga)
   const capturar = bolasDe(r) > 0 && elencoDe(r).length < MAX_ELENCO
   if (!ginasios.length && !elite && !capturar) return null
@@ -177,11 +174,12 @@ function viagem(s: EstadoJogo, r: Rival): void {
 
 /**
  * Batalha do treinador (lado A) com o HP da viagem: ele escolhe a ordem contra quem abre do outro lado (ou leva os que
- * quer treinar na frente, nos selvagens). Os Pokémon dele ganham a EXP dos nocautes e a batalha vai para o histórico.
+ * quer treinar na frente, nos selvagens). Os Pokémon dele ganham a EXP dos nocautes; a batalha vai para o histórico só
+ * quando é contra outro treinador (sem `historico`, nos selvagens, não fica registrada).
  */
 function lutar(
   s: EstadoJogo, r: Rival, ordem: PokemonResumo[], ladoB: LadoBatalha, fator: number, hp: Hp, data: string,
-  historico: Pick<PartidaRival, 'contexto' | 'adversarioId' | 'adversario'>,
+  historico?: Pick<PartidaRival, 'contexto' | 'adversarioId'>,
 ) {
   const vivos = ordem.filter((p) => (hp.get(p) ?? 0) > 0).slice(0, 6)
   const equipe = vivos.map((p) => {
@@ -194,7 +192,7 @@ function lutar(
   const xp = darXpAoRival(r, vivos, xpDosEventos(sim.eventosA))
   // Quem subiu de nível ganha o HP a mais, como os seus.
   for (const p of vivos) if ((hp.get(p) ?? 0) > 0) hp.set(p, Math.min(hpMaximo(p), hp.get(p)!))
-  registrarPartidaRival(r, { data, semana: s.semana, venceu: sim.vencedor === 'a', rankAntes: r.rank, rank: r.rank, xp, ...historico })
+  if (historico) registrarPartidaRival(r, { data, semana: s.semana, venceu: sim.vencedor === 'a', rankAntes: r.rank, rank: r.rank, xp, ...historico })
   return sim
 }
 
@@ -202,7 +200,8 @@ function lutar(
 function desafiarGinasio(s: EstadoJogo, r: Rival, g: GinasioOficial, regiao: string, time: PokemonResumo[], hp: Hp, data: string): void {
   const lider = personagem(s, g.lider)
   if (!lider || lider === r || temInsignia(s, r, g.insignia.id) || !emCasa(s, lider) || desafiadoNoDia(lider, data)) return
-  if (nivelMedio(time) < nivelMedio(lider.equipe) - TOLERANCIA) return
+  // O líder só recusa com a diferença de força bem grande (a mesma regra do seu desafio).
+  if (nivelMedio(time) < nivelMedio(lider.equipe) - TOLERANCIA_GINASIO) return
   const meus = ordemContra(time, ordemContra(lider.equipe)[0])
   const deles = ordemContra(lider.equipe, meus[0])
   const ladoB: LadoBatalha = { nome: lider.nome, avatar: lider.avatar, equipe: deles.map(pokemonDoResumo) }
@@ -260,6 +259,5 @@ function encontro(s: EstadoJogo, r: Rival, e: { dex: number; nivel: number; shin
   if (!ordem.some((p) => (hp.get(p) ?? 0) > 0)) return
   const selvagem = criarPokemon(e.dex, e.nivel)
   if (e.shiny) selvagem.shiny = true
-  const nome = `${especie(e.dex).nome} selvagem`
-  lutar(s, r, ordem, { nome, avatar: spriteHdUrl(e.dex, e.shiny), equipe: [selvagem] }, XP_SELVAGEM, hp, data, { contexto: 'selvagem', adversarioId: '', adversario: { nome, dex: e.dex } })
+  lutar(s, r, ordem, { nome: `${especie(e.dex).nome} selvagem`, avatar: spriteHdUrl(e.dex, e.shiny), equipe: [selvagem] }, XP_SELVAGEM, hp, data)
 }

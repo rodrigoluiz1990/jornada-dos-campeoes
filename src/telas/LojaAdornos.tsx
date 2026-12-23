@@ -4,7 +4,7 @@ import { especie } from '../data/especies'
 import { comprarAdorno, equiparAdorno } from '../game/acoes'
 import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
-import { Abas, Botao, Painel, Vazio } from '../ui/componentes'
+import { Abas, Botao, Vazio } from '../ui/componentes'
 import { ImagemRecortada } from '../ui/caixaVisivel'
 import { useAcao } from '../ui/useAcao'
 
@@ -67,34 +67,35 @@ export default function LojaAdornos({ abasPrincipais }: { abasPrincipais?: React
       </div>
 
       {lista.length === 0 && <Vazio>Nenhum adorno encontrado.</Vazio>}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+      {/* Cartões pequenos: quantos couberem na linha. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2.5">
         {lista.slice(0, limite).map((a) => {
           const tem = s.adornos?.includes(a.id) ?? false
           const donos = s.equipe.filter((p) => p.dex === a.dex)
           return (
-            <Painel key={a.id}>
-              <div className="h-32 grid place-items-center overflow-hidden">
-                <ImagemRecortada src={imagemAdorno(a)} largura={150} altura={120} />
+            <section key={a.id} className="painel rounded-2xl p-2.5">
+              <div className="h-20 grid place-items-center overflow-hidden">
+                <ImagemRecortada src={imagemAdorno(a)} largura={96} altura={76} />
               </div>
-              <div className="mt-2 text-[11px] font-bold text-slate-400">{especie(a.dex).nome}</div>
-              <div className="text-sm font-extrabold text-forte leading-tight">{a.nome}</div>
-              <span className={`inline-block mt-1 px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${ROTULO_ORIGEM[a.origem].classe}`}>{ROTULO_ORIGEM[a.origem].nome}</span>
-              <div className="mt-2 pt-2 border-t border-slate-800 space-y-1.5">
+              <div className="mt-1.5 text-[10px] font-bold text-slate-400">{especie(a.dex).nome}</div>
+              <div className="text-xs font-extrabold text-forte leading-tight">{a.nome}</div>
+              <span className={`inline-block mt-1 px-1.5 py-0.5 rounded-md border text-[9px] font-bold ${ROTULO_ORIGEM[a.origem].classe}`}>{ROTULO_ORIGEM[a.origem].nome}</span>
+              <div className="mt-1.5 pt-1.5 border-t border-slate-800 space-y-1">
                 {!tem ? (
-                  <div className="flex items-center justify-between gap-2">
-                    <b className="text-emerald-400 text-sm">{formatarDinheiro(a.preco)}</b>
-                    <Botao variante="primario" disabled={s.jogador.dinheiro < a.preco} onClick={() => acao((e) => comprarAdorno(e, a.id))}>
+                  <div className="flex items-center justify-between gap-1.5">
+                    <b className="text-emerald-400 text-xs">{formatarDinheiro(a.preco)}</b>
+                    <Botao variante="primario" className="px-2.5! py-1! text-[11px]!" disabled={s.jogador.dinheiro < a.preco} onClick={() => acao((e) => comprarAdorno(e, a.id))}>
                       Comprar
                     </Botao>
                   </div>
                 ) : donos.length === 0 ? (
-                  <div className="text-[11px] font-bold text-emerald-400">✓ Comprado • nenhum {especie(a.dex).nome} no elenco</div>
+                  <div className="text-[10px] font-bold text-emerald-400">✓ Comprado • nenhum {especie(a.dex).nome} no elenco</div>
                 ) : (
                   donos.map((p) => (
                     <Botao
                       key={p.uid}
                       variante={p.adorno === a.id ? 'sucesso' : undefined}
-                      className="w-full"
+                      className="w-full px-2! py-1! text-[11px]!"
                       onClick={() => acao((e) => equiparAdorno(e, p.uid, p.adorno === a.id ? null : a.id))}
                       title={p.adorno === a.id ? 'Clique para tirar' : undefined}
                     >
@@ -103,7 +104,7 @@ export default function LojaAdornos({ abasPrincipais }: { abasPrincipais?: React
                   ))
                 )}
               </div>
-            </Painel>
+            </section>
           )
         })}
       </div>

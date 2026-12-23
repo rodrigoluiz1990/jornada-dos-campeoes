@@ -130,3 +130,14 @@ body {
 .evo-depois { animation: evo-depois 4s linear forwards; }
 .evo-revela { animation: evo-revela 0.9s ease-out forwards; }
 .evo-clarao { animation: evo-clarao 0.9s ease-out forwards; }
+
+/* Rotom Drone da pré-partida: sobe e desce devagar, como se pairasse. */
+@keyframes flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}

@@ -34,10 +34,11 @@ export default function App() {
   return (
     <>
       {emJogo && temJogo ? <Central /> : telaInicio === 'novo-jogo' ? <NovoJogo /> : <Inicio />}
+      {/* Aviso no meio da tela, mais visível; não bloqueia os cliques. */}
       {aviso && (
         <div
           key={aviso.id}
-          className={`fixed top-3 left-1/2 -translate-x-1/2 z-[80] max-w-md px-4 py-3 rounded-2xl bg-slate-900 border text-forte text-xs font-bold shadow-2xl ${
+          className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-[80] pointer-events-none max-w-md px-5 py-4 rounded-2xl bg-slate-900 border-2 text-forte text-sm font-bold text-center shadow-[0_20px_50px_-10px_#000] ${
             aviso.tipo === 'ok' ? 'border-emerald-500/60' : 'border-rose-500/60'
           }`}
         >
