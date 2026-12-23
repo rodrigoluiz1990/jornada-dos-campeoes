@@ -24,7 +24,12 @@ const CIDADES_POR_REGIAO: Record<string, string[]> = {
   Alola: ['Iki Town', "Hau'oli City", 'Heahea City', 'Paniola Town', 'Konikoni City', 'Malie City', 'Tapu Village', 'Seafolk Village'],
   Galar: ['Postwick', 'Wedgehurst', 'Motostoke', 'Turffield', 'Hulbury', 'Hammerlocke', 'Stow-on-Side', 'Ballonlea', 'Circhester', 'Spikemuth', 'Wyndon'],
   Paldea: ['Cabo Poco', 'Los Platos', 'Mesagoza', 'Cortondo', 'Artazon', 'Levincia', 'Cascarrafa', 'Porto Marinada', 'Medali', 'Montenevera', 'Alfornada', 'Glaseado'],
+  // Sinnoh do passado (Legends: Arceus): a vila e as cinco áreas.
+  Hisui: ['Jubilife Village', 'Obsidian Fieldlands', 'Crimson Mirelands', 'Cobalt Coastlands', 'Coronet Highlands', 'Alabaster Icelands'],
 }
+
+/** Regiões do passado: dá para visitar na expedição, mas não para nascer nem fundar ginásio. */
+const DO_PASSADO = new Set(['Hisui'])
 
 function porteDe(nome: string): Porte {
   if (GRANDES.has(nome)) return 'grande'
@@ -33,6 +38,9 @@ function porteDe(nome: string): Porte {
 }
 
 export const REGIOES = Object.keys(CIDADES_POR_REGIAO)
+
+/** Regiões de hoje: as do início de jogo e da fundação do ginásio. */
+export const REGIOES_ATUAIS = REGIOES.filter((r) => !DO_PASSADO.has(r))
 
 export const CIDADES: Cidade[] = Object.entries(CIDADES_POR_REGIAO).flatMap(([regiao, nomes]) =>
   nomes.map((nome) => ({ nome, regiao, porte: porteDe(nome) })),

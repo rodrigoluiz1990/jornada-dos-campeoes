@@ -1,4 +1,6 @@
-import { POKEDEX } from './pokedex'
+import { FORMAS_DADOS } from './formas-dados'
+import { DEX_HISUI } from './hisui'
+import { POKEDEX, type LinhaPokedex } from './pokedex'
 import type { Tipo } from './tipos'
 
 export interface StatsBase {
@@ -20,16 +22,28 @@ export interface Especie {
   tier: 1 | 2 | 3
   /** Lendários e míticos não aparecem em equipes sorteadas. */
   lendario: boolean
+  /** Número na Pokédex Nacional: nas formas regionais, o da espécie base (o `dex` delas é o id da forma no PokéAPI). */
+  nacional: number
+  /** Região da forma regional (Rattata de Alola: 'Alola'); vazio nas formas normais. */
+  regional?: string
 }
 
-export const ESPECIES: Especie[] = POKEDEX.map(([dex, nome, tipos, hp, atk, def, atkEsp, defEsp, vel, tier, lendario]) => ({
+const especieDaLinha = ([dex, nome, tipos, hp, atk, def, atkEsp, defEsp, vel, tier, lendario]: LinhaPokedex, nacional: number, regional?: string): Especie => ({
   dex,
   nome,
   tipos: tipos.split('/') as Tipo[],
   base: { hp, atk, def, atkEsp, defEsp, vel },
   tier,
   lendario: lendario === 1,
-}))
+  nacional,
+  regional,
+})
+
+/** As espécies da Pokédex e as formas regionais (de Alola, Galar, Hisui e Paldea), que contam como espécies próprias. */
+export const ESPECIES: Especie[] = [
+  ...POKEDEX.map((l) => especieDaLinha(l, l[0])),
+  ...FORMAS_DADOS.map(([l, nacional, regiao]) => especieDaLinha(l, nacional, regiao)),
+]
 
 /** Maior stat base de cada atributo entre todas as espécies (ex.: HP 255 do Blissey, Velocidade 200 do Regieleki). */
 export const BASE_MAXIMA: StatsBase = {
@@ -49,12 +63,13 @@ export const TOTAL_BASE_MAXIMO = Math.max(...ESPECIES.map((e) => totalBase(e.bas
 /** Espécies que podem aparecer em equipes sorteadas e capturas. */
 export const ESPECIES_COMUNS = ESPECIES.filter((e) => !e.lendario)
 
-/** Faixa da Pokédex Nacional de cada região (Hisui conta como Sinnoh). */
+/** Faixa da Pokédex Nacional de cada região (a de Hisui é a lista da Pokédex do Legends: Arceus). */
 const DEX_DA_REGIAO: Record<string, [number, number][]> = {
   Kanto: [[1, 151]],
   Johto: [[152, 251]],
   Hoenn: [[252, 386]],
-  Sinnoh: [[387, 493], [899, 905]],
+  Sinnoh: [[387, 493]],
+  Hisui: DEX_HISUI.map((d): [number, number] => [d, d]),
   Unova: [[494, 649]],
   Kalos: [[650, 721]],
   Alola: [[722, 809]],
@@ -62,10 +77,15 @@ const DEX_DA_REGIAO: Record<string, [number, number][]> = {
   Paldea: [[906, 1025]],
 }
 
-/** Espécies nativas da região que aparecem na natureza (sem lendários). */
+/** Espécies nativas da região que aparecem na natureza (sem lendários), com as formas regionais dela. */
 export function especiesDaRegiao(regiao: string): Especie[] {
   const faixas = DEX_DA_REGIAO[regiao] ?? []
-  return ESPECIES_COMUNS.filter((e) => faixas.some(([a, b]) => e.dex >= a && e.dex <= b))
+  return ESPECIES_COMUNS.filter((e) => (e.regional ? e.regional === regiao : faixas.some(([a, b]) => e.dex >= a && e.dex <= b)))
+}
+
+/** A forma regional da espécie nessa região, se houver (Typhlosion em Hisui: o de Hisui); senão, a própria espécie. */
+export function formaNaRegiao(dex: number, regiao: string): number {
+  return ESPECIES.find((e) => e.regional === regiao && e.nacional === dex)?.dex ?? dex
 }
 
 const POR_DEX = new Map(ESPECIES.map((s) => [s.dex, s]))

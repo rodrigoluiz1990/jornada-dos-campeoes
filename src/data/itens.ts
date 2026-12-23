@@ -52,6 +52,8 @@ interface DefItem {
   categoria: CategoriaItem
   efeito: EfeitoItem
   descricao: string
+  /** Só vem de prêmio (a Master Ball, do campeão mundial): não é vendido nas lojas. */
+  premio?: boolean
 }
 
 /** Bagas que reduzem à metade o dano de um golpe super efetivo do tipo (a Chilan, de golpes Normal). */
@@ -72,6 +74,7 @@ const ITENS_BASE: DefItem[] = [
   // Pokébolas
   { id: 'pokebola', nome: 'Pokébola', sprite: 'poke-ball', preco: 200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.45 }, descricao: 'Usada nas expedições para capturar Pokémon selvagens: até 45% de chance, menos nos níveis altos.' },
   { id: 'greatBall', nome: 'Great Ball', sprite: 'great-ball', preco: 600, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.65 }, descricao: 'Pokébola melhor para as expedições: até 65% de chance de captura, menos nos níveis altos.' },
+  { id: 'masterBall', nome: 'Master Ball', sprite: 'master-ball', preco: 0, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 1 }, premio: true, descricao: 'A Pokébola que nunca falha: captura qualquer Pokémon selvagem, em qualquer nível. Não é vendida; o campeão mundial ganha uma por ano.' },
   { id: 'ultraBall', nome: 'Ultra Ball', sprite: 'ultra-ball', preco: 1200, categoria: 'pokebolas', efeito: { tipo: 'captura', chance: 0.85 }, descricao: 'Pokébola de alto desempenho para as expedições: até 85% de chance de captura, menos nos níveis altos.' },
 
   // Itens de batalha (o Pokémon segura um)
@@ -170,6 +173,7 @@ export interface ItemInfo {
   categoria: CategoriaItem
   efeito: EfeitoItem
   descricao: string
+  premio?: boolean
 }
 
 export const ITENS: ItemInfo[] = [...ITENS_BASE, ...ITENS_BAGA_RESISTENCIA, ...ITENS_TM, ...ITENS_PEDRA, ...ITENS_MEGA]
@@ -188,7 +192,7 @@ export function itensDaLojaDaCidade(regiao: string, cidade: string): ItemInfo[] 
       .slice(0, n)
       .map((x) => x.i)
   const fixos = ITENS.filter((i) => i.id === 'pocao' || i.id === 'pokebola')
-  const de = (f: (i: ItemInfo) => boolean) => ITENS.filter((i) => !fixos.includes(i) && f(i))
+  const de = (f: (i: ItemInfo) => boolean) => ITENS.filter((i) => !fixos.includes(i) && !i.premio && f(i))
   return [
     ...fixos,
     ...sortear(de((i) => i.categoria === 'cura'), 2, 1),

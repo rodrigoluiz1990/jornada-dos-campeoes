@@ -7,6 +7,7 @@ import { ordemContra } from '../game/elencoRival'
 import { sugerirEquipe, sugerirItens } from '../game/sugestao'
 import { formatarData, formatarDinheiro } from '../game/util'
 import type { Batalha, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
+import { FASES_MUNDIAL, jogadorNoMundial, mundialDaSemana } from '../game/mundial'
 import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado } from '../store/jogo'
@@ -71,14 +72,16 @@ function PrePartida() {
   }
 
   const n = formatoDaSemana(s, rival.rank)
+  const fase = jogadorNoMundial(s) ? FASES_MUNDIAL[mundialDaSemana(s)!.fase] : undefined
   // Como na partida: ele escala os N dele escolhendo a ordem contra o seu primeiro com HP.
   const primeiro = titulares(s).find((p) => p.hpAtual > 0)
   return (
     <PreConfronto
-      tipo="Partida Oficial WCS"
+      tipo={fase ? `Torneio dos Mestres Oito — ${fase}` : 'Partida Oficial WCS'}
       data={s.data}
       n={n}
       final={n === 6}
+      mundial={fase}
       adversario={{ nome: rival.nome, avatar: rival.avatar, id: rival.id, rotulo: `Rank #${rival.rank}`, equipe: ordemContra(rival.equipe, primeiro).slice(0, n), candidatos: rival.equipe }}
     />
   )
@@ -100,7 +103,7 @@ interface Adversario {
  * Pré-partida de qualquer confronto NxN (partida oficial ou defesa do ginásio): o formato, os seus titulares (entram os N
  * primeiros com HP; dá para mudar a ordem e usar itens), a equipe do adversário e a sugestão para a partida.
  */
-function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: string; data: string; n: number; final?: boolean; adversario: Adversario }) {
+function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { tipo: string; data: string; n: number; final?: boolean; mundial?: string; adversario: Adversario }) {
   const s = useEstado()
   const acao = useAcao()
   const [meuAberto, setMeuAberto] = useState<string | null>(null)
@@ -196,7 +199,7 @@ function PreConfronto({ tipo, data, n, final = false, adversario }: { tipo: stri
         <SugestaoPartida n={n} adversarios={adversario.candidatos ?? adversario.equipe} emCampo={meus} />
       </div>
 
-      <RotomPrePartida tipo={tipo} n={n} final={final} jogador={{ nome: s.jogador.nome, avatar: s.jogador.avatar }} adversario={adversario} />
+      <RotomPrePartida tipo={tipo} n={n} final={final} mundial={mundial} jogador={{ nome: s.jogador.nome, avatar: s.jogador.avatar }} adversario={adversario} />
       {meuAberto && <FichaPokemon uid={meuAberto} aoFechar={() => setMeuAberto(null)} />}
       {deleAberto !== null && adversario.equipe[deleAberto] && (
         <FichaInicial dex={adversario.equipe[deleAberto].dex} nivel={adversario.equipe[deleAberto].nivel} aoFechar={() => setDeleAberto(null)} />
@@ -298,7 +301,7 @@ const ROTOM_DRONE = `${import.meta.env.BASE_URL}personagens/rotom-drone.webp`
  * O Rotom Drone por cima da pré-partida (só nesta tela), no canto de cima à direita, com um balão explicando a partida:
  * o tipo e o formato, quem enfrenta quem e quantos Pokémon cada um usa. O ✕ fecha o balão; tocar no Rotom abre de novo.
  */
-function RotomPrePartida({ tipo, n, final, jogador, adversario }: { tipo: string; n: number; final: boolean; jogador: { nome: string; avatar: string }; adversario: { nome: string; avatar: string } }) {
+function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tipo: string; n: number; final: boolean; mundial?: string; jogador: { nome: string; avatar: string }; adversario: { nome: string; avatar: string } }) {
   const [aberto, setAberto] = useState(true)
   const lado = (t: { nome: string; avatar: string }) => (
     <span className="flex-1 min-w-0 flex flex-col items-center gap-1">
@@ -324,7 +327,9 @@ function RotomPrePartida({ tipo, n, final, jogador, adversario }: { tipo: string
               {lado(adversario)}
             </div>
             <p className="mt-2.5 text-xs leading-snug text-center">
-              {final ? (
+              {mundial ? (
+                <>É o <b>Torneio dos Mestres Oito</b> ({mundial.toLowerCase()}): cada um usa os <b>6 Pokémon</b>, e o campeão leva a <b>Master Ball</b>!</>
+              ) : final ? (
                 <>É a <b>final do mundial</b>: cada um usa os <b>6 Pokémon</b>!</>
               ) : (
                 <>Cada um usa <b>{n === 1 ? '1 Pokémon' : `${n} Pokémon`}</b>.</>
@@ -466,6 +471,9 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
         />
       )}
 
+      {(batalha.mundial ?? []).map((f) => (
+        <OutrasPartidas key={f.titulo} titulo={`🏆 ${f.titulo}`} partidas={f.partidas} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />
+      ))}
       {batalha.outras && batalha.outras.length > 0 && <OutrasPartidas partidas={batalha.outras} rodada={batalha.rodada} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />}
     </div>
   )

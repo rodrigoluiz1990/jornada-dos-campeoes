@@ -1,4 +1,5 @@
 import { compactarHistorico } from './rodada'
+import { especie } from '../data/especies'
 import { golpeExiste } from '../data/golpes'
 import { itemExiste, mochilaVazia, tmDoGolpe } from '../data/itens'
 import { avatarJogador, avatarUrl } from '../data/avatares'
@@ -7,6 +8,7 @@ import { PERSONAGENS } from '../data/personagens'
 import { SEM_RETRATO } from '../data/rostos'
 import { ANIME, avatarDoRival, SPRITE_SHOWDOWN_ANIME, equipeGerada, especiesCurado, forca, gerarRivais, nivelMinimoDe, idAnime, perfilRival, pontosParaRank, posicoesPorForca, rivalCurado, rivalDoAnime } from '../data/treinadores'
 import { marcarPartidaSemanal } from './acoes'
+import { refazerEquipe } from './elencoRival'
 import { MAX_TITULARES, type EstadoJogo } from './modelo'
 import { calcularStats, preencherGolpes, xpParaProximoNivel } from './pokemon'
 import { garantirPlanta } from './planta'
@@ -210,6 +212,68 @@ function atualizarAvatares(s: any): void {
   for (const d of s.ginasio?.desafiantes ?? []) if (escolhido(d.id)) d.avatar = avatarDoRival(d.id, d.nome)
 }
 
+/**
+ * Personagens que entraram no jogo depois (sem mudar a versão): os curados que o save ainda não tem entram no ranking
+ * logo abaixo de quem tem mais pontos que eles (pontos da posição inicial de cada um), sem insígnias.
+ */
+function garantirPersonagens(s: any): void {
+  const ids = new Set((s.rivais ?? []).map((r: any) => r.id))
+  const faltam = PERSONAGENS.filter((p) => !ids.has(p.id))
+  if (faltam.length === 0) return
+  for (const p of faltam) {
+    const r: any = { ...rivalCurado(p, p.rank), insignias: 0 }
+    const acima = s.rivais.filter((x: any) => x.pontos > r.pontos).length + (s.jogador.pontos > r.pontos ? 1 : 0)
+    r.rank = acima + 0.5
+    s.rivais.push(r)
+  }
+  numerarRanking(s)
+}
+
+/** Personagens que mudaram de região ou título (os de Hisui saíram de Sinnoh): a cidade natal vai junto. */
+function sincronizarPersonagens(s: any): void {
+  const porId = new Map(PERSONAGENS.map((p) => [p.id, p]))
+  for (const r of s.rivais ?? []) {
+    const p = porId.get(r.id)
+    if (!p || (r.regiao === p.regiao && r.titulo === p.titulo)) continue
+    const mudouRegiao = r.regiao !== p.regiao
+    r.regiao = p.regiao
+    r.titulo = p.titulo
+    if (mudouRegiao && r.cidadeNatal) r.cidadeNatal = perfilRival(r).cidadeNatal
+  }
+}
+
+/**
+ * Formas regionais: os Pokémon do elenco do personagem que têm forma na região dele passam a ser a forma (o Ninetales do
+ * Kukui vira o de Alola). Só as espécies do elenco escolhido para o personagem; as capturas dele ficam como estão.
+ */
+function trocarPorFormasRegionais(s: any): void {
+  const elencos = new Map<string, number[]>([...PERSONAGENS.map((p) => [p.id, especiesCurado(p)] as const), ...ANIME.map((a) => [a.id, a.especies] as const)])
+  for (const r of s.rivais ?? []) {
+    const troca = new Map((elencos.get(r.id) ?? []).filter((d) => especie(d).regional).map((d) => [especie(d).nacional, d]))
+    if (troca.size === 0) continue
+    const forma = (dex: number) => troca.get(dex) ?? dex
+    r.especies = [...new Set((r.especies ?? []).map(forma))]
+    for (const p of [...(r.equipe ?? []), ...(r.elenco ?? [])]) p.dex = forma(p.dex)
+  }
+}
+
+/** Por enquanto os treinadores não usam lendários nem míticos: saem do elenco e da equipe, e ele escolhe a equipe de novo. */
+function removerLendarios(s: any): void {
+  const elencos = new Map<string, number[]>([...PERSONAGENS.map((p) => [p.id, especiesCurado(p)] as const), ...ANIME.map((a) => [a.id, a.especies] as const)])
+  const comum = (dex: number) => !especie(dex).lendario
+  for (const r of s.rivais ?? []) {
+    const tinha = [...(r.especies ?? []), ...(r.equipe ?? []).map((p: any) => p.dex), ...(r.elenco ?? []).map((p: any) => p.dex)]
+    if (tinha.every(comum)) continue
+    r.especies = (r.especies ?? []).filter(comum)
+    if (r.especies.length === 0) r.especies = elencos.get(r.id) ?? []
+    r.equipe = (r.equipe ?? []).filter((p: any) => comum(p.dex))
+    if (r.elenco) r.elenco = r.elenco.filter((p: any) => comum(p.dex))
+    // Sem ninguém no elenco, ele é montado de novo pelas espécies (elencoDe).
+    if (r.elenco?.length === 0) delete r.elenco
+    refazerEquipe(r)
+  }
+}
+
 /** Dados da ficha dos rivais (sem mudar a versão): idade, cidade natal, dinheiro, insígnias e ligas. */
 function garantirPerfilRivais(s: any): void {
   for (const r of s.rivais ?? []) if (r.idade == null) Object.assign(r, perfilRival(r))
@@ -242,9 +306,13 @@ export function migrarSave(dados: unknown): EstadoJogo {
   if (s.versao === 7) v7paraV8(s)
   if (s.versao === 8) v8paraV9(s)
   if (s.versao === 9) v9paraV10(s)
-  // Campos novos sem mudar a versão: planta do ginásio e depósito de decorações; imagens do Masters.
+  // Campos novos sem mudar a versão: planta do ginásio e depósito de decorações; imagens do Masters; personagens novos.
   garantirPlanta(s.ginasio)
   atualizarAvatares(s)
+  garantirPersonagens(s)
+  sincronizarPersonagens(s)
+  trocarPorFormasRegionais(s)
+  removerLendarios(s)
   garantirPerfilRivais(s)
   ajustarLideres(s)
   garantirTitulares(s)

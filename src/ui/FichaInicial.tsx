@@ -140,7 +140,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
         <div className="space-y-3 min-w-0">
           {/* Os botões ficam sempre no alto, com a margem do destaque, qualquer que seja a altura do número. */}
           <div className="flex items-start justify-between gap-2">
-            <span className="text-5xl font-black tracking-tight leading-none text-white/50 whitespace-nowrap">#{String(dex).padStart(3, '0')}</span>
+            <span className="text-5xl font-black tracking-tight leading-none text-white/50 whitespace-nowrap">#{String(especie(dex).nacional).padStart(3, '0')}</span>
             {/* No inicial, Escolher e Voltar ficam no lugar do botão de fechar. */}
             {aoEscolher ? (
               <div className="flex gap-2">

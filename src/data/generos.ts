@@ -1,3 +1,4 @@
+import { especie } from './especies'
 import { FEMEAS_EM_OITAVOS } from './generos-dados'
 
 /** Gênero de um Pokémon: macho, fêmea ou null (espécies sem gênero, como Magnemite e Ditto). */
@@ -5,9 +6,9 @@ export type Genero = 'M' | 'F' | null
 
 export const DITTO = 132
 
-/** Sorteia o gênero pela proporção da espécie (a maioria é metade machos e metade fêmeas). */
+/** Sorteia o gênero pela proporção da espécie (a maioria é metade machos e metade fêmeas; a forma regional é como a base). */
 export function generoAleatorio(dex: number, sorteio = Math.random()): Genero {
-  const oitavos = FEMEAS_EM_OITAVOS[dex] ?? 4
+  const oitavos = FEMEAS_EM_OITAVOS[especie(dex).nacional] ?? 4
   if (oitavos < 0) return null
   return sorteio < oitavos / 8 ? 'F' : 'M'
 }

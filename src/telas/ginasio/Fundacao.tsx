@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CIDADES, PORTE_INFO, REGIOES, type Cidade } from '../../data/regioes'
+import { CIDADES, PORTE_INFO, REGIOES_ATUAIS, type Cidade } from '../../data/regioes'
 import { TIPO_COR, TIPOS, type Tipo } from '../../data/tipos'
 import { fundarGinasio } from '../../game/acoes'
 import { INSIGNIAS } from '../../data/insignias'
@@ -69,7 +69,7 @@ export default function Fundacao() {
           titulo="Escolha a cidade"
           acoes={
             <select value={regiao} onChange={(e) => setRegiao(e.target.value)} className="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-forte">
-              {REGIOES.map((r) => <option key={r}>{r}</option>)}
+              {REGIOES_ATUAIS.map((r) => <option key={r}>{r}</option>)}
             </select>
           }
         >

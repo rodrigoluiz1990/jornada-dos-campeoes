@@ -390,6 +390,8 @@ export interface Batalha {
   resumo: string[]
   /** Outras partidas da rodada (ranks próximos), que andam junto com esta na tela. */
   outras?: PartidaRodada[]
+  /** Confrontos do Torneio dos Mestres Oito entre os outros (na semana dele), por fase. */
+  mundial?: { titulo: string; partidas: PartidaRodada[] }[]
   /** Número da rodada (a semana em que foi jogada). */
   rodada?: number
   /** Resultado curto mostrado no placar ao fim (ex.: "+₽ 610", "Prestígio +5"). */
@@ -443,6 +445,25 @@ export interface EstadoJogo {
   adornos?: string[]
   /** Rank e pontos no fim de cada semana (para a variação no Painel); ausente em saves antigos. */
   historicoSemanal?: { semana: number; rank: number; pontos: number }[]
+  /** Torneio dos Mestres Oito (o da última semana do ano); fica guardado o mais recente. */
+  mundial?: TorneioMundial | null
+  /** Campeões mundiais de cada ano (vencedores do Torneio dos Mestres Oito). */
+  campeoesMundiais?: { ano: number; id: string; nome: string; vice: string }[]
+}
+
+/** Mata-mata 6x6 dos 8 melhores do ranking na última semana do ano ('jogador' é você). */
+export interface TorneioMundial {
+  ano: number
+  semana: number
+  /** Os 8 na ordem da chave: 1x8, 4x5, 2x7, 3x6. */
+  chave: string[]
+  /** Quem segue vivo, na ordem da chave (cada par é um confronto da fase atual). */
+  vivos: string[]
+  /** 0 = quartas de final, 1 = semifinal, 2 = final. */
+  fase: number
+  /** Os confrontos jogados; os entre rivais guardam a partida, para a tela mostrar. */
+  partidas: { fase: number; a: string; b: string; vencedor: string; detalhe?: PartidaRodada }[]
+  campeao?: string
 }
 
 /** Uma batalha na história de um Pokémon: quando, contra quem, que tipo, o resultado e o que ele fez. */

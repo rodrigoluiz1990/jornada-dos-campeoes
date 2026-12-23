@@ -1,3 +1,4 @@
+import { CORPOS } from './corpos'
 import { MASTERS_JOGADOR } from './masters'
 
 const BASE = 'https://play.pokemonshowdown.com/sprites/trainers/'
@@ -12,9 +13,13 @@ export function mastersIcone(slug: string): string {
   return `${import.meta.env?.BASE_URL ?? '/'}masters/${slug}-icone.webp`
 }
 
-/** Corpo inteiro do treinador, quando o avatar é um ícone do Masters; senão null (usa o próprio avatar). */
-export function corpoInteiro(avatar: string): string | null {
-  return /\/masters\/[a-z0-9-]+-icone\.webp$/.test(avatar) ? avatar.replace(/-icone\.webp$/, '-corpo.webp') : null
+/**
+ * Corpo inteiro do treinador: o do Pokémon Masters, quando o avatar é um ícone dele; senão a arte do anime
+ * (public/corpo/<id>.webp, CORPOS), pelo id do treinador; senão null (usa o próprio avatar).
+ */
+export function corpoInteiro(avatar: string, id?: string): string | null {
+  if (/\/masters\/[a-z0-9-]+-icone\.webp$/.test(avatar)) return avatar.replace(/-icone\.webp$/, '-corpo.webp')
+  return id && CORPOS.has(id) ? `${import.meta.env?.BASE_URL ?? '/'}corpo/${id}.webp` : null
 }
 
 /** Sprite em pixel (Showdown): desenhado sem suavizar ao ampliar. */

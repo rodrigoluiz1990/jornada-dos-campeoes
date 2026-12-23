@@ -102,7 +102,9 @@ function EscolherRegiao() {
                 (uma vez por dia: depois dele, o dia acaba) e os seus próprios Pokémon selvagens.
                 {ligaDaRegiao(regiao)
                   ? ` Nas cidades com ginásio, peça batalha ao líder pela insígnia; com as 8, a ${ligaDaRegiao(regiao)!.nomeElite} de ${regiao} aceita o seu desafio.`
-                  : ` ${regiao} não tem ginásios oficiais.`}
+                  : regiao === 'Hisui'
+                    ? ' Hisui é a Sinnoh de muito tempo atrás: não tem ginásios, é viagem para explorar e capturar. Cada área tem os Pokémon dela no Legends: Arceus.'
+                    : ` ${regiao} não tem ginásios oficiais.`}
               </li>
               <li>Os selvagens podem ser enfrentados (um pouco de EXP) ou capturados com as Pokébolas da mochila (você tem {bolas}).</li>
               {(s.ovos ?? []).length > 0 && <li>Cada cidade visitada também ajuda os seus ovos a chocar.</li>}

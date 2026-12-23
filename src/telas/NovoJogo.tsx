@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AVATAR_PADRAO, AVATARES_JOGADOR } from '../data/avatares'
 import { especie, INICIAIS_DEX } from '../data/especies'
-import { CIDADES, REGIOES } from '../data/regioes'
+import { CIDADES, REGIOES_ATUAIS } from '../data/regioes'
 import { criarNovoJogo } from '../game/acoes'
 import { useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
@@ -83,7 +83,7 @@ export default function NovoJogo() {
                       setCidade(CIDADES.find((c) => c.regiao === e.target.value)!.nome)
                     }}
                   >
-                    {REGIOES.map((r) => <option key={r}>{r}</option>)}
+                    {REGIOES_ATUAIS.map((r) => <option key={r}>{r}</option>)}
                   </select>
                 </label>
               </div>

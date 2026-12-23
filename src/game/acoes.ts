@@ -1,6 +1,7 @@
 import { adornoInfo } from '../data/adornos'
-import { CHANCE_SHINY, especie, especiesDaRegiao, spriteHdUrl } from '../data/especies'
+import { CHANCE_SHINY, especie, especiesDaRegiao, formaNaRegiao, spriteHdUrl } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe } from '../data/golpes'
+import { ESPECIES_DA_AREA } from '../data/hisui'
 import { itemInfo, LIMITE_MOCHILA, mochilaVazia, totalNaMochila, type ItemId } from '../data/itens'
 import { PORTE_INFO } from '../data/regioes'
 import { decoracaoExiste, peca } from '../data/decoracoes'
@@ -20,6 +21,7 @@ import { decoracoesNoMapa, gerarPlanta, posicionarInstalacao, problemasPlanta } 
 import { DITTO, generoDe } from '../data/generos'
 import { criarPokemon, deResumo, evolucaoPorNivel, evoluir, ganharXp, golpesAprendidos, raizEvolutiva, recuperarHp } from './pokemon'
 import { ginasioDaCidade } from '../data/ligas'
+import { abrirMundial, confrontosDoMundial, FASES_MUNDIAL, jogadorNoMundial, marcarPartidaDoMundial, mundialDaSemana, participantesDoMundial, seguirMundial } from './mundial'
 import { aplicarPontos, formatoDaSemana, formatoPartida, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
 import { formatarData, formatarDinheiro, inteiro, limitar, novoId, somarDias, sortear, sortearPonderado } from './util'
 
@@ -144,11 +146,15 @@ export function criarNovoJogo(c: ConfigNovoJogo): EstadoJogo {
 
 /** Toda semana a Liga marca a partida oficial (obrigatória) contra um treinador de rank próximo. */
 export function marcarPartidaSemanal(s: EstadoJogo): void {
+  // Na última semana do ano, os 8 melhores jogam o Torneio dos Mestres Oito no lugar da partida da semana.
+  abrirMundial(s)
+  if (marcarPartidaDoMundial(s)) return
+  const noMundial = participantesDoMundial(s)
   const minha = divisaoDoRank(s.jogador.rank).id
-  const mesmos = s.rivais.filter((r) => divisaoDoRank(r.rank).id === minha)
+  const mesmos = s.rivais.filter((r) => divisaoDoRank(r.rank).id === minha && !noMundial.includes(r.id))
   // Prefere adversários próximos no ranking dentro da mesma divisão.
   const perto = [...mesmos].sort((a, b) => Math.abs(a.rank - s.jogador.rank) - Math.abs(b.rank - s.jogador.rank)).slice(0, 8)
-  const rival = sortear(perto.length > 0 ? perto : s.rivais)
+  const rival = sortear(perto.length > 0 ? perto : s.rivais.filter((r) => !noMundial.includes(r.id)))
   s.adversarioSemanaId = rival.id
   s.formatoSemana = formatoPartida(s.jogador.rank, rival.rank)
   registrarEvento(s, `WCS vs ${rival.nome}`, 'oficial')
@@ -258,6 +264,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const rival = adversarioDaSemana(s)
   if (!rival) return falha('A partida oficial desta semana já foi jogada.')
   if (!titulares(s).some((p) => p.hpAtual > 0)) return perderPorWO(s, rival.id, rival.nome)
+  const mundial = jogadorNoMundial(s) ? mundialDaSemana(s) : null
 
   // Formato da semana: entram os N primeiros titulares com HP (e os N primeiros da equipe do rival).
   const n = formatoDaSemana(s, rival.rank)
@@ -306,7 +313,9 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const batalha: Batalha = {
     id: novoId('bat'),
     contexto: 'oficial',
-    titulo: `Partida Oficial WCS — Semana ${s.semana} • ${n}x${n}${n === 6 ? ' (final do mundial)' : ''}`,
+    titulo: mundial
+      ? `Torneio dos Mestres Oito ${mundial.ano} — ${FASES_MUNDIAL[mundial.fase]} • 6x6`
+      : `Partida Oficial WCS — Semana ${s.semana} • ${n}x${n}${n === 6 ? ' (final do mundial)' : ''}`,
     data: s.data,
     a: ladoA,
     b: ladoB,
@@ -323,6 +332,14 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   s.adversarioSemanaId = null
   s.formatoSemana = undefined
   s.ultimaBatalha = batalha
+  // No torneio, os outros confrontos da fase acontecem e, se você venceu, a próxima partida já fica marcada. Fora da
+  // chave, o torneio inteiro é jogado no domingo, junto com a sua partida. A tela mostra os confrontos.
+  const torneio = mundialDaSemana(s)
+  if (torneio && !torneio.campeao) {
+    const desde = mundial ? mundial.fase : 0
+    seguirMundial(s, mundial ? { venceu } : undefined)
+    batalha.mundial = confrontosDoMundial(torneio, desde)
+  }
   return batalha
 }
 
@@ -337,7 +354,9 @@ function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
   s.historicoOficial.push({ data: s.data, rivalId, venceu: false, wo: true, semana: s.semana, rankAntes, rank: s.jogador.rank })
   s.calendario = s.calendario.filter((e) => !(e.tipo === 'oficial' && e.data === s.data && e.titulo.startsWith('WCS vs')))
   registrarEvento(s, `Derrota por W.O. vs ${rival}`, 'oficial')
+  const noMundial = jogadorNoMundial(s)
   s.adversarioSemanaId = null
+  if (noMundial) seguirMundial(s, { venceu: false })
   return falha(`Sem Pokémon em condições de lutar: derrota por W.O. para ${rival}.`)
 }
 
@@ -347,6 +366,8 @@ export function avancarSemana(s: EstadoJogo): Resultado {
   if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de avançar.')
   const defesa = defesasDaSemana(s)[0]
   if (defesa) return falha(`Defenda o ginásio contra ${defesa.nome} (${formatarData(defesa.data)}) antes de avançar.`)
+  // O Torneio dos Mestres Oito termina (sem o jogador na chave, ele é jogado agora).
+  seguirMundial(s)
   // Se o jogador não jogou nesta semana, a rodada dos rivais acontece agora.
   jogarRodada(s)
   // Os outros treinadores vivem a semana deles (expedições de segunda a sábado).
@@ -952,10 +973,13 @@ const DO_TIPO_DO_GINASIO = 7
 
 /**
  * Pokémon que vivem na cidade: um grupo fixo de espécies nativas da região (no primeiro estágio; evoluem pelo nível no
- * encontro), escolhido pelo nome da cidade. Nas cidades com ginásio, a maioria é do tipo do ginásio.
+ * encontro), escolhido pelo nome da cidade. Nas cidades com ginásio, a maioria é do tipo do ginásio. As áreas de Hisui têm
+ * as espécies delas no Legends: Arceus, todas.
  */
 export function especiesDaCidade(regiao: string, cidade: string) {
-  const raizes = [...new Set(especiesDaRegiao(regiao).map((e) => raizEvolutiva(e.dex)))].map((dex) => especie(dex)).filter((e) => !e.lendario)
+  const raizesDe = (dex: number[]) => [...new Set(dex.map(raizEvolutiva))].map((d) => especie(d)).filter((e) => !e.lendario)
+  if (regiao === 'Hisui' && ESPECIES_DA_AREA[cidade]) return raizesDe(ESPECIES_DA_AREA[cidade])
+  const raizes = raizesDe(especiesDaRegiao(regiao).map((e) => e.dex))
   let h = 2166136261
   for (const c of `${regiao}/${cidade}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0
   const ordem = raizes.map((e, i) => ({ e, chave: (Math.imul(h ^ (i + 1), 2654435761) >>> 0) / 4294967296 })).sort((a, b) => a.chave - b.chave).map((x) => x.e)
@@ -979,7 +1003,8 @@ export function gerarEncontros(s: EstadoJogo, regiao: string, cidade: string, qu
     // Nível entre 45% e 120% da média da equipe, com o sorteio puxado para baixo (r²): os níveis altos são raros.
     const r = Math.random()
     const nivel = limitar(Math.round(nivelMedio * (0.45 + 0.75 * r * r)) + (e.tier - 1) * 2, 2, 100)
-    return { dex: evoluidoNoNivel(e.dex, nivel), nivel, status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
+    // Quem evolui na região vira a forma de lá (Quilava em Hisui: Typhlosion de Hisui).
+    return { dex: formaNaRegiao(evoluidoNoNivel(e.dex, nivel), regiao), nivel, status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
   })
 }
 
@@ -1068,7 +1093,8 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
   if ((s.mochila[bola] ?? 0) <= 0) return falha(`Você não tem ${itemInfo(bola).nome}.`)
   s.mochila[bola] -= 1
   const nome = especie(alvo.dex).nome
-  if (Math.random() < chanceDeCaptura(efeito.chance, alvo.nivel)) {
+  // A Master Ball (chance 1) nunca falha, em qualquer nível.
+  if (efeito.chance >= 1 || Math.random() < chanceDeCaptura(efeito.chance, alvo.nivel)) {
     alvo.status = 'capturado'
     const p = criarPokemon(alvo.dex, alvo.nivel)
     if (alvo.shiny) p.shiny = true

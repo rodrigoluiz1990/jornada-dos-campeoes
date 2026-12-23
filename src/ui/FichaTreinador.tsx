@@ -41,7 +41,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
     <EstadoFichaProvider value={estado}>
       <Modal titulo={rival.nome} aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
         <div className="relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white" style={{ background: FUNDO_DESTAQUE }}>
-          <SpriteDestaque avatar={rival.avatar} />
+          <SpriteDestaque avatar={rival.avatar} id={rival.id} />
 
           <div className="order-2 md:order-none flex flex-col items-center px-4 pt-4 pb-2">
             {atalhos.botoes}

@@ -2,8 +2,8 @@ import { divisaoDoRank, nivelParaRank } from '../game/divisao'
 import type { PokemonResumo, Rival } from '../game/modelo'
 import { embaralhar, inteiro, limitar } from '../game/util'
 import { AVATARES_GENERICOS, avatarUrl, mastersIcone } from './avatares'
-import { dexPorNome, especie, totalBase } from './especies'
-import { EVOLUCOES_DADOS } from './evolucoes-dados'
+import { dexPorNome, especie, formaNaRegiao, totalBase } from './especies'
+import { EVOLUCOES } from './evolucoes'
 import { PERSONAGENS, type Personagem } from './personagens'
 import { ESPECIES_ANIME_CURADOS, PERSONAGENS_ANIME } from './personagens-anime'
 import { LIGAS } from './ligas'
@@ -56,16 +56,22 @@ function avatarDe(id: string, nome: string, sprite: string | null = null): strin
 
 export const idAnime = (nome: string) => `t_an_${nome.normalize('NFD').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/_$/, '')}`
 
+/** Espécie pelo nome, na forma da região do personagem quando ela tem uma (o Ninetales do Kukui é o de Alola). */
+const especieDoPersonagem = (regiao: string) => (nome: string) => formaNaRegiao(dexPorNome(nome), regiao)
+
+/** Por enquanto os treinadores não usam lendários nem míticos: eles saem do elenco dos personagens. */
+const semLendarios = (dexes: number[]) => dexes.filter((d) => !especie(d).lendario)
+
 /** Personagens do anime fora de personagens.ts: todos estão no ranking e também chegam como desafiantes do ginásio. */
 export const ANIME: PersonagemAnime[] = PERSONAGENS_ANIME.map(([nome, titulo, regiao, especies, recorrente]) => {
   const id = idAnime(nome)
-  return { id, nome, titulo, regiao, avatar: avatarDe(id, nome), especies: especies.split('/').map(dexPorNome), recorrente: recorrente === 1 }
+  return { id, nome, titulo, regiao, avatar: avatarDe(id, nome), especies: semLendarios(especies.split('/').map(especieDoPersonagem(regiao))), recorrente: recorrente === 1 }
 })
 
 /** Elenco de um personagem curado: a equipe escolhida em personagens.ts e depois o resto do que mostrou no anime. */
 export function especiesCurado(p: Personagem): number[] {
   const anime = ESPECIES_ANIME_CURADOS[p.id]?.split('/') ?? []
-  return [...new Set([...p.equipe, ...anime].map(dexPorNome))]
+  return semLendarios([...new Set([...p.equipe, ...anime].map(especieDoPersonagem(p.regiao)))])
 }
 
 /** Avatar atual de um rival (para atualizar saves antigos). */
@@ -86,7 +92,7 @@ export function montarEquipe(especies: number[], tamanho: number): number[] {
 /** A forma que a espécie tem nesse nível, seguindo as evoluções por nível (Charmander no 36 já é Charizard). */
 export function evoluidoNoNivel(dex: number, nivel: number): number {
   for (let atual = dex; ; ) {
-    const prox = EVOLUCOES_DADOS.find(([de, , c]) => de === atual && typeof c === 'number' && nivel >= c)
+    const prox = EVOLUCOES.find(([de, , c]) => de === atual && typeof c === 'number' && nivel >= c)
     if (!prox) return atual
     atual = prox[1]
   }

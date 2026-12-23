@@ -1,5 +1,5 @@
 import { generoAleatorio } from '../data/generos'
-import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
+import { EVOLUCOES } from '../data/evolucoes'
 import { especie } from '../data/especies'
 import type { StatsBase } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe, golpesAteNivel, PODER_VARIAVEL, type Golpe } from '../data/golpes'
@@ -40,7 +40,7 @@ export function criarPokemon(dex: number, nivel: number): Pokemon {
 /** Primeiro estágio da cadeia evolutiva (o que nasce do ovo). */
 export function raizEvolutiva(dex: number): number {
   for (let atual = dex; ; ) {
-    const anterior = EVOLUCOES_DADOS.find(([, para]) => para === atual)
+    const anterior = EVOLUCOES.find(([, para]) => para === atual)
     if (!anterior) return atual
     atual = anterior[0]
   }
@@ -48,7 +48,7 @@ export function raizEvolutiva(dex: number): number {
 
 /** Espécie em que evolui por nível, se já chegou ao nível de evoluir (a primeira, quando há mais de uma). */
 export function evolucaoPorNivel(p: Pokemon): number | null {
-  const e = EVOLUCOES_DADOS.find(([de, , c]) => de === p.dex && typeof c === 'number' && p.nivel >= c)
+  const e = EVOLUCOES.find(([de, , c]) => de === p.dex && typeof c === 'number' && p.nivel >= c)
   return e ? e[1] : null
 }
 

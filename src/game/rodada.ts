@@ -172,8 +172,7 @@ export function formatoDaSemana(s: EstadoJogo, rankRival: number): number {
  * Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). Os Pokémon dos dois
  * ganham a EXP dos nocautes que fizeram (vai para o histórico da partida).
  */
-function jogarPartida(a: Rival, b: Rival): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
-  const n = formatoPartida(a.rank, b.rank)
+export function jogarPartida(a: Rival, b: Rival, n = formatoPartida(a.rank, b.rank)): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
   // Cada um escolhe a ordem contra quem o outro costuma abrir (o mais forte dele).
   const lutamA = ordemContra(a.equipe, ordemContra(b.equipe)[0]).slice(0, n)
   const lutamB = ordemContra(b.equipe, ordemContra(a.equipe)[0]).slice(0, n)
@@ -192,8 +191,8 @@ function jogarPartida(a: Rival, b: Rival): { partida: PartidaRodada; xpA: NonNul
 }
 
 /**
- * Joga a rodada da semana entre os rivais (menos os que estão fora, como o adversário do jogador) e reordena o
- * ranking pelos pontos de uma vez, já com os da partida do jogador.
+ * Joga a rodada da semana entre os rivais (menos os que estão fora, como o adversário do jogador, e os do Torneio dos
+ * Mestres Oito na última semana do ano) e reordena o ranking pelos pontos de uma vez, já com os da partida do jogador.
  * Retorna as partidas mais próximas do rank do jogador, para mostrar na tela de partida.
  */
 export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[] {
@@ -203,7 +202,8 @@ export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[]
   }
   s.rodadaSemana = s.semana
   const rankJogador = s.jogador.rank
-  const participantes = s.rivais.filter((r) => !fora.includes(r.id))
+  const noMundial = s.mundial?.semana === s.semana ? s.mundial.chave : []
+  const participantes = s.rivais.filter((r) => !fora.includes(r.id) && !noMundial.includes(r.id))
   const porClasse = new Map<string, Rival[]>()
   for (const r of participantes) {
     const id = divisaoDoRank(r.rank).id

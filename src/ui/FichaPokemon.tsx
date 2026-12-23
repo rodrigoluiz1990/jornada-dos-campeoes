@@ -145,7 +145,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
 
         <div className="space-y-3 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <span className="text-5xl font-black tracking-tight leading-none text-white/50 whitespace-nowrap">#{String(p.dex).padStart(3, '0')}</span>
+            <span className="text-5xl font-black tracking-tight leading-none text-white/50 whitespace-nowrap">#{String(especie(p.dex).nacional).padStart(3, '0')}</span>
             <button type="button" onClick={aoFechar} className="w-8 h-8 rounded-xl bg-white/10 hover:bg-rose-600 text-slate-200 font-bold transition" aria-label="Fechar">
               ✕
             </button>

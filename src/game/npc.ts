@@ -1,6 +1,7 @@
 import { especie, spriteHdUrl } from '../data/especies'
-import { itemInfo } from '../data/itens'
+import { ITENS, itemInfo } from '../data/itens'
 import { LIGAS, ginasioDaCidade, ligaDaRegiao, type GinasioOficial, type Liga } from '../data/ligas'
+import { REGIOES } from '../data/regioes'
 import { forcaNoElenco } from '../data/treinadores'
 import { chanceDeCaptura, gerarEncontros } from './acoes'
 import { simularBatalha } from './batalha'
@@ -27,6 +28,15 @@ const MAX_ELENCO = 12
 
 /** Chance de um treinador sair em expedição numa semana em que tem motivo (insígnia a buscar ou espaço para capturar). */
 const CHANCE_EXPEDICAO = 0.4
+
+/** Regiões sem ginásios (Alola, Hisui): só para explorar e capturar. */
+const REGIOES_SEM_LIGA = REGIOES.filter((r) => !ligaDaRegiao(r))
+
+/**
+ * Chance de a viagem ser a uma região sem ginásios, para capturar: maior para quem não tem ginásio a buscar. Quem é de lá
+ * e não tem ginásio a buscar sempre volta para casa.
+ */
+const CHANCE_SEM_LIGA = { semObjetivo: 0.5, comObjetivo: 0.12 }
 
 const POKEBOLAS = ['ultraBall', 'greatBall', 'pokebola'] as const
 
@@ -65,18 +75,28 @@ export function npcsPlanejam(s: EstadoJogo): void {
   for (const r of s.rivais) {
     comprar(r)
     ajustarExpShare(r)
+    equiparItens(r)
     r.expedicao = decidirExpedicao(s, r)
   }
 }
 
-/** Pokébolas quando acabam (a melhor que o dinheiro permite sem gastar mais de um décimo dele) e o Exp. Share. */
+/**
+ * Pokébolas quando acabam: 10, com até um décimo do dinheiro, as melhores primeiro (até 5 Ultra Balls e 5 Great Balls)
+ * e o resto em Pokébolas. E o Exp. Share.
+ */
 function comprar(r: Rival): void {
   r.mochila = r.mochila ?? {}
   if (bolasDe(r) < 3 && elencoDe(r).length < MAX_ELENCO) {
-    const bola = POKEBOLAS.find((b) => itemInfo(b).preco * 10 <= r.dinheiro * 0.1)
-    if (bola) {
-      r.mochila[bola] = (r.mochila[bola] ?? 0) + 10
-      r.dinheiro -= itemInfo(bola).preco * 10
+    let verba = r.dinheiro * 0.1
+    let faltam = 10
+    for (const bola of POKEBOLAS) {
+      const preco = itemInfo(bola).preco
+      const n = Math.min(faltam, bola === 'pokebola' ? faltam : 5, Math.floor(verba / preco))
+      if (n <= 0) continue
+      r.mochila[bola] = (r.mochila[bola] ?? 0) + n
+      r.dinheiro -= n * preco
+      verba -= n * preco
+      faltam -= n
     }
   }
   const temShare = (r.mochila.expShare ?? 0) > 0 || elencoDe(r).some((p) => p.item === 'expShare')
@@ -98,7 +118,60 @@ function ajustarExpShare(r: Rival): void {
   if (dono === fraco) return
   if (dono) dono.item = null
   else r.mochila!.expShare -= 1
+  // O item que o mais fraco segurava volta para a mochila.
+  if (fraco.item) r.mochila![fraco.item] = (r.mochila![fraco.item] ?? 0) + 1
   fraco.item = 'expShare'
+  refazerEquipe(r)
+}
+
+/** Quanto do dinheiro o treinador aceita gastar num item para a equipe segurar (um por semana); na megapedra, mais. */
+const FRACAO_ITEM = 0.15
+const FRACAO_MEGAPEDRA = 0.3
+
+const megapedraDe = (dex: number) => ITENS.find((i) => i.efeito.tipo === 'mega' && i.efeito.dex === dex)?.id ?? null
+
+/**
+ * Item que o Pokémon segura na equipe do treinador (só os que não se gastam na batalha): a megapedra dele (uma por
+ * equipe, como na batalha), Restos para quem defende mais do que ataca e, nos outros, Faixa Escolhida ou Óculos
+ * Escolhidos pelo ataque maior.
+ */
+function itemIdeal(p: PokemonResumo, podeMega: boolean): string {
+  const mega = podeMega ? megapedraDe(p.dex) : null
+  if (mega) return mega
+  const b = especie(p.dex).base
+  if (Math.max(b.atk, b.atkEsp) < (b.def + b.defEsp) / 2) return 'restos'
+  return b.atk >= b.atkEsp ? 'faixaEscolhida' : 'oculosEscolhidos'
+}
+
+/**
+ * Itens da equipe: quem saiu da equipe devolve o item para a mochila; quem está nela sem item pega o ideal da mochila
+ * ou, se não tiver, compra (um item por semana, com até 15% do dinheiro; a megapedra, 30%). O Exp. Share fica como o
+ * ajuste deixou.
+ */
+function equiparItens(r: Rival): void {
+  const mochila = (r.mochila = r.mochila ?? {})
+  const time = timeDe(r)
+  for (const p of elencoDe(r)) {
+    if (!p.item || p.item === 'expShare' || time.includes(p)) continue
+    mochila[p.item] = (mochila[p.item] ?? 0) + 1
+    p.item = null
+  }
+  const ehMega = (id: string | null | undefined) => !!id && itemInfo(id).efeito.tipo === 'mega'
+  let temMega = time.some((p) => ehMega(p.item))
+  let comprou = false
+  // O mais forte primeiro: é ele quem fica com a megapedra.
+  for (const p of time) {
+    if (p.item) continue
+    const id = itemIdeal(p, !temMega)
+    const preco = itemInfo(id).preco
+    if ((mochila[id] ?? 0) > 0) mochila[id] -= 1
+    else if (!comprou && preco <= r.dinheiro * (ehMega(id) ? FRACAO_MEGAPEDRA : FRACAO_ITEM)) {
+      r.dinheiro -= preco
+      comprou = true
+    } else continue
+    p.item = id
+    if (ehMega(id)) temMega = true
+  }
   refazerEquipe(r)
 }
 
@@ -117,7 +190,8 @@ function temEliteNaLiga(r: Rival, l: Liga): boolean {
 /**
  * Decide a semana: sai em expedição quando tem motivo (insígnia ou Elite 4 a buscar com a equipe pronta, ou Pokébolas e
  * espaço no elenco), nem sempre. O roteiro vai atrás dos ginásios que faltam, da Elite 4 com as 8 insígnias e completa
- * os dias com outras cidades (que podem repetir).
+ * os dias com outras cidades (que podem repetir). Às vezes a viagem é a Alola ou Hisui, que não têm ginásios, para
+ * capturar (mais para quem não tem ginásio a buscar; quem é de lá volta para casa).
  */
 function decidirExpedicao(s: EstadoJogo, r: Rival): Rival['expedicao'] {
   const liga = ligaComInsigniaFaltando(s, r)
@@ -128,6 +202,16 @@ function decidirExpedicao(s: EstadoJogo, r: Rival): Rival['expedicao'] {
   const capturar = bolasDe(r) > 0 && elencoDe(r).length < MAX_ELENCO
   if (!ginasios.length && !elite && !capturar) return null
   if (Math.random() >= CHANCE_EXPEDICAO) return null
+  const objetivo = ginasios.length > 0 || elite
+  if (capturar) {
+    const deLa = REGIOES_SEM_LIGA.includes(r.regiao)
+    const chance = objetivo ? CHANCE_SEM_LIGA.comObjetivo : deLa ? 1 : CHANCE_SEM_LIGA.semObjetivo
+    const regiaoCaptura = Math.random() < chance ? (deLa ? r.regiao : embaralhar(REGIOES_SEM_LIGA)[0]) : null
+    if (regiaoCaptura) {
+      const lugares = embaralhar(destinosDaRegiao(regiaoCaptura))
+      return { semana: s.semana, regiao: regiaoCaptura, roteiro: Array.from({ length: DIAS_EXPEDICAO }, (_, k) => lugares[k % lugares.length]) }
+    }
+  }
   const destinos = destinosDaRegiao(regiao).filter((c) => c !== liga?.sede || elite)
   const roteiro = [...ginasios.map((g) => g.cidade), ...(elite && liga ? [liga.sede] : [])].slice(0, DIAS_EXPEDICAO)
   const outras = embaralhar(destinos.filter((c) => c !== liga?.sede))
@@ -239,7 +323,8 @@ function encontro(s: EstadoJogo, r: Rival, e: { dex: number; nivel: number; shin
   // Só vale a Pokébola o que ainda não tem e que não fica muito atrás da equipe (ou um shiny).
   const novo = (!elenco.some((p) => p.dex === e.dex) && e.nivel >= nivelMedio(timeDe(r)) - 15) || e.shiny
   if (novo && elenco.length < MAX_ELENCO && bolasDe(r) > 0) {
-    for (const bola of POKEBOLAS) {
+    // Nos de nível baixo, a Pokébola comum basta; as melhores ficam para os fortes.
+    for (const bola of e.nivel <= 25 ? [...POKEBOLAS].reverse() : POKEBOLAS) {
       while ((r.mochila?.[bola] ?? 0) > 0) {
         r.mochila![bola] -= 1
         const efeito = itemInfo(bola).efeito

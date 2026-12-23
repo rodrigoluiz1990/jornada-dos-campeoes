@@ -16,6 +16,7 @@ const CONQUISTAS: Conquista[] = [
   { icone: '📈', nome: 'Classe Grande', descricao: `Chegue ao rank #${RANK_LICENCA}.`, obtida: (s) => s.jogador.rank <= RANK_LICENCA },
   { icone: '🌟', nome: 'Classe Ultra', descricao: 'Chegue ao rank #99.', obtida: (s) => s.jogador.rank <= 99 },
   { icone: '👑', nome: 'Mestres Oito', descricao: 'Chegue ao top 8 mundial.', obtida: (s) => s.jogador.rank <= 8 },
+  { icone: '🏆', nome: 'Campeão Mundial', descricao: 'Vença o Torneio dos Mestres Oito, na última semana do ano.', obtida: (s) => (s.campeoesMundiais ?? []).some((c) => c.id === 'jogador') },
   { icone: '📜', nome: 'Licenciado', descricao: 'Compre a Licença de Líder.', obtida: (s) => s.ginasio.licenca },
   { icone: '🏛️', nome: 'Líder de Ginásio', descricao: 'Inaugure o seu ginásio.', obtida: (s) => s.ginasio.fundado && s.ginasio.obra?.alvo !== 'fundacao' },
   { icone: '🛡️', nome: 'Primeira Defesa', descricao: 'Vença uma defesa do ginásio.', obtida: (s) => s.ginasio.defesasVencidas >= 1 },

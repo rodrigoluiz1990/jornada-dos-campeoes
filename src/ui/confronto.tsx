@@ -253,11 +253,11 @@ function Treinador({ nome, avatar, rank, rankDepois, venceu, fim, espelhado, aoA
 }
 
 /** Partidas da rodada com ranks próximos, que avançam junto com a partida do jogador (`progresso` de 0 a 1). */
-export function OutrasPartidas({ partidas, progresso, rodada }: { partidas: PartidaRodada[]; progresso: number; rodada?: number }) {
+export function OutrasPartidas({ partidas, progresso, rodada, titulo }: { partidas: PartidaRodada[]; progresso: number; rodada?: number; titulo?: string }) {
   const abrirFicha = useUi((u) => u.abrirFicha)
 
   return (
-    <Painel titulo={rodada ? `Rodada ${rodada}` : 'Rodada'} className="mt-4">
+    <Painel titulo={titulo ?? (rodada ? `Rodada ${rodada}` : 'Rodada')} className="mt-4">
       <div className="divide-y divide-slate-800/70">
         {partidas.map((p, k) => {
           const vistos = p.kos.filter((x) => x.t <= progresso)

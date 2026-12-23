@@ -49,6 +49,11 @@ const SECOES: Secao[] = [
           O formato muda a cada semana: <b>1x1, 2x2 ou 3x3</b>, sorteado; entram os primeiros titulares com HP, nessa ordem. A pré-partida
           mostra o formato e quem entra em campo; ali dá para mudar a ordem (▲ ▼), usar itens em cada Pokémon e ver a ficha dos Pokémon dos dois lados. Pokémon com HP zerado não lutam. A partida começa no botão ⚔️ Iniciar partida, no topo. Entre os <b>8 melhores</b> do ranking a partida é a final do mundial, <b>6x6</b>.
         </p>
+        <p>
+          Na <b>última semana de cada ano</b>, os 8 melhores do ranking disputam o <b>Torneio dos Mestres Oito</b> no lugar da partida da semana: um
+          mata-mata 6x6 (quartas de final, semifinal e final), com a equipe recuperada antes de cada partida. O campeão mundial do ano ganha a
+          <b> Master Ball</b>, a Pokébola que captura qualquer selvagem e não é vendida em loja nenhuma.
+        </p>
         <table className="w-full text-xs my-2">
           <thead>
             <tr className="text-slate-400 text-left">

@@ -49,8 +49,10 @@ export const useJogo = create<StoreJogo>()(
       // Ao subir, o save guardado passa por migrarSave (10: imagens do Masters; 11: ranking pelos pontos; 12: perfil dos rivais;
       // 13: equipes dos líderes de ginásio no nível mínimo; 14: titulares selecionados; 15: histórico dos treinadores enxuto;
       // 16: histórico completo no banco do navegador; 17: sem as batalhas contra selvagens no histórico;
-      // 18: Mr. Briney e Xerosic com o sprite do Showdown; 19: Uschi e Shulin com a silhueta genérica).
-      version: 19,
+      // 18: Mr. Briney e Xerosic com o sprite do Showdown; 19: Uschi e Shulin com a silhueta genérica;
+      // 20: personagens do Pokémon Masters que faltavam no ranking; 21: personagens de Hisui na região deles;
+      // 22: formas regionais nos elencos dos personagens; 23: treinadores sem lendários e míticos).
+      version: 23,
       // Saves de versões antigas do jogo são convertidos ao abrir.
       migrate: (salvo) => {
         const { jogo } = (salvo ?? {}) as { jogo?: unknown }

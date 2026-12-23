@@ -34,6 +34,7 @@ export default function Loja() {
     return s.equipe.filter((p) => aprendizado(p.dex).tms.includes(g.id) && !golpesAprendidos(p).includes(g.id))
   }
   const itens = ITENS.filter((i) => {
+    if (i.premio) return false
     if (categoria === 'todos') return true
     if (i.categoria !== categoria) return false
     if (categoria === 'evolucao') return i.efeito.tipo === grupo

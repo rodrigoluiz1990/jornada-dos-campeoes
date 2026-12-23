@@ -17,8 +17,8 @@ export const FUNDO_DESTAQUE = 'radial-gradient(ellipse at 18% 40%, #e11d4855 0, 
  * Imagem do treinador no destaque: o corpo inteiro do Masters ou o sprite em pixel, do topo à base; um retrato
  * (rosto recortado, com fundo) fica num quadro centralizado.
  */
-export function SpriteDestaque({ avatar }: { avatar: string }) {
-  const corpo = corpoInteiro(avatar)
+export function SpriteDestaque({ avatar, id }: { avatar: string; id?: string }) {
+  const corpo = corpoInteiro(avatar, id)
   return (
     <div className="relative hidden md:block">
       {corpo ? (

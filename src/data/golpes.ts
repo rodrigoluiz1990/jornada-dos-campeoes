@@ -1,4 +1,5 @@
 import { APRENDIZADO_DADOS } from './aprendizado-dados'
+import { FORMAS_APRENDIZADO } from './formas-dados'
 import { GOLPES_DADOS, TMS_DADOS } from './golpes-dados'
 import type { Tipo } from './tipos'
 
@@ -69,7 +70,8 @@ const cacheAprendizado = new Map<number, Aprendizado>()
 export function aprendizado(dex: number): Aprendizado {
   let a = cacheAprendizado.get(dex)
   if (a) return a
-  const [porNivel, porTm] = (APRENDIZADO_DADOS[dex - 1] ?? '|').split('|')
+  // As formas regionais (dex = id da forma no PokéAPI, acima de 10000) têm a lista delas.
+  const [porNivel, porTm] = ((dex > 10000 ? FORMAS_APRENDIZADO[dex] : APRENDIZADO_DADOS[dex - 1]) ?? '|').split('|')
   const idDe = (b36: string) => GOLPES_DADOS[parseInt(b36, 36)][0]
   a = {
     nivel: porNivel

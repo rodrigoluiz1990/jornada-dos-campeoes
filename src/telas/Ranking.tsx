@@ -50,7 +50,7 @@ export default function Ranking() {
   const termo = normalizar(busca.trim())
   const linhas = todas
     .filter((l) => filtro === 'todas' || divisaoDoRank(l.rank).id === filtro)
-    .filter((l) => !termo || normalizar(l.nome).includes(termo) || normalizar(l.titulo).includes(termo))
+    .filter((l) => !termo || normalizar(l.nome).includes(termo))
 
   // Rola só a tabela (filtros e cabeçalho continuam visíveis) até centralizar a linha do jogador.
   const focarJogador = (behavior: ScrollBehavior = 'smooth') => {

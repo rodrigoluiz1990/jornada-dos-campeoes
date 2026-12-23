@@ -1,7 +1,7 @@
 import { especie } from '../data/especies'
 import { MEGAPEDRAS, PEDRAS_EVOLUCAO } from '../data/evolucao'
 import { MEGAS_DADOS } from '../data/megas-dados'
-import { EVOLUCOES_DADOS } from '../data/evolucoes-dados'
+import { EVOLUCOES } from '../data/evolucoes'
 import { Sprite } from './componentes'
 
 /** Como uma espécie evolui: por nível, com uma pedra do jogo ou outra condição (só informativa). */
@@ -15,12 +15,12 @@ function condicao(c: number | string): CondicaoEvolucao {
 
 /** Evoluções diretas de uma espécie, com a condição de cada uma. */
 export function evolucoesDe(dex: number): { para: number; condicao: CondicaoEvolucao }[] {
-  return EVOLUCOES_DADOS.filter(([de]) => de === dex).map(([, para, c]) => ({ para, condicao: condicao(c) }))
+  return EVOLUCOES.filter(([de]) => de === dex).map(([, para, c]) => ({ para, condicao: condicao(c) }))
 }
 
 /** Espécie da qual esta evolui (ou null se for o primeiro estágio). */
 export function preEvolucao(dex: number): number | null {
-  return EVOLUCOES_DADOS.find(([, para]) => para === dex)?.[0] ?? null
+  return EVOLUCOES.find(([, para]) => para === dex)?.[0] ?? null
 }
 
 export function textoCondicao(c: CondicaoEvolucao): string {
