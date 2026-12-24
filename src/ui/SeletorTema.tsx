@@ -7,7 +7,7 @@ import { criarPokemon, deResumo } from '../game/pokemon'
 import { formatoDaSemana } from '../game/rodada'
 import { ESTILOS_CARTAO, useConfig, VELOCIDADES_PARTIDA, type EstiloPartida, type Tema } from '../store/config'
 import CartaoPokemon from './CartaoPokemon'
-import { ESTILOS_ICONE, itemInfo, ITENS, temIconeProprio } from '../data/itens'
+import { ESTILOS_ICONE, itemInfo } from '../data/itens'
 import { ItemIcone } from './itens'
 import { useJogo } from '../store/jogo'
 import { Modal } from './componentes'
@@ -69,20 +69,17 @@ export function SeletorVelocidade() {
 
 const AMOSTRA_ICONES = (['pocao', 'pokebola', 'ultraBall', 'restos'] as const).map(itemInfo)
 
-/** Estilo dos ícones de itens, com a prévia de alguns itens e quantos ícones próprios cada estilo já tem. */
-export function SeletorIconesItens() {
+/** Estilo de tela (ícones dos itens, do menu e das abas, prédios), com a prévia de alguns itens em cada um. */
+export function SeletorEstiloTela() {
   const { iconesItens, definirIconesItens } = useConfig()
-  const sprites = [...new Map(ITENS.map((i) => [i.sprite, i])).values()]
   return (
     <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
-      {ESTILOS_ICONE.map((e) => {
-        const proprios = sprites.filter((i) => temIconeProprio(i, e.id)).length
-        return (
+      {ESTILOS_ICONE.map((e) => (
           <button
             key={e.id}
             type="button"
             onClick={() => definirIconesItens(e.id)}
-            title={`${e.nome}: ${e.descricao}. ${proprios}/${sprites.length} ícones próprios; os que faltam usam o ícone de outro estilo.`}
+            title={e.nome}
             className={`p-1.5 rounded-xl border-2 text-center transition ${iconesItens === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
           >
             <div className="grid grid-cols-2 place-items-center gap-0.5 py-0.5">
@@ -91,21 +88,16 @@ export function SeletorIconesItens() {
               ))}
             </div>
             <p className="mt-1 text-xs font-extrabold text-forte">{e.nome}</p>
-            <p className="text-[9px] text-slate-500">
-              {proprios}/{sprites.length}
-            </p>
           </button>
-        )
-      })}
+      ))}
     </div>
   )
 }
 
-/** Estilo do cartão dos Pokémon nas equipes, com a prévia de um Pokémon (o primeiro titular, ou um de amostra). */
-export function SeletorCartaoPokemon() {
-  const { cartaoPokemon, definirCartaoPokemon } = useConfig()
+/** Pokémon para as prévias: o primeiro titular, ou um de amostra. */
+export function usePokemonDeAmostra() {
   const jogo = useJogo((j) => j.jogo)
-  const amostra = useMemo(() => {
+  return useMemo(() => {
     const p = jogo ? titulares(jogo)[0] : undefined
     if (p) return p
     const x = criarPokemon(3, 62)
@@ -113,6 +105,12 @@ export function SeletorCartaoPokemon() {
     x.item = 'restos'
     return x
   }, [jogo])
+}
+
+/** Estilo do cartão dos Pokémon nas equipes, com a prévia de um Pokémon (o primeiro titular, ou um de amostra). */
+export function SeletorCartaoPokemon() {
+  const { cartaoPokemon, definirCartaoPokemon } = useConfig()
+  const amostra = usePokemonDeAmostra()
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       {ESTILOS_CARTAO.map((e) => (
@@ -132,25 +130,33 @@ export function SeletorCartaoPokemon() {
   )
 }
 
-/** Batalha de amostra para a prévia: a última jogada (no meio), a equipe atual contra o adversário da semana ou uma partida fixa. */
-function batalhaDeAmostra(s: EstadoJogo | null): { batalha: Batalha; passo: number } {
+/**
+ * Batalha de amostra para a prévia: a última jogada (no meio), a equipe atual contra o adversário da semana ou uma
+ * partida fixa. Com `formato`, sempre nesse número de Pokémon por lado (completando com Pokémon de amostra).
+ */
+export function batalhaDeAmostra(s: EstadoJogo | null, formato?: number): { batalha: Batalha; passo: number } {
   // A última partida, se já foi no formato atual (até 3x3); senão uma amostra no formato da semana (3x3 sem jogo).
   const ultima = s?.ultimaBatalha
-  if (ultima && Math.max(ultima.a.equipe.length, ultima.b.equipe.length) <= 3) return { batalha: ultima, passo: Math.floor(ultima.linhas.length / 2) }
+  if (!formato && ultima && Math.max(ultima.a.equipe.length, ultima.b.equipe.length) <= 3) return { batalha: ultima, passo: Math.floor(ultima.linhas.length / 2) }
   const rival = s ? (adversarioDaSemana(s) ?? s.rivais.find((r) => r.rank === s.jogador.rank - 1)) : undefined
-  const n = s && rival ? formatoDaSemana(s, rival.rank) : 3
-  const equipeA = (s && titulares(s).length > 0 ? titulares(s) : [25, 6, 9, 3, 143, 131].map((dex) => criarPokemon(dex, 40))).slice(0, n)
-  const equipeB = (rival ? rival.equipe.map(deResumo) : [94, 149, 130, 65, 68, 248].map((dex) => criarPokemon(dex, 40))).slice(0, n)
-  const lado = (equipe: typeof equipeA) => ({ ativo: 0, hp: equipe.map((p) => p.stats.hp) })
+  const n = formato ?? (s && rival ? formatoDaSemana(s, rival.rank) : 3)
+  const completar = (equipe: ReturnType<typeof criarPokemon>[], reserva: number[]) =>
+    [...equipe, ...reserva.filter((dex) => !equipe.some((p) => p.dex === dex)).map((dex) => criarPokemon(dex, 40))].slice(0, n)
+  const equipeA = completar(s ? titulares(s) : [], [25, 6, 9, 3, 143, 131])
+  const equipeB = completar(rival ? rival.equipe.map(deResumo) : [], [94, 149, 130, 65, 68, 248])
+  const lado = (equipe: typeof equipeA, ativo = 0) => ({ ativo, hp: equipe.map((p) => p.stats.hp) })
+  // O placar só mostra o adversário que já entrou: uma linha para cada um entrar e a última com o primeiro em campo,
+  // para a prévia mostrar a equipe toda.
+  const linhas = [...equipeB.map((_, i) => ({ texto: '', a: lado(equipeA), b: lado(equipeB, i) })), { texto: '', a: lado(equipeA), b: lado(equipeB) }]
   return {
-    passo: 0,
+    passo: linhas.length - 1,
     batalha: {
       id: 'amostra', contexto: 'oficial', titulo: '', data: s?.data ?? '', vencedor: 'a', resumo: [],
       a: { nome: s?.jogador.nome ?? 'Você', avatar: s?.jogador.avatar ?? AVATAR_PADRAO, rank: s?.jogador.rank, equipe: equipeA },
       b: rival
         ? { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: equipeB }
         : { nome: 'Rival', avatar: avatarJogador('red'), detalhe: 'Treinador', equipe: equipeB },
-      linhas: [{ texto: '', a: lado(equipeA), b: lado(equipeB) }],
+      linhas,
     },
   }
 }
@@ -200,7 +206,7 @@ export function SeletorEstiloPartida() {
   )
 }
 
-const FUNDOS: { cor: string; rotulo: string }[] = [
+export const FUNDOS_PARTIDA: { cor: string; rotulo: string }[] = [
   { cor: '', rotulo: 'Tema' },
   { cor: '#3b3550', rotulo: 'Roxo' },
   { cor: '#0f1f4d', rotulo: 'Azul' },
@@ -212,10 +218,10 @@ const FUNDOS: { cor: string; rotulo: string }[] = [
 /** Cor de fundo do placar da partida: as sugestões ou qualquer cor. */
 export function SeletorFundoPartida() {
   const { fundoPartida, definirFundoPartida } = useConfig()
-  const livre = fundoPartida !== '' && !FUNDOS.some((f) => f.cor === fundoPartida)
+  const livre = fundoPartida !== '' && !FUNDOS_PARTIDA.some((f) => f.cor === fundoPartida)
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {FUNDOS.map((f) => (
+      {FUNDOS_PARTIDA.map((f) => (
         <button
           key={f.rotulo}
           type="button"

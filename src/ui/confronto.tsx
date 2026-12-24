@@ -173,7 +173,8 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
       {/* A segunda linha de cada par sobe 30% da altura (menos uma folga) para o corte dela encaixar no da de cima; a
           moldura externa recua 75% da largura, até onde começa o corte da interna. Entre os pares, um espaço normal. */}
       <div className="mt-2">
-        {Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length) }, (_, i) => (
+        {/* Pelo menos 3 linhas (as que sobram ficam vazias), para o placar não ficar baixo nas partidas 1x1 e 2x2. */}
+        {Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length, 3) }, (_, i) => (
           <div key={i} className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${i % 2 ? '-mt-[9px] sm:-mt-[10px]' : i > 0 ? 'mt-1.5' : ''}`}>
             <div className={`flex justify-end ${i % 2 ? '' : 'mr-[60px] sm:mr-[72px]'}`}>{moldura('a', i)}</div>
             <div className="flex items-center gap-1.5">
@@ -220,7 +221,8 @@ function Pokebolas({ equipe, kos, espelhado, n }: { equipe: number[]; kos: Set<n
             <Sprite dex={equipe[i]} tamanho={28} />
           </span>
         ) : (
-          <span key={i} className="w-8 h-8 rounded-full border-2 border-dashed border-slate-700" />
+          // Vaga vazia: guarda o lugar dos 6, para os treinadores ficarem na mesma coluna em todas as partidas.
+          <span key={i} className="w-8 h-8 rounded-full border-2 border-dashed border-slate-700/70" />
         ),
       )}
     </div>
@@ -269,14 +271,14 @@ export function OutrasPartidas({ partidas, progresso, rodada, titulo }: { partid
               <div className="flex justify-end min-w-0">
                 <Treinador {...p.a} rankDepois={p.rankDepois.a} venceu={p.vencedor === 'a'} fim={fim} espelhado={false} aoAbrir={() => abrirFicha(p.a.id)} />
               </div>
-              <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado n={Math.max(p.a.equipe.length, p.b.equipe.length)} />
+              <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado n={6} />
               <div className="w-16 text-center">
                 {fim && <div className="text-[9px] font-black text-slate-500 uppercase">Fim</div>}
                 <div className="font-black text-forte">
                   {kosB.size} × {kosA.size}
                 </div>
               </div>
-              <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={Math.max(p.a.equipe.length, p.b.equipe.length)} />
+              <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={6} />
               <div className="flex justify-start min-w-0">
                 <Treinador {...p.b} rankDepois={p.rankDepois.b} venceu={p.vencedor === 'b'} fim={fim} espelhado aoAbrir={() => abrirFicha(p.b.id)} />
               </div>

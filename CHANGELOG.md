@@ -2,6 +2,20 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 23/12/2026: Configurações redesenhadas, narração com cores e ícones, formato por rodada e estilo de tela
+
+- Narração da partida mais fácil de ler: o texto fica neutro e só o que importa ganha cor, cada coisa a sua: treinadores (azul), Pokémon (os seus em verde, os do adversário em vermelho), golpes (âmbar), EXP (roxo), nível (rosa), nocaute (vermelho), prêmios (amarelo) e pontos (ciano).
+- Narração: os Pokémon que megaevoluem ou evoluem na batalha ficam destacados também pelo nome de antes ("Venusaur megaevoluiu para Mega Venusaur!").
+- Placar da partida com pelo menos 3 linhas (as que sobram ficam vazias): nas partidas 1x1 e 2x2 a narração não fica mais baixa.
+- Placar da partida oficial: o adversário aparece só com o nome e o rank, sem o título.
+- Narração com um ícone por evento, para ver de relance o que aconteceu: uma Pokébola simples ao escolher o Pokémon, ⚔️ no ataque, ❌ no nocaute, ⬆️ na EXP e ao subir de nível, 💎 na megaevolução, 🌟 na evolução, 🎒 nos efeitos de itens e 🏆 na vitória. "Chama" e "manda" viraram "escolhe", e a escolha de cada treinador no começo fica em uma linha própria.
+- Foto dos Pokémon nos cartões (pré-partida, partida e equipes) enquadrada pela parte visível do sprite, como no placar: todos ficam grandes no círculo.
+- Configurações: "Ícones dos itens" virou "Estilo de tela", o padrão do jogo todo: os ícones dos itens, do menu e das abas da Loja e da Mochila, e os prédios do Centro Pokémon e do Poké Mart. O menu e as abas usam o ícone do estilo escolhido (até agora só o Realista tem os desenhados; nos outros, ficam os emojis até ganharem os seus).
+- Configurações redesenhadas: uma configuração por linha, no estilo das opções do Legends: Arceus (a linha em foco com o nome numa flâmula clara e a opção escolhida em destaque; com muitas opções, as setas ‹ › passam de uma para outra), e a prévia da linha em foco no lado direito, grande e centralizada (o placar sempre no 6x6): o avatar, o tema, a narração na velocidade escolhida, os ícones e prédios do estilo de tela, o cartão do Pokémon e o placar da partida.
+- Cartão compacto dos Pokémon: o ícone de cada tipo ao lado do gênero.
+- Formato da rodada: o 1x1, 2x2 ou 3x3 é sorteado uma vez por semana e vale para todas as partidas da rodada, a sua e as dos outros (entre os 8 melhores continua o 6x6 da final do mundial).
+- Bloco das outras partidas: cada lado guarda espaço para 6 Pokémon (as vagas sem Pokémon aparecem como círculos vazios), e os treinadores ficam todos na mesma coluna.
+
 ## 23/12/2026: Hisui, formas regionais, Torneio dos Mestres Oito e Master Ball, personagens do Masters e corpo inteiro
 
 - Ficha do treinador: 110 personagens do anime passam a mostrar o corpo inteiro (arte oficial da Bulbapedia), como os do Pokémon Masters. Nurse Joy e Officer Jenny ganham a arte da série original também na foto de perfil.

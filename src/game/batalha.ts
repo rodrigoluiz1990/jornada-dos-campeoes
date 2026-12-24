@@ -138,7 +138,8 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     return { vencedor: 'b', linhas, hpFinalA: lados.a.hp, participantesA: [], eventosA, nocautesA, xpB }
   }
 
-  narrar(`${ladoA.nome} chama ${ladoA.equipe[lados.a.ativo].nome}! ${ladoB.nome} manda ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
+  narrar(`${ladoA.nome} escolhe ${ladoA.equipe[lados.a.ativo].nome}!`, 'info')
+  narrar(`${ladoB.nome} escolhe ${ladoB.equipe[lados.b.ativo].nome}!`, 'info')
   participantesA.add(lados.a.ativo)
   entrar('a')
   entrar('b')
@@ -198,7 +199,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     l.ativo = l.hp.findIndex((h) => h > 0)
     if (l.ativo < 0) return false
     if (id === 'a') participantesA.add(l.ativo)
-    narrar(`${l.info.nome} ${id === 'a' ? 'chama' : 'manda'} ${l.info.equipe[l.ativo].nome}!`, 'info')
+    narrar(`${l.info.nome} escolhe ${l.info.equipe[l.ativo].nome}!`, 'info')
     entrar(id)
     return true
   }

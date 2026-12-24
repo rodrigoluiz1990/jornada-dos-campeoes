@@ -158,9 +158,17 @@ function formarPares(rivais: Rival[]): [Rival, Rival][] {
 /** Os 8 melhores do ranking (Classe Mestre): entre eles a partida é a final do mundial, 6x6. */
 export const RANK_FINAL_MUNDIAL = 8
 
-/** Pokémon por lado numa partida oficial: 6x6 entre dois dos 8 melhores; senão 1x1, 2x2 ou 3x3, sorteado. */
-export function formatoPartida(rankA: number, rankB: number): number {
-  return rankA <= RANK_FINAL_MUNDIAL && rankB <= RANK_FINAL_MUNDIAL ? 6 : 1 + Math.floor(Math.random() * 3)
+/** Formato da rodada: 1x1, 2x2 ou 3x3, sorteado uma vez por semana e o mesmo em todas as partidas dela. */
+export function formatoDaRodada(s: EstadoJogo): number {
+  // Saves de antes do formato por rodada: vale o da partida da semana já marcada (se não for o 6x6 dos 8 melhores).
+  const marcado = s.formatoSemana && s.formatoSemana <= 3 ? s.formatoSemana : null
+  if (s.formatoRodada?.semana !== s.semana) s.formatoRodada = { semana: s.semana, n: marcado ?? 1 + Math.floor(Math.random() * 3) }
+  return s.formatoRodada.n
+}
+
+/** Pokémon por lado numa partida oficial: 6x6 entre dois dos 8 melhores; senão o formato da rodada. */
+export function formatoPartida(rankA: number, rankB: number, rodada: number): number {
+  return rankA <= RANK_FINAL_MUNDIAL && rankB <= RANK_FINAL_MUNDIAL ? 6 : rodada
 }
 
 /** Formato da partida oficial do jogador nesta semana (saves antigos: 3x3, ou 6x6 entre os 8 melhores). */
@@ -172,7 +180,7 @@ export function formatoDaSemana(s: EstadoJogo, rankRival: number): number {
  * Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). Os Pokémon dos dois
  * ganham a EXP dos nocautes que fizeram (vai para o histórico da partida).
  */
-export function jogarPartida(a: Rival, b: Rival, n = formatoPartida(a.rank, b.rank)): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
+export function jogarPartida(a: Rival, b: Rival, n: number): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
   // Cada um escolhe a ordem contra quem o outro costuma abrir (o mais forte dele).
   const lutamA = ordemContra(a.equipe, ordemContra(b.equipe)[0]).slice(0, n)
   const lutamB = ordemContra(b.equipe, ordemContra(a.equipe)[0]).slice(0, n)
@@ -209,7 +217,8 @@ export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[]
     const id = divisaoDoRank(r.rank).id
     porClasse.set(id, [...(porClasse.get(id) ?? []), r])
   }
-  const jogos = [...porClasse.values()].flatMap((rivais) => formarPares(rivais).map(([a, b]) => ({ a, b, ...jogarPartida(a, b) })))
+  const rodada = formatoDaRodada(s)
+  const jogos = [...porClasse.values()].flatMap((rivais) => formarPares(rivais).map(([a, b]) => ({ a, b, ...jogarPartida(a, b, formatoPartida(a.rank, b.rank, rodada)) })))
   ordenarPorPontos(s)
   for (const j of jogos) {
     j.partida.rankDepois = { a: j.a.rank, b: j.b.rank }

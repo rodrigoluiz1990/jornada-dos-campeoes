@@ -225,7 +225,7 @@ export function itemSpriteUrl(item: ItemInfo): string {
   return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/${item.sprite}.png`
 }
 
-/** Estilo dos ícones de itens, escolhido nas Configurações. */
+/** Estilo de tela (ícones dos itens, do menu e das abas, prédios), escolhido nas Configurações. */
 export type EstiloIcone = 'pixel' | '2d' | '3d' | 'hisui' | 'realista'
 
 export const ESTILOS_ICONE: { id: EstiloIcone; nome: string; descricao: string }[] = [
@@ -233,7 +233,7 @@ export const ESTILOS_ICONE: { id: EstiloIcone; nome: string; descricao: string }
   { id: '2d', nome: '2D', descricao: 'Ilustrações com contorno (Pokémon Global Link)' },
   { id: '3d', nome: '3D', descricao: 'Ícones de Legends: Z-A e Scarlet/Violet' },
   { id: 'hisui', nome: 'Hisui', descricao: 'Ícones de Legends: Arceus' },
-  { id: 'realista', nome: 'Realista', descricao: 'Pintura detalhada, com frascos, couro e metal de época; também no menu' },
+  { id: 'realista', nome: 'Realista', descricao: 'Pintura detalhada, com frascos, couro e metal de época' },
 ]
 
 /** Ordem de busca quando o estilo escolhido ainda não tem o ícone do item; o pixel art tem todos. */

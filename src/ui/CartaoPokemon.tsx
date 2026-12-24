@@ -2,7 +2,10 @@ import { generoDe, SIMBOLO_GENERO } from '../data/generos'
 import { itemInfo } from '../data/itens'
 import type { Pokemon, PokemonResumo } from '../game/modelo'
 import { criarPokemon, xpParaProximoNivel } from '../game/pokemon'
-import { Sprite, TipoTag } from './componentes'
+import { adornoInfo, imagemAdorno } from '../data/adornos'
+import { spriteHdUrl } from '../data/especies'
+import { ImagemPreenchida } from './caixaVisivel'
+import { TipoIcone, TipoTag } from './componentes'
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { ModalEscolherItem } from './EscolherItem'
 import { useConfig, type EstiloCartao } from '../store/config'
@@ -56,7 +59,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
               {meu && pctXp > 0 && <circle cx="30" cy="30" r={raio} fill="none" className="stroke-sky-400" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${volta * pctXp} ${volta}`} />}
             </svg>
             <span className="absolute inset-[5px] rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 overflow-hidden" title={meu ? `EXP ${p.xp}/${xpProx}` : undefined}>
-              <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={46} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+              <FotoPreenchida p={p} />
             </span>
             {/* No canto de cima, à direita, a ação do cartão (ex.: usar item), na mesma coluna do item segurado. */}
             {acoes && <span className="absolute -right-1.5 -top-1">{acoes}</span>}
@@ -83,6 +86,10 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
             {genero && (
               <SimboloSexo genero={genero} className="shrink-0" />
             )}
+            {/* Só o ícone de cada tipo, ao lado do gênero (o nome do tipo aparece ao passar o mouse). */}
+            {p.tipos.map((t) => (
+              <TipoIcone key={t} tipo={t} tamanho={16} className="rounded-full" />
+            ))}
             {p.shiny && (
               <span className="shrink-0 text-sm leading-none" title="Shiny">
                 ✨
@@ -107,8 +114,8 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
     <div className="flex items-center gap-2.5">
       {modalEquipar}
       <span className="relative shrink-0">
-        <span className="w-14 h-14 rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-600 overflow-hidden">
-          <Sprite dex={p.dex} shiny={p.shiny} adorno={p.adorno} tamanho={48} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
+        <span className="relative w-14 h-14 rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-600 overflow-hidden">
+          <FotoPreenchida p={p} />
         </span>
         {acoes && <span className="absolute -right-1.5 -top-1">{acoes}</span>}
       </span>
@@ -182,4 +189,14 @@ export function SimboloSexo({ genero, className = '' }: { genero: 'M' | 'F'; cla
       )}
     </svg>
   )
+}
+
+/**
+ * Foto do Pokémon dentro do círculo, enquadrada pela parte visível do sprite (como no placar): os do HOME têm margens
+ * diferentes, e um Kingler ficava pequeno ao lado de um Venusaur.
+ */
+function FotoPreenchida({ p }: { p: Pokemon }) {
+  const adorno = p.adorno ? adornoInfo(p.adorno) : undefined
+  const src = adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)
+  return <ImagemPreenchida src={src} ocupa={1.15} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
 }

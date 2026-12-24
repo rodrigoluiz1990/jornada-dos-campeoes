@@ -22,7 +22,7 @@ import { DITTO, generoDe } from '../data/generos'
 import { criarPokemon, deResumo, evolucaoPorNivel, evoluir, ganharXp, golpesAprendidos, raizEvolutiva, recuperarHp } from './pokemon'
 import { ginasioDaCidade } from '../data/ligas'
 import { abrirMundial, confrontosDoMundial, FASES_MUNDIAL, jogadorNoMundial, marcarPartidaDoMundial, mundialDaSemana, participantesDoMundial, seguirMundial } from './mundial'
-import { aplicarPontos, formatoDaSemana, formatoPartida, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
+import { aplicarPontos, formatoDaRodada, formatoDaSemana, formatoPartida, jogarRodada, numerarRanking, ordenarPorPontos, premioPartida, registrarPartidaRival } from './rodada'
 import { formatarData, formatarDinheiro, inteiro, limitar, novoId, somarDias, sortear, sortearPonderado } from './util'
 
 export interface Resultado {
@@ -156,7 +156,7 @@ export function marcarPartidaSemanal(s: EstadoJogo): void {
   const perto = [...mesmos].sort((a, b) => Math.abs(a.rank - s.jogador.rank) - Math.abs(b.rank - s.jogador.rank)).slice(0, 8)
   const rival = sortear(perto.length > 0 ? perto : s.rivais.filter((r) => !noMundial.includes(r.id)))
   s.adversarioSemanaId = rival.id
-  s.formatoSemana = formatoPartida(s.jogador.rank, rival.rank)
+  s.formatoSemana = formatoPartida(s.jogador.rank, rival.rank, formatoDaRodada(s))
   registrarEvento(s, `WCS vs ${rival.nome}`, 'oficial')
   enviarMensagem(
     s,
@@ -271,7 +271,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const { lado: ladoA, devolver } = ladoEscalado(s, n)
   // O rival escolhe a ordem contra quem você coloca na frente.
   const lutamRival = ordemContra(rival.equipe, ladoA.equipe[0]).slice(0, n)
-  const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, detalhe: rival.titulo, rank: rival.rank, equipe: lutamRival.map(pokemonDoResumo) }
+  const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, rank: rival.rank, equipe: lutamRival.map(pokemonDoResumo) }
   const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
   const { hpFinal, eventosFinal, historico } = devolver(sim.hpFinalA, sim.eventosA, sim, { data: s.data, adversario: rival.nome, contexto: 'oficial' })
   const venceu = sim.vencedor === 'a'

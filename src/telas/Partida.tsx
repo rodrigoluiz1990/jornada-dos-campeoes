@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { spriteHdUrl } from '../data/especies'
+import { especie, spriteHdUrl } from '../data/especies'
 import { ITENS, type ItemInfo } from '../data/itens'
 import { adversarioDaSemana, escalarNaFrente, motivoNaoPodeUsar, moverNaEquipe, titulares } from '../game/acoes'
 import { ordemContra } from '../game/elencoRival'
@@ -479,58 +479,126 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
   )
 }
 
-const COR_DESTAQUE: Record<NonNullable<LinhaBatalha['destaque']>, string> = {
-  ko: 'text-rose-400 font-extrabold',
-  efetivo: 'text-amber-300',
-  fraco: 'text-slate-400',
-  fim: 'text-emerald-400 font-black',
-  info: 'text-sky-300 font-bold',
+/**
+ * Narração: o texto fica neutro e só o que importa ganha cor, cada coisa a sua (para achar rápido): treinadores, Pokémon
+ * (os seus em verde e os do adversário em vermelho, as cores dos lados no placar), golpes, EXP, nível, nocaute, prêmios e
+ * pontos.
+ */
+const COR = {
+  treinador: 'text-sky-300 font-extrabold',
+  a: 'text-emerald-300 font-extrabold',
+  b: 'text-rose-300 font-extrabold',
+  golpe: 'text-amber-300 font-black',
   xp: 'text-violet-300 font-bold',
-  resumo: 'text-amber-200 font-extrabold',
-}
+  nivel: 'text-fuchsia-300 font-bold',
+  nocaute: 'text-red-400 font-black',
+  premio: 'text-yellow-300 font-extrabold',
+  pontos: 'text-cyan-300 font-extrabold',
+} as const
 
-/** Cor do nome dos Pokémon na narração: os seus em verde e os do adversário em vermelho (as cores dos lados no placar). */
-const COR_LADO = { a: 'text-emerald-300', b: 'text-rose-300' } as const
+type Realce = keyof typeof COR
 
-/** Nome de cada Pokémon da batalha → lado; a mesma espécie dos dois lados fica sem cor (não dá para saber qual é). */
-function nomesPorLado(batalha: Batalha): Map<string, 'a' | 'b' | null> {
-  const mapa = new Map<string, 'a' | 'b' | null>()
+/**
+ * Nome de cada treinador e Pokémon da batalha → cor; a mesma espécie dos dois lados fica sem cor (não dá para saber qual
+ * é). Cada Pokémon entra com todos os nomes que teve na batalha: o de agora (a Mega, se megaevoluiu), o da espécie e o de
+ * antes de evoluir.
+ */
+function nomesPorLado(batalha: Batalha): Map<string, Realce | null> {
+  const mapa = new Map<string, Realce | null>()
   for (const lado of ['a', 'b'] as const)
-    for (const p of batalha[lado].equipe) mapa.set(p.nome, mapa.has(p.nome) && mapa.get(p.nome) !== lado ? null : lado)
+    for (const p of batalha[lado].equipe)
+      for (const nome of [p.nome, especie(p.dex).nome, p.evoluiuNaBatalha?.nomeAntes])
+        if (nome) mapa.set(nome, mapa.has(nome) && mapa.get(nome) !== lado ? null : lado)
+  for (const lado of ['a', 'b'] as const) mapa.set(batalha[lado].nome, 'treinador')
   return mapa
 }
 
-/** O texto com os nomes dos Pokémon na cor do lado. */
-function colorirNomes(texto: string, nomes: Map<string, 'a' | 'b' | null>): ReactNode {
-  const lista = [...nomes.keys()].sort((x, y) => y.length - x.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-  if (lista.length === 0) return texto
-  const partes = texto.split(new RegExp(`(?<![\\p{L}])(${lista.join('|')})(?![\\p{L}])`, 'u'))
-  return partes.map((parte, k) => {
-    const lado = k % 2 === 1 ? nomes.get(parte) : undefined
-    return lado ? (
-      <span key={k} className={`${COR_LADO[lado]} font-extrabold`}>
-        {parte}
-      </span>
-    ) : (
-      parte
+/** Trechos com valor: EXP, nível, nocaute, prêmios (em ₽) e pontos. */
+const VALORES: [RegExp, Realce][] = [
+  [/\d+ de EXP/, 'xp'],
+  [/nível \d+/, 'nivel'],
+  [/nocauteado|nocaute/, 'nocaute'],
+  [/[+−-]?₽\s?[\d.,]+/, 'premio'],
+  [/Pontos: [+−-]\d+ \(\d+\)/, 'pontos'],
+]
+
+/** O texto com os nomes (treinadores e Pokémon) e os valores destacados, cada um na sua cor. */
+function realcar(texto: string, nomes: Map<string, Realce | null>): ReactNode {
+  const escapar = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const lista = [...nomes.keys()].sort((x, y) => y.length - x.length).map(escapar)
+  const partesNomes = lista.length ? `(?<![\\p{L}])(?:${lista.join('|')})(?![\\p{L}])` : null
+  const padrao = new RegExp([partesNomes, ...VALORES.map(([r]) => r.source)].filter(Boolean).map((x) => `(${x})`).join('|'), 'gu')
+  const saida: ReactNode[] = []
+  let ultimo = 0
+  for (const m of texto.matchAll(padrao)) {
+    const grupo = m.slice(1).findIndex((g) => g !== undefined)
+    const realce = partesNomes && grupo === 0 ? nomes.get(m[0]) : VALORES[grupo - (partesNomes ? 1 : 0)]?.[1]
+    if (!realce) continue
+    saida.push(texto.slice(ultimo, m.index))
+    saida.push(
+      <span key={m.index} className={COR[realce]}>
+        {m[0]}
+      </span>,
     )
-  })
+    ultimo = m.index! + m[0].length
+  }
+  saida.push(texto.slice(ultimo))
+  return saida
 }
 
-function LinhaNarrada({ linha, nomes }: { linha: LinhaBatalha; nomes: Map<string, 'a' | 'b' | null> }) {
-  // O golpe usado em negrito: o que vem depois de "usou", até o "!" ou a vírgula ("X usou Golpe!", "X usou Golpe, mas errou!").
-  const golpe = /^(.*? usou )([^!,]+)(.*)$/.exec(linha.texto)
+/** Ícone de cada evento da narração, para ver de relance o que aconteceu (as linhas do resumo já começam com o dela). */
+const ICONES_EVENTO: [RegExp, string][] = [
+  [/ usou /, '⚔️'],
+  [/foi nocauteado/, '❌'],
+  [/subiu para o nível/, '⬆️'],
+  [/ de EXP/, '⬆️'],
+  [/megaevoluiu/, '💎'],
+  [/está evoluindo|evoluiu para/, '🌟'],
+  [/vence a batalha/, '🏆'],
+  [/não tem Pokémon em condições/, '🚫'],
+  [/Faixa de Foco|comeu a|com os Restos|diminuiu o dano|feriu|perdeu HP por causa/, '🎒'],
+]
+
+/** Pokébola simples (metade vermelha, metade branca, com a faixa e o botão), do tamanho do texto. */
+function PokebolaSimples() {
   return (
-    <p className={linha.destaque ? COR_DESTAQUE[linha.destaque] : 'text-slate-200'}>
-      {golpe ? (
-        <>
-          {colorirNomes(golpe[1], nomes)}
-          <b className="font-black">{golpe[2]}</b>
-          {colorirNomes(golpe[3], nomes)}
-        </>
-      ) : (
-        colorirNomes(linha.texto, nomes)
-      )}
+    <svg viewBox="0 0 16 16" className="w-3.5 h-3.5 mt-px" aria-hidden>
+      <path d="M1 8a7 7 0 0 1 14 0z" fill="#ef4444" />
+      <path d="M1 8a7 7 0 0 0 14 0z" fill="#f8fafc" />
+      <circle cx="8" cy="8" r="7" fill="none" stroke="#0f172a" strokeWidth="1.4" />
+      <path d="M1 8h14" stroke="#0f172a" strokeWidth="1.4" />
+      <circle cx="8" cy="8" r="2.2" fill="#f8fafc" stroke="#0f172a" strokeWidth="1.4" />
+    </svg>
+  )
+}
+
+function IconeDoEvento({ texto }: { texto: string }) {
+  // Escolher o Pokémon (os saves antigos dizem "chama" e "manda"): a Pokébola.
+  if (/ (escolhe|chama|manda) /.test(texto)) return <PokebolaSimples />
+  return <>{ICONES_EVENTO.find(([r]) => r.test(texto))?.[1]}</>
+}
+
+function LinhaNarrada({ linha, nomes }: { linha: LinhaBatalha; nomes: Map<string, Realce | null> }) {
+  // A linha que já começa com o ícone dela (💰 Prêmio, 📈 Pontos) usa esse na coluna dos ícones.
+  const proprio = /^(\p{Extended_Pictographic}\uFE0F?)\s*/u.exec(linha.texto)
+  const texto = proprio ? linha.texto.slice(proprio[0].length) : linha.texto
+  // O golpe usado: o que vem depois de "usou", até o "!" ou a vírgula ("X usou Golpe!", "X usou Golpe, mas errou!").
+  const golpe = /^(.*? usou )([^!,]+)(.*)$/.exec(texto)
+  // Separa as linhas do resumo do fim da partida (prêmio, pontos, níveis) das da batalha.
+  return (
+    <p className={`flex gap-1.5 ${linha.destaque === 'resumo' || linha.destaque === 'fim' ? 'text-slate-200 font-semibold' : 'text-slate-400'}`}>
+      <span className="w-4 shrink-0 flex justify-center leading-4">{proprio ? proprio[1] : <IconeDoEvento texto={texto} />}</span>
+      <span className="min-w-0">
+        {golpe ? (
+          <>
+            {realcar(golpe[1], nomes)}
+            <span className={COR.golpe}>{golpe[2]}</span>
+            {realcar(golpe[3], nomes)}
+          </>
+        ) : (
+          realcar(texto, nomes)
+        )}
+      </span>
     </p>
   )
 }

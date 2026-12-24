@@ -419,6 +419,8 @@ export interface EstadoJogo {
   diaSemana?: number
   /** Pokémon por lado na partida oficial da semana (1, 2, 3 ou 6); ausente em saves antigos. */
   formatoSemana?: number
+  /** Formato da rodada da semana (1x1, 2x2 ou 3x3), sorteado uma vez e o mesmo em todas as partidas dela. */
+  formatoRodada?: { semana: number; n: number }
   /** Expedição em andamento (o treinador está fora até a semana virar). */
   expedicao: Expedicao | null
   /** Insígnias dos ginásios oficiais conquistadas, na ordem. */
