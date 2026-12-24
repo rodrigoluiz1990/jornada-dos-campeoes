@@ -9,10 +9,22 @@ export const IDS_ABAS = ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evoluca
  * estilos na mesma tela. Ao desenhar um novo, ponha a imagem na pasta e o id aqui.
  */
 export const ICONES_HUD: Record<EstiloIcone, { menu: readonly string[]; abas: readonly string[] }> = {
-  pixel: { menu: [], abas: [] },
-  '2d': { menu: [], abas: [] },
-  '3d': { menu: [], abas: [] },
-  hisui: { menu: [], abas: [] },
+  pixel: {
+    menu: ['painel', 'elenco', 'treinamento', 'calendario', 'ranking', 'ginasio', 'expedicoes', 'loja', 'mochila', 'financas', 'rotom', 'configuracoes', 'comoJogar'],
+    abas: ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evolucao', 'adornos'],
+  },
+  '2d': {
+    menu: ['painel', 'elenco', 'treinamento', 'calendario', 'ranking', 'ginasio', 'expedicoes', 'loja', 'mochila', 'financas', 'rotom', 'configuracoes', 'comoJogar'],
+    abas: ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evolucao', 'adornos'],
+  },
+  '3d': {
+    menu: ['painel', 'elenco', 'treinamento', 'calendario', 'ranking', 'ginasio', 'expedicoes', 'loja', 'mochila', 'financas', 'rotom', 'configuracoes', 'comoJogar'],
+    abas: ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evolucao', 'adornos'],
+  },
+  hisui: {
+    menu: ['painel', 'elenco', 'treinamento', 'calendario', 'ranking', 'ginasio', 'expedicoes', 'loja', 'mochila', 'financas', 'rotom', 'configuracoes', 'comoJogar'],
+    abas: ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evolucao', 'adornos'],
+  },
   realista: {
     menu: ['painel', 'elenco', 'treinamento', 'calendario', 'ranking', 'ginasio', 'expedicoes', 'loja', 'mochila', 'financas', 'rotom', 'configuracoes', 'comoJogar'],
     abas: ['cura', 'pokebolas', 'batalha', 'bagas', 'tm', 'evolucao', 'adornos'],

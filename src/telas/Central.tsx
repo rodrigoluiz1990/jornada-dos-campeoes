@@ -142,7 +142,7 @@ export default function Central() {
               type="button"
               onClick={() => ir('financas')}
               title="Ver as finanças"
-              className="cursor-pointer flex items-center gap-2 h-12 px-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+              className="ficha-topo cursor-pointer flex items-center gap-2 h-12 px-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
             >
               <IconePintado id="financas" emoji="💰" tamanho={32} classeEmoji="text-xl leading-none" />
               <span className="text-xl font-black text-emerald-400 tabular-nums">{formatarDinheiro(s.jogador.dinheiro)}</span>
@@ -152,7 +152,7 @@ export default function Central() {
               type="button"
               onClick={() => ir('calendario')}
               title="Ver o calendário"
-              className="cursor-pointer flex items-center gap-2 h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
+              className="ficha-topo cursor-pointer flex items-center gap-2 h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
             >
               <IconePintado id="calendario" emoji="📅" tamanho={32} classeEmoji="text-xl leading-none" />
               <span className="leading-tight">
@@ -189,12 +189,12 @@ export default function Central() {
                 key={m.id}
                 type="button"
                 onClick={() => ir(m.id)}
-                className={`relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
-                  ativo ? 'bg-gradient-to-r from-rose-500/45 via-rose-500/15 to-transparent text-forte' : 'text-slate-300 hover:bg-slate-800'
+                className={`menu-item relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
+                  ativo ? 'menu-ativo bg-gradient-to-r from-rose-500/45 via-rose-500/15 to-transparent text-forte' : 'text-slate-300 hover:bg-slate-800'
                 }`}
               >
                 {/* Selecionado: barra acesa na borda esquerda, com brilho. */}
-                {ativo && <span className="absolute left-0 inset-y-1.5 w-1 rounded-full bg-rose-400 shadow-[0_0_10px_2px_rgba(251,113,133,0.7)]" />}
+                {ativo && <span className="menu-marca absolute left-0 inset-y-1.5 w-1 rounded-full bg-rose-400 shadow-[0_0_10px_2px_rgba(251,113,133,0.7)]" />}
                 <IconePintado
                   id={m.id}
                   emoji={m.icone}
@@ -204,7 +204,7 @@ export default function Central() {
                   classeImagem="-my-1"
                 />
                 <span className="flex-1 whitespace-nowrap text-left">{m.rotulo}</span>
-                {contador > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{contador}</span>}
+                {contador > 0 && <span className="contador px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">{contador}</span>}
               </button>
             )
           })}

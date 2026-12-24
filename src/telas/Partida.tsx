@@ -143,7 +143,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
         <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />}>
           <div className={grade}>
             {todos.map((p, i) => (
-              <div key={p.uid} className={`min-h-[84px] flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
+              <div key={p.uid} className={`min-h-[84px] flex items-center gap-2 cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
                 {/* A posição, com as setas de subir e descer em volta dela. */}
                 <div className="w-5 shrink-0 flex flex-col items-center">
                   <button type="button" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
@@ -186,7 +186,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
                 type="button"
                 onClick={() => setDeleAberto(i)}
                 title="Ver a ficha do Pokémon"
-                className="cursor-pointer w-full min-h-[84px] flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 text-left transition"
+                className="cursor-pointer w-full min-h-[84px] flex items-center gap-2 cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 text-left transition"
               >
                 <span className="w-4 text-xs font-black text-slate-500 text-center">{i + 1}</span>
                 <span className="flex-1 min-w-0">

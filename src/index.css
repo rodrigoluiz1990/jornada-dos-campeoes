@@ -64,6 +64,340 @@ body {
   border: 1px solid var(--painel-borda);
 }
 
+/*
+ * HUDs (data/huds): as cores vêm do App (escala slate, destaque, fundo); aqui cada moldura desenha as peças com nome:
+ * .painel (inclusive o cabeçalho e o menu), .botao, .aba-lista/.aba-ativa, .menu-ativo/.menu-marca e os títulos.
+ */
+:root[data-hud] .aba-ativa,
+:root[data-hud] .botao-primario,
+:root[data-hud] .contador {
+  background: var(--hud-destaque);
+  color: var(--hud-destaque-texto);
+  box-shadow: none;
+}
+:root[data-hud] .menu-ativo {
+  background: color-mix(in oklab, var(--hud-destaque) 22%, transparent);
+}
+:root[data-hud] .menu-marca {
+  background: var(--hud-destaque);
+  box-shadow: none;
+}
+:root[data-hud] .titulo-tela,
+:root[data-hud] .titulo-painel {
+  font-family: var(--hud-fonte-titulo);
+}
+/* O título e o subtítulo da tela ficam direto sobre o fundo: a cor contrasta com ele (nos HUDs de painel claro sobre
+   fundo escuro, o texto dos painéis é escuro). Dentro de um painel ou modal, voltam à cor do texto. */
+:root[data-hud] .titulo-tela,
+:root[data-hud] .subtitulo-tela {
+  color: var(--hud-sobre-fundo);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+:root[data-hud] .painel .titulo-tela,
+:root[data-hud] .painel .subtitulo-tela {
+  color: var(--color-forte);
+  text-shadow: none;
+}
+
+/* Janela GBA (FireRed/LeafGreen): borda escura grossa, a faixa colorida por dentro, sombra dura e texto com sombra. */
+:root[data-moldura='gba'] {
+  --borda-barra: 4px;
+}
+:root[data-moldura='gba'] body {
+  text-shadow: 1px 1px 0 color-mix(in oklab, var(--color-forte) 16%, transparent);
+}
+:root[data-moldura='gba'] .painel {
+  backdrop-filter: none;
+  border: 4px solid var(--painel-borda);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px var(--hud-linha), inset 0 0 0 5px var(--painel-fundo), 3px 3px 0 rgba(0, 0, 0, 0.25);
+}
+:root[data-moldura='gba'] .botao {
+  border-radius: 6px;
+  border: 3px solid var(--painel-borda);
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.18), inset 3px 3px 0 rgba(255, 255, 255, 0.35);
+}
+:root[data-moldura='gba'] .aba-lista {
+  border-radius: 6px;
+  border: 3px solid var(--painel-borda);
+}
+:root[data-moldura='gba'] .aba-ativa,
+:root[data-moldura='gba'] .menu-ativo {
+  border-radius: 4px;
+}
+
+/* Botão do DS (Black/White): degradê claro com brilho, contorno escuro, cantos bem arredondados. */
+:root[data-moldura='ds'] {
+  --borda-barra: 3px;
+}
+:root[data-moldura='ds'] .painel {
+  background: linear-gradient(180deg, color-mix(in oklab, var(--painel-solido) 75%, white), var(--painel-fundo));
+  backdrop-filter: none;
+  border: 3px solid var(--painel-borda);
+  border-radius: 16px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+:root[data-moldura='ds'] .botao,
+:root[data-moldura='ds'] .aba-lista {
+  border-radius: 999px;
+  border: 3px solid var(--painel-borda);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+:root[data-moldura='ds'] .aba-ativa,
+:root[data-moldura='ds'] .menu-ativo {
+  border-radius: 999px;
+}
+
+/* Vidro (Scarlet/Violet): translúcido, cantos grandes, o item escolhido inteiro na cor de destaque. */
+:root[data-moldura='vidro'] {
+  --borda-barra: 2px;
+}
+:root[data-moldura='vidro'] .painel {
+  border: 2px solid var(--painel-borda);
+  border-radius: 22px;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 var(--hud-linha);
+}
+:root[data-moldura='vidro'] .botao,
+:root[data-moldura='vidro'] .aba-lista,
+:root[data-moldura='vidro'] .aba-ativa {
+  border-radius: 999px;
+}
+:root[data-moldura='vidro'] .menu-ativo {
+  background: var(--hud-destaque);
+  color: var(--hud-destaque-texto);
+  border-radius: 14px;
+}
+:root[data-moldura='vidro'] .menu-marca {
+  display: none;
+}
+
+/*
+ * Papel e tinta (Legends: Arceus): faixas escuras sobre o cenário, botões e placas em hexágono, a aba ativa sublinhada, o
+ * item escolhido numa flâmula creme com a marca amarela ao lado e os cartões com a ponta direita em pincelada.
+ */
+:root {
+  --cenario-hisui: url('/fundos/hisui.webp');
+}
+:root[data-moldura='papel'] {
+  --borda-barra: 1px;
+  --papel-hexagono: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
+  --papel-azul: #34526f;
+  --papel-pincel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60' preserveAspectRatio='none'%3E%3Cpath d='M0 0H34L25 4 38 8 22 12 31 17 24 20 40 25 27 29 35 33 21 37 33 42 26 46 37 51 23 55 30 60H0z'/%3E%3C/svg%3E");
+  --color-emerald-400: #4fcf95;
+  --color-sky-400: #45c8e6;
+  font-size-adjust: 0.5;
+  font-variant-numeric: lining-nums;
+}
+:root[data-moldura='papel'] .painel {
+  border: 1px solid var(--painel-borda);
+  border-radius: 4px;
+}
+/* O título do painel: sem caixa alta, com a linha que termina em dois pontos. */
+:root[data-moldura='papel'] .titulo-painel {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-forte);
+}
+:root[data-moldura='papel'] section.painel > header {
+  border-color: transparent;
+  background:
+    radial-gradient(circle, var(--hud-linha) 2px, transparent 2.5px) 11px 100% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--hud-linha) 2px, transparent 2.5px) calc(100% - 11px) 100% / 6px 6px no-repeat,
+    linear-gradient(var(--painel-borda), var(--painel-borda)) 50% calc(100% - 2px) / calc(100% - 30px) 1px no-repeat;
+}
+/* Losango antes do título da tela, como no topo dos menus. */
+:root[data-moldura='papel'] .titulo-tela::before {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-right: 0.5em;
+  vertical-align: 0.06em;
+  background: currentColor;
+  clip-path: polygon(50% 0, 66% 16%, 50% 32%, 34% 16%, 50% 0, 50% 34%, 66% 50%, 50% 66%, 34% 50%, 50% 34%, 50% 68%, 66% 84%, 50% 100%, 34% 84%, 50% 68%, 50% 50%, 84% 34%, 100% 50%, 84% 66%, 68% 50%, 84% 34%, 50% 50%, 16% 34%, 32% 50%, 16% 66%, 0 50%, 16% 34%, 50% 50%);
+}
+:root[data-moldura='papel'] .botao {
+  border-color: transparent;
+  border-radius: 0;
+  clip-path: var(--papel-hexagono);
+}
+:root[data-moldura='papel'] :is(.botao-secundario, .botao-fantasma) {
+  background: color-mix(in srgb, var(--color-slate-950) 88%, transparent);
+}
+:root[data-moldura='papel'] :is(.botao-secundario, .botao-fantasma):hover:not(:disabled) {
+  background: var(--papel-azul);
+}
+:root[data-moldura='papel'] :is(.botao-primario, .botao-sucesso) {
+  background: var(--color-forte);
+  color: var(--hud-destaque-texto);
+}
+:root[data-moldura='papel'] :is(.botao-primario, .botao-sucesso):hover:not(:disabled) {
+  background: #ffffff;
+}
+:root[data-moldura='papel'] .botao:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 0 0 3px var(--hud-destaque);
+}
+:root[data-moldura='papel'] .tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+:root[data-moldura='papel'] main :is(input:not([type='checkbox'], [type='color']), select) {
+  border-radius: 3px;
+}
+:root[data-moldura='papel'] .aba-lista {
+  border-radius: 3px;
+  border-color: var(--painel-borda);
+  background: color-mix(in srgb, var(--color-slate-950) 55%, transparent);
+}
+:root[data-moldura='papel'] .aba-ativa {
+  border-radius: 0;
+  color: var(--color-forte);
+  background: linear-gradient(var(--color-forte), var(--color-forte)) 50% calc(100% - 2px) / calc(100% - 18px) 2px no-repeat;
+}
+:root[data-moldura='papel'] .menu-item {
+  isolation: isolate;
+  border-radius: 2px;
+  padding-left: 18px;
+}
+:root[data-moldura='papel'] .menu-ativo {
+  background: none;
+  color: var(--hud-destaque-texto);
+}
+:root[data-moldura='papel'] .menu-ativo::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 13px;
+  z-index: -1;
+  background: var(--color-forte);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+:root[data-moldura='papel'] .menu-ativo * {
+  filter: none;
+}
+/* A marca do escolhido: duas setas amarelas, com um leve vaivém. */
+:root[data-moldura='papel'] .menu-marca,
+:root[data-moldura='papel'] .linha-config-foco::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 9px);
+  bottom: auto;
+  width: 11px;
+  height: 18px;
+  border-radius: 0;
+  background: var(--hud-destaque);
+  clip-path: polygon(27% 0, 100% 50%, 27% 100%, 27% 74%, 62% 50%, 27% 26%, 27% 0, 0 38%, 18% 50%, 0 62%, 0 38%, 27% 0);
+  animation: papel-marca 1.1s ease-in-out infinite alternate;
+}
+:root[data-moldura='papel'] .linha-config-foco::before {
+  left: -14px;
+}
+@keyframes papel-marca {
+  to {
+    transform: translateX(2px);
+  }
+}
+:root[data-moldura='papel'] .contador {
+  border-radius: 0;
+  padding-inline: 8px;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 50%, calc(100% - 5px) 100%, 5px 100%, 0 50%);
+}
+:root[data-moldura='papel'] .linha-config {
+  border-color: transparent;
+  border-radius: 3px;
+}
+:root[data-moldura='papel'] .linha-config-foco .opcao-escolhida {
+  background: var(--papel-azul);
+}
+:root[data-moldura='papel'] .selo-classe {
+  display: inline-block;
+  padding-inline: 13px;
+  border: 0;
+  border-radius: 0;
+  background: var(--papel-azul);
+  color: var(--color-forte);
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%);
+}
+/* Dinheiro e data no topo: só duas linhas que somem nas pontas. */
+:root[data-moldura='papel'] .ficha-topo {
+  border-color: transparent;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, transparent, var(--hud-linha) 25% 75%, transparent) 0 6px / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, var(--hud-linha) 25% 75%, transparent) 0 calc(100% - 6px) / 100% 1px no-repeat,
+    linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.35) 25% 75%, transparent) 0 6px / 100% calc(100% - 12px) no-repeat;
+}
+:root[data-moldura='papel'] .ficha-topo:hover {
+  background-color: rgba(247, 240, 220, 0.08);
+}
+:root[data-moldura='papel'] :is(.ficha-topo span, .nivel-cartao) {
+  color: var(--color-forte);
+}
+/* Cartões e números: faixa escura com a ponta direita em pincelada. */
+:root[data-moldura='papel'] .cartao-linha {
+  border-color: transparent;
+  border-radius: 34px 0 0 34px;
+  padding-right: 22px;
+  background: linear-gradient(90deg, rgba(10, 13, 14, 0.62) 60%, rgba(10, 13, 14, 0.4));
+  mask:
+    linear-gradient(#000, #000) 0 0 / calc(100% - 21px) 100% no-repeat,
+    var(--papel-pincel) 100% 0 / 22px 100% no-repeat;
+}
+:root[data-moldura='papel'] button.cartao-linha:hover {
+  background: linear-gradient(90deg, var(--papel-azul) 60%, color-mix(in srgb, var(--papel-azul) 65%, transparent));
+}
+:root[data-moldura='papel'] .estatistica {
+  border-color: transparent;
+  border-radius: 0;
+  padding-right: 34px;
+  background: rgba(18, 22, 24, 0.72);
+  mask:
+    linear-gradient(#000, #000) 0 0 / calc(100% - 27px) 100% no-repeat,
+    var(--papel-pincel) 100% 0 / 28px 100% no-repeat;
+}
+/* Itens em círculos escuros com aro duplo; com o mouse em cima, o disco amarelo. */
+:root[data-moldura='papel'] .circulo-item {
+  border-color: rgba(247, 240, 220, 0.3);
+  background: rgba(14, 17, 18, 0.78);
+  box-shadow: inset 0 0 0 3px rgba(14, 17, 18, 0.9), inset 0 0 0 4px rgba(247, 240, 220, 0.1);
+}
+:root[data-moldura='papel'] :is(button:hover > .circulo-item, button.circulo-item:hover) {
+  border-color: var(--hud-destaque);
+  background: color-mix(in srgb, var(--hud-destaque) 78%, #6b6a20);
+  box-shadow: 0 0 14px -2px var(--hud-destaque);
+}
+/* Janelas: a caixa de mensagem azul-escura com o fio claro. */
+:root[data-moldura='papel'] [role='dialog'].painel {
+  background: rgba(27, 39, 53, 0.97);
+  border: 1.5px solid #8399ac;
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px rgba(20, 29, 40, 0.9), 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+:root[data-moldura='papel'] ::-webkit-scrollbar-thumb {
+  background: var(--color-forte);
+  border-radius: 3px;
+}
+
+/* O cabeçalho e o menu são painéis também, mas só com a borda de baixo e a da direita. */
+:root[data-moldura] header.painel {
+  border-width: 0 0 var(--borda-barra, 1px) 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-moldura] nav.painel {
+  border-width: 0 var(--borda-barra, 1px) 0 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Sprites das gerações antigas: ampliados sem suavizar, como nos jogos. */
+:root[data-sprites='g3'] img[src*='/versions/'],
+:root[data-sprites='g5'] img[src*='/versions/'] {
+  image-rendering: pixelated;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -139,5 +473,161 @@ body {
   }
   50% {
     transform: translateY(-6px);
+  }
+}
+
+/* Janelinha com o nome do item (BotaoComNome): encaixa no topo do ícone, com um desenho por moldura. Sem moldura, a do Realista. */
+.janelinha {
+  position: fixed;
+  z-index: 60;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  padding: 6px 13px;
+  color: #fff;
+  background: #0b1222;
+  border: 1px solid #f43f5e;
+  border-radius: 9px;
+  box-shadow: 0 0 14px -3px rgba(244, 63, 94, 0.7), 0 8px 18px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(7px);
+  transform-origin: var(--centro) 100%;
+  transition: transform 0.14s, opacity 0.14s;
+}
+.janelinha[data-aberta='true'] {
+  opacity: 1;
+  transform: none;
+  transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+}
+.janelinha-folha,
+.janelinha-rolo {
+  display: none;
+}
+
+/* Pixel art: caixa de texto do GBA, abre em degraus. */
+:root[data-moldura='gba'] .janelinha {
+  font-size: 15px;
+  color: #404048;
+  background: #f8f8f8;
+  padding: 5px 12px;
+  border: 3px solid #484858;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px #a0b0d0;
+  transform: scaleY(0);
+  transition: transform 0.2s steps(4), opacity 0s 0.2s;
+}
+:root[data-moldura='gba'] .janelinha[data-aberta='true'] {
+  transform: none;
+  transition: transform 0.2s steps(4);
+}
+
+/* Híbrido: balão amarelo que salta do item. */
+:root[data-moldura='ds'] .janelinha {
+  font-size: 15px;
+  color: #1a1630;
+  background: #f8e000;
+  padding: 4px 15px;
+  border: 0;
+  border-radius: 99px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transform: translateY(16px) scale(0.3);
+}
+:root[data-moldura='ds'] .janelinha[data-aberta='true'] {
+  transform: none;
+  transition: transform 0.32s cubic-bezier(0.3, 1.7, 0.5, 1), opacity 0.1s;
+}
+
+/* 3D: botão escuro com brilho e linha ciano, desliza da esquerda para a direita. */
+:root[data-moldura='vidro'] .janelinha {
+  background: linear-gradient(#59636f 0 48%, #3a424c 52%);
+  padding: 5px 14px 7px;
+  border: 2px solid #1c222a;
+  border-radius: 4px 12px;
+  box-shadow: inset 0 1px #97a3b0, inset 0 -3px #18a8e0;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.18s, opacity 0s 0.18s;
+}
+:root[data-moldura='vidro'] .janelinha[data-aberta='true'] {
+  clip-path: inset(0);
+  transition: clip-path 0.22s ease-out;
+}
+
+/* Hisui: pergaminho; os rolos se afastam do centro e revelam o nome. */
+:root[data-moldura='papel'] .janelinha {
+  font-family: 'Shippori Mincho', serif;
+  font-size-adjust: none;
+  font-size: 14px;
+  color: #3b2a18;
+  background: none;
+  padding: 7px 20px;
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+  transform: none;
+  transition: opacity 0.1s 0.14s;
+}
+:root[data-moldura='papel'] .janelinha[data-aberta='true'] {
+  transition: opacity 0.06s;
+}
+:root[data-moldura='papel'] .janelinha-folha {
+  display: block;
+  position: absolute;
+  inset: 3px 5px;
+  background:
+    linear-gradient(90deg, rgba(90, 60, 20, 0.45), transparent 14px calc(100% - 14px), rgba(90, 60, 20, 0.45)),
+    linear-gradient(#b8860b55 2px, transparent 2px calc(100% - 2px), #b8860b55 0),
+    #ecdfbd;
+}
+:root[data-moldura='papel'] .janelinha-nome {
+  position: relative;
+  display: block;
+}
+:root[data-moldura='papel'] :is(.janelinha-folha, .janelinha-nome) {
+  clip-path: inset(0 50%);
+  transition: clip-path 0.22s ease-in;
+}
+:root[data-moldura='papel'] .janelinha-rolo {
+  display: block;
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 9px;
+  border-radius: 3px;
+  background:
+    linear-gradient(#8a5a30 0 4px, transparent 0 calc(100% - 4px), #8a5a30 0),
+    linear-gradient(90deg, #c9b485, #f6ecd0 40%, #a88f5c);
+  transition: left 0.22s ease-in, right 0.22s ease-in;
+}
+:root[data-moldura='papel'] .janelinha-rolo-e {
+  left: calc(50% - 9px);
+}
+:root[data-moldura='papel'] .janelinha-rolo-d {
+  right: calc(50% - 9px);
+}
+:root[data-moldura='papel'] .janelinha[data-aberta='true'] :is(.janelinha-folha, .janelinha-nome) {
+  clip-path: inset(0);
+  transition: clip-path 0.38s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[data-moldura='papel'] .janelinha[data-aberta='true'] .janelinha-rolo {
+  transition: left 0.38s cubic-bezier(0.2, 0.8, 0.3, 1), right 0.38s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+:root[data-moldura='papel'] .janelinha[data-aberta='true'] .janelinha-rolo-e {
+  left: 0;
+}
+:root[data-moldura='papel'] .janelinha[data-aberta='true'] .janelinha-rolo-d {
+  right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .janelinha,
+  .janelinha * {
+    transition: none !important;
+  }
+  .menu-marca,
+  .linha-config-foco::before {
+    animation: none !important;
   }
 }

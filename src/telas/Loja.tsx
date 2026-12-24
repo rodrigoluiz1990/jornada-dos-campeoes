@@ -5,6 +5,7 @@ import { TIPOS, type Tipo } from '../data/tipos'
 import { golpesAprendidos } from '../game/pokemon'
 import { formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
+import BotaoComNome from '../ui/BotaoComNome'
 import { Abas, TituloTela, Vazio } from '../ui/componentes'
 import ModalCompra from '../ui/ModalCompra'
 import { ContadorMochila, ItemIcone } from '../ui/itens'
@@ -105,12 +106,12 @@ export default function Loja() {
       {/* Como nos jogos: só o ícone num círculo e o preço embaixo; o clique abre o item para comprar. */}
       <div className="painel rounded-2xl p-4 flex flex-wrap gap-x-6 gap-y-4">
         {itens.map((i) => (
-          <button key={i.id} type="button" onClick={() => setAberto(i)} title={i.nome} className="cursor-pointer group flex flex-col items-center gap-1">
-            <span className="w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 group-hover:border-amber-200 group-hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition">
+          <BotaoComNome key={i.id} nome={i.nome} aria-label={`${i.nome}, ${formatarDinheiro(i.preco)}`} onClick={() => setAberto(i)} className="cursor-pointer group flex flex-col items-center gap-1">
+            <span className="circulo-item w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 group-hover:border-amber-200 group-hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition">
               <ItemIcone item={i} tamanho={46} />
             </span>
             <span className="min-w-16 px-2 rounded-md bg-slate-950/70 text-[11px] font-black text-emerald-300 tabular-nums text-center">{formatarDinheiro(i.preco)}</span>
-          </button>
+          </BotaoComNome>
         ))}
       </div>
 

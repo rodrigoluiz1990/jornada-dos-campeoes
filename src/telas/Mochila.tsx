@@ -60,7 +60,7 @@ export default function Mochila() {
                 type="button"
                 onClick={() => setAberto(i.id)}
                 title={i.nome}
-                className="cursor-pointer relative w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 hover:border-amber-200 hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition"
+                className="cursor-pointer relative circulo-item w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 hover:border-amber-200 hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition"
               >
                 <ItemIcone item={i} tamanho={46} />
                 <span className="absolute -bottom-1.5 -right-0.5 text-xs font-black text-forte tabular-nums drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{quantidade(i.id)}</span>

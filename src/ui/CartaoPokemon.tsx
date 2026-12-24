@@ -95,7 +95,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
                 ✨
               </span>
             )}
-            <span className="ml-auto pl-1 text-xs font-black text-amber-300 whitespace-nowrap">Lv. {p.nivel}</span>
+            <span className="ml-auto nivel-cartao pl-1 text-xs font-black text-amber-300 whitespace-nowrap">Lv. {p.nivel}</span>
           </div>
           <div className="h-1.5 mt-1.5 rounded-full bg-slate-700/80 overflow-hidden" title="HP">
             <div className={`h-full ${corHp} transition-all duration-300`} style={{ width: `${pctHp}%` }} />
@@ -128,7 +128,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
             {p.shiny && '✨'}
             {p.nome}
           </span>
-          <span className="ml-auto pl-1 text-xs font-black text-amber-300 whitespace-nowrap">Lv. {p.nivel}</span>
+          <span className="ml-auto nivel-cartao pl-1 text-xs font-black text-amber-300 whitespace-nowrap">Lv. {p.nivel}</span>
         </div>
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="flex gap-0.5 min-w-0">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</span>

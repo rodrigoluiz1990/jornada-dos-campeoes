@@ -92,7 +92,7 @@ export function Abas<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" className={`flex ${cheia ? '' : 'w-fit'} max-w-full gap-1 p-1 rounded-2xl bg-slate-900/80 border border-slate-800 overflow-x-auto ${className}`}>
+    <div role="tablist" className={`aba-lista flex ${cheia ? '' : 'w-fit'} max-w-full gap-1 p-1 rounded-2xl bg-slate-900/80 border border-slate-800 overflow-x-auto ${className}`}>
       {abas.map((a) => {
         const ativa = a.id === atual
         return (
@@ -103,7 +103,7 @@ export function Abas<T extends string>({
             aria-selected={ativa}
             onClick={() => aoMudar(a.id)}
             className={`cursor-pointer shrink-0 ${cheia ? 'flex-1 px-1.5' : 'px-3.5'} flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
-              ativa ? 'bg-rose-500 text-white shadow-[0_4px_14px_-4px_rgba(244,63,94,0.8)]' : 'text-slate-400 hover:text-forte hover:bg-slate-800'
+              ativa ? 'aba-ativa bg-rose-500 text-white shadow-[0_4px_14px_-4px_rgba(244,63,94,0.8)]' : 'text-slate-400 hover:text-forte hover:bg-slate-800'
             }`}
           >
             {a.rotulo}
@@ -131,7 +131,7 @@ export function Painel({ titulo, acoes, children, className = '' }: { titulo?: R
     <section className={`painel rounded-2xl ${className}`}>
       {(titulo || acoes) && (
         <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">{titulo}</h3>
+          <h3 className="titulo-painel text-xs font-extrabold uppercase tracking-wider text-slate-300">{titulo}</h3>
           {acoes}
         </header>
       )}
@@ -145,8 +145,8 @@ export function TituloTela({ titulo, subtitulo, acoes }: { titulo: string; subti
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
       <div>
-        {!emModal && <h2 className="text-xl sm:text-2xl font-black text-forte">{titulo}</h2>}
-        {subtitulo && <div className="text-xs text-slate-400 mt-0.5">{subtitulo}</div>}
+        {!emModal && <h2 className="titulo-tela text-xl sm:text-2xl font-black text-forte">{titulo}</h2>}
+        {subtitulo && <div className="subtitulo-tela text-xs text-slate-400 mt-0.5">{subtitulo}</div>}
       </div>
       {acoes}
     </div>
@@ -168,7 +168,7 @@ export function Botao({ variante = 'secundario', className = '', ...props }: But
     <button
       type="button"
       {...props}
-      className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed ${VARIANTES[variante]} ${className}`}
+      className={`botao botao-${variante} px-3.5 py-2 rounded-xl text-xs font-extrabold transition disabled:opacity-40 disabled:cursor-not-allowed ${VARIANTES[variante]} ${className}`}
     />
   )
 }
@@ -192,7 +192,7 @@ export function TipoTag({ tipo, larguraFixa = false }: { tipo: Tipo; larguraFixa
 
 export function DivisaoTag({ rank }: { rank: number }) {
   const d = divisaoDoRank(rank)
-  return <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${d.classe}`}>{d.nome}</span>
+  return <span className={`selo-classe px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${d.classe}`}>{d.nome}</span>
 }
 
 /**
@@ -337,7 +337,7 @@ export function Vazio({ children }: { children: ReactNode }) {
 /** Número em destaque; `extra` aparece ao lado do valor (ex.: a variação na semana). */
 export function Estatistica({ rotulo, valor, cor = 'text-forte', extra }: { rotulo: string; valor: ReactNode; cor?: string; extra?: ReactNode }) {
   return (
-    <div className="rounded-xl bg-slate-900/80 border border-slate-800 px-3 py-2">
+    <div className="estatistica rounded-xl bg-slate-900/80 border border-slate-800 px-3 py-2">
       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{rotulo}</div>
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className={`text-base font-black ${cor}`}>{valor}</span>

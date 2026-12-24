@@ -114,8 +114,21 @@ export function spriteUrl(dex: number, shiny = false): string {
   return `${SPRITES}/${shiny ? 'shiny/' : ''}${dex}.png`
 }
 
+/** Sprites do HUD em uso (data/huds): 3D do HOME, Gen V (Black/White) ou Gen III (Emerald). */
+let estiloSprite: 'home' | 'g5' | 'g3' = 'home'
+export function definirEstiloSprite(e: typeof estiloSprite): void {
+  estiloSprite = e
+}
+
+/**
+ * Imagem principal do Pokémon, no estilo do HUD: na Gen III, o sprite do Emerald (até o #386; depois, o do Black/White);
+ * na Gen V, o do Black/White (até o #649). O que não existe na geração (os de depois e as formas regionais) usa o HOME.
+ */
 export function spriteHdUrl(dex: number, shiny = false): string {
-  return `${SPRITES}/other/home/${shiny ? 'shiny/' : ''}${dex}.png`
+  const s = shiny ? 'shiny/' : ''
+  if (estiloSprite === 'g3' && dex <= 386) return `${SPRITES}/versions/generation-iii/emerald/${s}${dex}.png`
+  if (estiloSprite !== 'home' && dex <= 649) return `${SPRITES}/versions/generation-v/black-white/${s}${dex}.png`
+  return `${SPRITES}/other/home/${s}${dex}.png`
 }
 
 export function artworkUrl(dex: number, shiny = false): string {

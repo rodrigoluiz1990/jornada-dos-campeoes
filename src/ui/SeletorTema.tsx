@@ -120,7 +120,7 @@ export function SeletorCartaoPokemon() {
           onClick={() => definirCartaoPokemon(e.id)}
           className={`p-2 rounded-xl border-2 text-left transition ${cartaoPokemon === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
-          <div className="p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 pointer-events-none">
+          <div className="cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 pointer-events-none">
             <CartaoPokemon p={amostra} estilo={e.id} />
           </div>
           <p className="mt-1.5 text-sm font-extrabold text-forte">{e.nome}</p>

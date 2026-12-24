@@ -1,5 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { definirEstiloSprite } from './data/especies'
+import { escalaDoHud, FONTES_HUD, fundoDoHud, HUD_REALISTA, hudPorId, paraHex, solida } from './data/huds'
 import { ehClara, useConfig } from './store/config'
+import { useImagemHud } from './store/hudImagens'
 import { useJogo } from './store/jogo'
 import { useUi } from './store/ui'
 import Central from './telas/Central'
@@ -13,23 +16,73 @@ export default function App() {
   const temJogo = useJogo((s) => s.jogo !== null)
   const tema = useConfig((c) => c.tema)
   const corTema = useConfig((c) => c.corTema)
+  const hud = hudPorId(useConfig((c) => c.hud), useConfig((c) => c.hudsProprios))
+  const urlFundo = useImagemHud(hud.fundo.tipo === 'imagem' ? hud.imagemFundo : undefined)
+  // Os sprites do HUD valem já neste desenho (as telas pedem o endereço do sprite ao desenhar).
+  definirEstiloSprite(hud.sprites)
+  const aplicadas = useRef<string[]>([])
 
   useEffect(() => {
     const raiz = document.documentElement
-    const personalizado = tema === 'personalizado'
-    raiz.dataset.tema = personalizado ? (ehClara(corTema) ? 'claro' : 'escuro') : tema
-    const vars: Record<string, string> = personalizado
-      ? {
-          '--fundo': `radial-gradient(circle at top, color-mix(in srgb, ${corTema} 80%, white) 0%, color-mix(in srgb, ${corTema} 70%, black) 100%)`,
-          '--painel-fundo': `color-mix(in srgb, color-mix(in srgb, ${corTema} 75%, ${ehClara(corTema) ? 'white' : 'black'}) 88%, transparent)`,
-          '--painel-borda': `color-mix(in srgb, ${corTema} 55%, ${ehClara(corTema) ? 'black' : 'white'} 25%)`,
-        }
-      : { '--fundo': '', '--painel-fundo': '', '--painel-borda': '' }
-    for (const [k, v] of Object.entries(vars)) {
-      if (v) raiz.style.setProperty(k, v)
-      else raiz.style.removeProperty(k)
+    let vars: Record<string, string>
+    if (hud.id === HUD_REALISTA) {
+      // O visual de sempre: segue o Fundo do jogo (escuro, claro ou uma cor).
+      const personalizado = tema === 'personalizado'
+      raiz.dataset.tema = personalizado ? (ehClara(corTema) ? 'claro' : 'escuro') : tema
+      vars = personalizado
+        ? {
+            '--fundo': `radial-gradient(circle at top, color-mix(in srgb, ${corTema} 80%, white) 0%, color-mix(in srgb, ${corTema} 70%, black) 100%)`,
+            '--painel-fundo': `color-mix(in srgb, color-mix(in srgb, ${corTema} 75%, ${ehClara(corTema) ? 'white' : 'black'}) 88%, transparent)`,
+            '--painel-borda': `color-mix(in srgb, ${corTema} 55%, ${ehClara(corTema) ? 'black' : 'white'} 25%)`,
+          }
+        : {}
+      delete raiz.dataset.moldura
+      delete raiz.dataset.hud
+    } else {
+      // Os outros HUDs: a escala de cinzas sai das cores dele (todas as telas usam essa escala), mais o destaque, a
+      // moldura, a fonte e o fundo da tela.
+      const c = hud.cores
+      raiz.dataset.tema = hud.base
+      raiz.dataset.moldura = hud.moldura
+      raiz.dataset.hud = 'sim'
+      vars = {
+        ...escalaDoHud(hud),
+        '--fundo': fundoDoHud(hud, urlFundo ?? undefined),
+        '--painel-fundo': c.painel,
+        '--painel-solido': solida(c.painel),
+        '--painel-borda': c.borda,
+        '--hud-linha': c.linha,
+        '--hud-destaque': c.destaque,
+        '--hud-destaque-texto': c.destaqueTexto,
+        '--color-forte': c.texto,
+        '--color-rose-300': `color-mix(in oklab, ${c.destaque} 70%, white)`,
+        '--color-rose-400': `color-mix(in oklab, ${c.destaque} 85%, white)`,
+        '--color-rose-500': c.destaque,
+        '--color-rose-600': `color-mix(in oklab, ${c.destaque} 85%, black)`,
+        '--font-sans': `'${hud.fonte}', system-ui, sans-serif`,
+        '--hud-fonte-titulo': `'${hud.fonteTitulo || hud.fonte}', system-ui, sans-serif`,
+        // O que fica direto sobre o fundo da tela (título e subtítulo): a cor que contrasta com o fundo, não a dos painéis.
+        '--hud-sobre-fundo': hud.fundo.tipo !== 'imagem' && ehClara(paraHex(hud.fundo.cor)) ? '#1f2937' : '#ffffff',
+      }
     }
-  }, [tema, corTema])
+    raiz.dataset.sprites = hud.sprites
+    for (const k of aplicadas.current) if (!(k in vars)) raiz.style.removeProperty(k)
+    for (const [k, v] of Object.entries(vars)) raiz.style.setProperty(k, v)
+    aplicadas.current = Object.keys(vars)
+
+    // As fontes do HUD (a Inter já vem com o jogo) e a do pergaminho da Loja, na moldura de papel.
+    const familias = [...new Set([hud.fonte, hud.fonteTitulo, hud.moldura === 'papel' ? 'Shippori Mincho' : undefined].filter((f): f is string => !!f && f !== 'Inter'))]
+    let link = document.getElementById('fonte-hud') as HTMLLinkElement | null
+    if (familias.length) {
+      if (!link) {
+        link = document.createElement('link')
+        link.id = 'fonte-hud'
+        link.rel = 'stylesheet'
+        document.head.appendChild(link)
+      }
+      link.href = `https://fonts.googleapis.com/css2?${familias.map((f) => `family=${FONTES_HUD.find((x) => x.nome === f)?.css ?? f.replace(/ /g, '+')}`).join('&')}&display=swap`
+    } else link?.remove()
+  }, [hud, tema, corTema, urlFundo])
 
   return (
     <>

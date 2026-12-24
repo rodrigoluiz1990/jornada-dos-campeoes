@@ -269,7 +269,7 @@ function EquipeDaExpedicao() {
     <Painel titulo={`Equipe da expedição (${equipe.length})`}>
       <div className={grade}>
         {equipe.map((p, i) => (
-          <div key={p.uid} className="flex items-center gap-2 p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition">
+          <div key={p.uid} className="flex items-center gap-2 cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition">
             <div className="w-5 shrink-0 flex flex-col items-center">
               <button type="button" disabled={i === 0} onClick={() => acao((e) => moverNaEquipe(e, p.uid, -1))} title="Subir" className="cursor-pointer text-[10px] leading-none text-slate-400 hover:text-forte disabled:opacity-25 disabled:cursor-default">
                 ▲
@@ -878,7 +878,7 @@ function LojaDaCidade({ regiao, cidade, aoFechar }: { regiao: string; cidade: st
       <div className="painel rounded-2xl p-4 flex flex-wrap gap-x-6 gap-y-4">
         {itensDaLojaDaCidade(regiao, cidade).map((i) => (
           <button key={i.id} type="button" onClick={() => setAberto(i)} title={i.nome} className="cursor-pointer group flex flex-col items-center gap-1">
-            <span className="w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 group-hover:border-amber-200 group-hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition">
+            <span className="circulo-item w-16 h-16 rounded-full grid place-items-center bg-slate-900 border border-slate-700 group-hover:border-amber-200 group-hover:shadow-[0_0_12px_-2px_rgba(253,230,138,0.6)] transition">
               <ItemIcone item={i} tamanho={46} />
             </span>
             <span className="min-w-16 px-2 rounded-md bg-slate-950/70 text-[11px] font-black text-emerald-300 tabular-nums text-center">{formatarDinheiro(i.preco)}</span>

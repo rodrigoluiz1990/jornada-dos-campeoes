@@ -2,6 +2,18 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 24/12/2026: Estilos de tela (HUD) para o jogo todo, crie o seu HUD, ícones completos por estilo e nome dos itens na Loja
+
+- Estilos de tela (HUD) no jogo todo: além do Realista (o visual de sempre), Pixel art (janelas do FireRed/LeafGreen, fonte pixelada, sprites da Gen III), Híbrido (painéis com brilho do Black/White, sprites da Gen V), 3D (vidro escuro do Scarlet/Violet, destaque amarelo) e Hisui (faixas escuras do Legends: Arceus sobre um campo desfocado, botões em hexágono, aba ativa sublinhada, flâmula creme com a marca amarela no item escolhido e cartões com a ponta em pincelada). Cada estilo troca as cores, as molduras dos painéis, botões, abas e menu, a fonte, o fundo da tela, os sprites dos Pokémon e os ícones dos itens; o layout das telas continua o mesmo.
+- Crie o seu HUD: em Configurações › Estilo de tela, "Criar HUD" copia o estilo em uso e abre o editor logo abaixo (nome, cores dos painéis, bordas, texto e destaque, transparência, base clara ou escura, moldura, fonte do texto e dos títulos, fundo da tela em cor, degradê ou imagem, sprites, ícones dos itens e ícones próprios para cada item do menu e das abas), com a prévia ao vivo.
+- Compartilhe o HUD: "Exportar" baixa um arquivo com o HUD e as imagens dele; "Importar" traz o HUD de outra pessoa. O importador só aceita cores, fontes e opções do jogo, para um arquivo recebido não carregar nada de fora.
+- Novos ícones oficiais dos itens: Master Ball e Exp. Share no estilo 2D, Master Ball e os 18 TMs (um disco por tipo, do Legends: Z-A) no estilo 3D.
+- Estilo 2D completo: ícones do menu e das abas da Loja e da Mochila, os 18 TMs (um disco na cor de cada tipo) e a Baga Roseli, no mesmo traço dos outros itens do estilo.
+- Estilo 3D completo: ícones do menu e das abas da Loja e da Mochila e a Exp. Share, com arte do Legends: Z-A onde existe e modelos 3D novos no resto.
+- Estilo Pixel art completo: ícones do menu e das abas da Loja e da Mochila, no traço dos sprites de item dos jogos de portátil.
+- Estilo Hisui completo: os 18 TMs viraram pergaminhos com o lacre do tipo, as 47 megapedras são de pedra facetada, a Master Ball tem a trava de ferro da época e o menu e as abas usam objetos do tempo do Legends: Arceus.
+- Loja: ao passar o mouse em um item, o nome dele abre em uma janelinha no topo do ícone, com um desenho por estilo de tela: caixa de texto do GBA no Pixel art, balão amarelo no Híbrido, botão escuro com linha ciano no 3D, pergaminho que se desenrola no Hisui e placa com borda vermelha no Realista.
+
 ## 23/12/2026: Configurações redesenhadas, narração com cores e ícones, formato por rodada e estilo de tela
 
 - Narração da partida mais fácil de ler: o texto fica neutro e só o que importa ganha cor, cada coisa a sua: treinadores (azul), Pokémon (os seus em verde, os do adversário em vermelho), golpes (âmbar), EXP (roxo), nível (rosa), nocaute (vermelho), prêmios (amarelo) e pontos (ciano).
