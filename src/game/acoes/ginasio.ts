@@ -1,6 +1,6 @@
 import { PORTE_INFO } from '../../data/regioes'
 import { decoracaoExiste, peca } from '../../data/decoracoes'
-import { simularBatalha } from '../batalha'
+import { simularDoJogador } from '../lance'
 import { bonusCampo, custoFundacao, CUSTO_LICENCA, faixaPrestigio, ginasioAtivo, insigniaOficial, instalacaoInfo, nivelMaximo, podeComprarLicenca, prestigioPorDerrota, prestigioPorVitoria, type ConfigFundacao } from '../ginasio'
 import type { Batalha, EstadoJogo, InstalacaoId, LadoBatalha, Planta } from '../modelo'
 import { posturaDoTreinador } from '../tatica'
@@ -198,7 +198,7 @@ export function jogarDefesa(s: EstadoJogo, id: string): Batalha | Resultado {
   const ladoB: LadoBatalha = { nome: d.nome, avatar: d.avatar, detalhe: `Desafiante • ${d.insignias} insígnias`, postura: posturaDoTreinador(s.rivais.find((r) => r.nome === d.nome)?.id ?? d.nome), equipe: d.equipe.map(deResumo) }
   // Formato NxN pelo tamanho da equipe do desafiante: entram os N primeiros titulares com HP.
   const { lado: ladoA, devolver } = ladoEscalado(s, d.equipe.length)
-  const sim = simularBatalha(ladoA, ladoB, { bonusA: (p) => bonusCampo(g, p), xpPorNocaute: xpPorNivel(2) })
+  const sim = simularDoJogador(s, ladoA, ladoB, { bonusA: (p) => bonusCampo(g, p), xpPorNocaute: xpPorNivel(2) })
   const { hpFinal, eventosFinal, historico } = devolver(sim.hpFinalA, sim.eventosA, sim, { data: d.data, adversario: d.nome, contexto: 'ginasio' })
   const venceu = sim.vencedor === 'a'
 

@@ -20,10 +20,10 @@ function falhou(e: unknown) {
 
 /** Executa uma ação do jogo e dá o retorno na interface (aviso ou abre a batalha). */
 export function useAcao() {
-  const executar = useJogo((s) => s.executar)
+  const jogar = useJogo((s) => s.jogar)
   return (acao: (s: EstadoJogo) => Resultado | Batalha | void) => {
     try {
-      mostrar(executar(acao))
+      mostrar(jogar(acao))
     } catch (e) {
       falhou(e)
     }

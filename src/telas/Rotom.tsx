@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { formatarData } from '../game/util'
 import { useEstado, useJogo } from '../store/jogo'
 import CartaoConvite from '../ui/CartaoConvite'
+import CartaoTroca from '../ui/CartaoTroca'
 import { Painel, TituloTela, Vazio } from '../ui/componentes'
 
 export default function Rotom() {
@@ -34,6 +35,7 @@ export default function Rotom() {
                   const c = s.convites.find((x) => x.id === id)
                   return c && <div key={id} className="pt-2"><CartaoConvite convite={c} /></div>
                 })}
+                {m.trocaId && <div className="pt-2"><CartaoTroca id={m.trocaId} /></div>}
               </div>
             ))}
           </div>

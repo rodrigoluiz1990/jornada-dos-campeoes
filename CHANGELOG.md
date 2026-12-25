@@ -2,6 +2,12 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: Decisões na partida, trocas com treinadores e mega pedras de vidro
+
+- Decisões na partida: a cada nocaute a narração para e você escolhe quem entra, muda a postura ou usa um item de cura da mochila (um por partida, nenhum nos amistosos). Em Configurações, "Nos nocautes" troca entre Parar e Sempre continuar.
+- Trocas de Pokémon: de vez em quando, uma ou duas vezes por ano, outro treinador propõe uma troca pelo Rotom, com duas semanas para responder. A ficha do Pokémon mostra com quem ele foi trocado.
+- Realista: as 47 mega pedras viraram esferas de vidro com a fita torcida em 3D por dentro, nas cores oficiais.
+
 ## 25/12/2026: Centro Pokémon e Poké Mart do Hisui
 
 - Configurações: o HUD próprio foi para o fim da lista, com o editor logo abaixo, e a aba Ícones mostra um TM de cada tipo.

@@ -1,3 +1,4 @@
+import { sorteio } from '../game/util'
 import { especie } from './especies'
 import { FEMEAS_EM_OITAVOS } from './generos-dados'
 
@@ -7,10 +8,10 @@ export type Genero = 'M' | 'F' | null
 export const DITTO = 132
 
 /** Sorteia o gênero pela proporção da espécie (a maioria é metade machos e metade fêmeas; a forma regional é como a base). */
-export function generoAleatorio(dex: number, sorteio = Math.random()): Genero {
+export function generoAleatorio(dex: number, sorteado = sorteio()): Genero {
   const oitavos = FEMEAS_EM_OITAVOS[especie(dex).nacional] ?? 4
   if (oitavos < 0) return null
-  return sorteio < oitavos / 8 ? 'F' : 'M'
+  return sorteado < oitavos / 8 ? 'F' : 'M'
 }
 
 /** Gênero do Pokémon; os de saves antigos (sem o campo) ganham um gênero fixo, tirado do próprio uid. */

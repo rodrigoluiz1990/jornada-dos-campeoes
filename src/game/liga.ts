@@ -8,14 +8,14 @@ import { NIVEL_MINIMO_LIDER } from '../data/treinadores'
 import {
   aplicarResultadoEquipe, entrarNoElenco, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
-import { simularBatalha } from './batalha'
+import { simularDoJogador } from './lance'
 import { pendenciaDeDomingo } from './mundial'
 import { posturaDoTreinador } from './tatica'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
 import { darXpAoRival, ordemContra, pokemonDoResumo } from './elencoRival'
 import { desafiadoNoDia, emCasa } from './npc'
 import { registrarPartidaRival } from './rodada'
-import { formatarData, formatarDinheiro, novoId, somarDias } from './util'
+import { formatarData, formatarDinheiro, novoId, somarDias, sorteio } from './util'
 
 /** Dias de viagem numa expedição: uma cidade por dia, de segunda a sábado (o domingo é da partida oficial). */
 export const DIAS_EXPEDICAO = 6
@@ -191,7 +191,7 @@ export function avancarOvos(s: EstadoJogo): string[] {
     o.cidades -= 1
     if (o.cidades > 0) continue
     const p = criarPokemon(o.dex, 1)
-    if (Math.random() < CHANCE_SHINY) p.shiny = true
+    if (sorteio() < CHANCE_SHINY) p.shiny = true
     entrarNoElenco(s, p)
     nasceram.push(`${p.shiny ? '✨ ' : ''}${p.nome}`)
     enviarMensagem(s, 'Centro de Treinamento', `O ovo chocou: ${p.nome}!`, `Depois de ${CIDADES_PARA_CHOCAR} cidades, nasceu um ${p.nome}${p.shiny ? ' shiny' : ''}. Ele já está no seu elenco.`)
@@ -296,7 +296,7 @@ export function desafiarLider(s: EstadoJogo): Batalha | Resultado {
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
   const { lado: ladoB, lutam } = ladoDaLiga(s, g.lider, `${info.titulo} • ${g.insignia.nome}`, g.insignia.tipo, ladoA.equipe.find((p) => p.hpAtual > 0))
-  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(8) })
+  const sim = simularDoJogador(s, ladoA, ladoB, { xpPorNocaute: xpPorNivel(8) })
   registrarNoTreinador(s, g.lider, lutam, sim.xpB, sim.vencedor === 'b', 'ginasio', data)
   const venceu = sim.vencedor === 'a'
   const resumo: string[] = []
@@ -356,7 +356,7 @@ export function desafiarElite(s: EstadoJogo): Batalha | Resultado {
   const data = dataDoDia(s)
   const ladoA = ladoJogador(s)
   const { lado: ladoB, lutam } = ladoDaLiga(s, info.nome, info.titulo, null, ladoA.equipe.find((p) => p.hpAtual > 0))
-  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(10) })
+  const sim = simularDoJogador(s, ladoA, ladoB, { xpPorNocaute: xpPorNivel(10) })
   registrarNoTreinador(s, info.nome, lutam, sim.xpB, sim.vencedor === 'b', 'elite', data)
   const venceu = sim.vencedor === 'a'
   const resumo: string[] = []

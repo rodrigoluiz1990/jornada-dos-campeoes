@@ -1,6 +1,6 @@
 import { adornoInfo } from '../../data/adornos'
 import { darXpAoRival, ordemContra, pokemonDoResumo } from '../elencoRival'
-import { simularBatalha } from '../batalha'
+import { simularDoJogador } from '../lance'
 import { divisaoDoRank, RANK_LICENCA } from '../divisao'
 import { CUSTO_LICENCA } from '../ginasio'
 import type { Batalha, BatalhaDoPokemon, EstadoJogo, EventoBatalha, LadoBatalha, LinhaBatalha, Pokemon } from '../modelo'
@@ -145,7 +145,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   // O rival escolhe a ordem contra quem você coloca na frente.
   const lutamRival = ordemContra(rival.equipe, ladoA.equipe[0]).slice(0, n)
   const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, rank: rival.rank, postura: posturaDoTreinador(rival.id), equipe: lutamRival.map(pokemonDoResumo) }
-  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
+  const sim = simularDoJogador(s, ladoA, ladoB, { xpPorNocaute: xpPorNivel(9) })
   const { hpFinal, eventosFinal, historico } = devolver(sim.hpFinalA, sim.eventosA, sim, { data: s.data, adversario: rival.nome, contexto: 'oficial' })
   const venceu = sim.vencedor === 'a'
 

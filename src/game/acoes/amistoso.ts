@@ -1,5 +1,5 @@
 import { ordemContra, pokemonDoResumo } from '../elencoRival'
-import { simularBatalha } from '../batalha'
+import { simularDoJogador } from '../lance'
 import { divisaoDoRank } from '../divisao'
 import type { Batalha, EstadoJogo, LadoBatalha } from '../modelo'
 import { posturaDoTreinador, type Postura } from '../tatica'
@@ -38,7 +38,7 @@ export function jogarAmistoso(s: EstadoJogo, rivalId: string, formato: number): 
   const { lado: ladoA, devolver } = ladoEscalado(s, formato)
   const lutam = ordemContra(rival.equipe, ladoA.equipe[0]).slice(0, formato)
   const ladoB: LadoBatalha = { nome: rival.nome, avatar: rival.avatar, rank: rival.rank, postura: posturaDoTreinador(rival.id), equipe: lutam.map(pokemonDoResumo) }
-  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: xpPorNivel(4) })
+  const sim = simularDoJogador(s, ladoA, ladoB, { xpPorNocaute: xpPorNivel(4), semItens: true })
   const data = dataAtual(s)
   const { eventosFinal, historico } = devolver(sim.hpFinalA, sim.eventosA, sim, { data, adversario: rival.nome, contexto: 'amistoso' })
   const venceu = sim.vencedor === 'a'

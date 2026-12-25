@@ -1,5 +1,27 @@
+let fonte: () => number = Math.random
+
+/** O sorteio do jogo (0 a 1): o do navegador ou, dentro de `comSemente`, uma sequência que se repete. */
+export const sorteio = (): number => fonte()
+
+/** Roda `f` com os sorteios numa sequência que só depende da semente (mulberry32); depois volta à de antes. */
+export function comSemente<T>(semente: number, f: () => T): T {
+  const antes = fonte
+  let a = semente | 0
+  fonte = () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  try {
+    return f()
+  } finally {
+    fonte = antes
+  }
+}
+
 export function aleatorio(min: number, max: number): number {
-  return min + Math.random() * (max - min)
+  return min + sorteio() * (max - min)
 }
 
 export function inteiro(min: number, max: number): number {
@@ -7,13 +29,13 @@ export function inteiro(min: number, max: number): number {
 }
 
 export function sortear<T>(lista: readonly T[]): T {
-  return lista[Math.floor(Math.random() * lista.length)]
+  return lista[Math.floor(sorteio() * lista.length)]
 }
 
 /** Sorteia um item com chance proporcional ao peso. */
 export function sortearPonderado<T>(lista: readonly T[], peso: (x: T) => number): T {
   const total = lista.reduce((t, x) => t + peso(x), 0)
-  let r = Math.random() * total
+  let r = sorteio() * total
   for (const x of lista) if ((r -= peso(x)) < 0) return x
   return lista[lista.length - 1]
 }
@@ -22,14 +44,14 @@ export function sortearPonderado<T>(lista: readonly T[], peso: (x: T) => number)
 export function embaralhar<T>(lista: readonly T[]): T[] {
   const a = [...lista]
   for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(sorteio() * (i + 1))
     ;[a[i], a[j]] = [a[j], a[i]]
   }
   return a
 }
 
 export function chance(p: number): boolean {
-  return Math.random() < p
+  return sorteio() < p
 }
 
 export function limitar(v: number, min: number, max: number): number {

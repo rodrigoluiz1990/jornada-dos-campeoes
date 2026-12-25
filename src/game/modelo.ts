@@ -39,6 +39,8 @@ export interface Pokemon {
   cansaco?: number
   /** Data e Pokébola da captura (ausentes no inicial, nos chocados e em saves antigos). */
   captura?: { data: string; bola: string }
+  /** Veio de uma troca: com quem e quando. */
+  trocadoCom?: { nome: string; data: string }
   /** Só na batalha: a forma Mega em que ele se transformou e a linha da narração em que isso aconteceu. */
   mega?: { id: number; nome: string; linha: number }
   /** Só na batalha: a condição dele na linha da narração. */
@@ -143,6 +145,22 @@ export interface Mensagem {
   lida: boolean
   /** Convites de desafio do ginásio anexados à mensagem (respondidos no Rotom Phone). */
   conviteIds?: string[]
+  /** Proposta de troca anexada à mensagem. */
+  trocaId?: string
+}
+
+/** Um treinador oferece um Pokémon dele por um seu; os níveis são os da proposta (ou os da troca, quando feita). */
+export interface PropostaTroca {
+  id: string
+  rivalId: string
+  /** O seu Pokémon. */
+  uid: string
+  meu: { dex: number; nivel: number }
+  dele: { dex: number; nivel: number }
+  semana: number
+  /** Ela deixa de valer quando esta semana começa. */
+  ateSemana: number
+  status: 'pendente' | 'aceita' | 'recusada' | 'expirada'
 }
 
 /** Convite de um desafiante para disputar a insígnia do ginásio; pendente enquanto ele está na fila. */
@@ -350,6 +368,25 @@ export interface LinhaBatalha {
   b: EstadoLado
   /** Nesta linha um Pokémon do lado do jogador começa a evoluir: a narração para e mostra a evolução. */
   evolucao?: { i: number; de: number; para: number; nome: string; shiny?: boolean }
+  /** Depois desta linha a partida para e o jogador decide: `caiu` = foi um Pokémon dele; `item` = ainda pode usar um. */
+  pausa?: { caiu: boolean; item: boolean }
+}
+
+/** O que o jogador decidiu numa pausa da partida; o que faltar fica como estava. */
+export interface Decisao {
+  /** Pokémon que entra em campo (índice na equipe da batalha). */
+  ativo?: number
+  postura?: Postura
+  /** Item de cura da mochila e em quem (índice na equipe da batalha); um por partida. */
+  item?: { id: ItemId; em: number }
+}
+
+/** Partida com decisões: a semente dos sorteios (a mesma partida se repete igual) e o decidido em cada pausa, na ordem. */
+export interface Lance {
+  semente: number
+  /** Se a partida para nos nocautes para o jogador decidir. */
+  parar: boolean
+  decisoes: (Decisao | null)[]
 }
 
 /** O que aconteceu com um Pokémon do jogador na batalha, na ordem: EXP ganha ou evolução (para repetir na equipe real). */
@@ -433,6 +470,8 @@ export interface EstadoJogo {
   formatoSemana?: number
   /** Postura do jogador nas batalhas; ausente = equilibrada. */
   postura?: Postura
+  /** Só enquanto uma ação roda (game/lance): os sorteios e as decisões da partida. */
+  lance?: Lance
   /** Semana do último amistoso (um por semana). */
   amistosoSemana?: number
   /** Formato da rodada da semana (1x1, 2x2 ou 3x3), sorteado uma vez e o mesmo em todas as partidas dela. */
@@ -457,6 +496,8 @@ export interface EstadoJogo {
   expedicaoAgendada?: string | null
   /** Cidades da expedição marcada, uma por dia a partir de segunda (até sábado); ausente em saves antigos. */
   trajetoAgendado?: string[]
+  /** Propostas de troca recebidas (as 20 mais recentes); ausente em saves antigos. */
+  trocas?: PropostaTroca[]
   /** Ovos gerados no treino, esperando chocar (cada cidade visitada numa expedição conta um passo). */
   ovos?: Ovo[]
   /** Adornos comprados na Loja (ids); ausente em saves antigos. */

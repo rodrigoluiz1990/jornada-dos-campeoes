@@ -1,13 +1,13 @@
 import { GOLPE_DESESPERO, PODER_VARIAVEL, type Golpe } from '../data/golpes'
 import { adornoInfo } from '../data/adornos'
-import { efeitoSegurado, efeitoSeguradoCompleto, itemInfo, megapedraSegurada, type EfeitoSegurar } from '../data/itens'
+import { efeitoSegurado, efeitoSeguradoCompleto, itemInfo, megapedraSegurada, type EfeitoSegurar, type ItemId } from '../data/itens'
 import { formaMega, type FormaMega } from '../data/megas'
 import { efeitoDoGolpe, NOME_STAT, type Condicao, type StatEstagio } from '../data/efeitos'
 import { efetividade } from '../data/tipos'
-import type { EstadoLado, EventoBatalha, LadoBatalha, LinhaBatalha, Pokemon } from './modelo'
+import type { Decisao, EstadoLado, EventoBatalha, LadoBatalha, LinhaBatalha, Pokemon } from './modelo'
 import { calcularStats, calcularStatsBase, evolucaoPorNivel, evoluir, ganharXp, golpesDoPokemon } from './pokemon'
 import { infoPostura, vigor, type InfoPostura } from './tatica'
-import { aleatorio, chance, limitar } from './util'
+import { aleatorio, chance, limitar, sorteio } from './util'
 
 // Batalha simulada: a cada turno os dois lados escolhem o golpe (o de mais dano, ou um de status quando ele vale mais),
 // conforme a postura do treinador, e podem trocar de Pokémon por desvantagem de tipo. Condições (queimadura, sono...),
@@ -24,6 +24,11 @@ export interface OpcoesBatalha {
   xpPorNocaute?: (derrotado: Pokemon) => number
   /** Sem trocas por vantagem: luta na ordem da equipe (contra selvagens, para treinar quem está na frente). */
   semTrocas?: boolean
+  /**
+   * O jogador decide nos nocautes: a lista tem o que ele já decidiu, na ordem das pausas (depois dela, segue sozinho), e
+   * `curas`, os itens que ele tem para usar. O adversário também responde: escolhe o próximo Pokémon pela vantagem.
+   */
+  decisoes?: { lista: (Decisao | null)[]; curas: ItemId[] }
 }
 
 /** Parte da EXP de cada nocaute que vai para quem segura o Exp. Share. */
@@ -42,6 +47,8 @@ export interface ResultadoSimulacao {
   nocautesA: number[]
   /** EXP de cada Pokémon do lado B pelos nocautes que fez (com `xpPorNocaute`; aplicada depois, sem evoluir na batalha). */
   xpB: number[]
+  /** Item da mochila que o jogador usou numa pausa. */
+  itemUsado?: ItemId
 }
 
 const MAX_TURNOS = 300
@@ -192,8 +199,8 @@ function calcularDano(atk: EmCampo, def: EmCampo, golpe: Golpe, mult: number, bo
 }
 
 /** Vantagem de tipo de um Pokémon contra outro: positiva quando os golpes do tipo dele rendem mais do que ele sofre. */
-function vantagem(p: Pokemon, outro: Pokemon): number {
-  const melhor = (a: Pokemon, d: Pokemon) => Math.log2(Math.max(0.25, ...a.tipos.map((t) => efetividade(t, d.tipos))))
+export function vantagem(p: { tipos: Pokemon['tipos'] }, outro: { tipos: Pokemon['tipos'] }): number {
+  const melhor = (a: typeof p, d: typeof p) => Math.log2(Math.max(0.25, ...a.tipos.map((t) => efetividade(t, d.tipos))))
   return melhor(p, outro) - melhor(outro, p)
 }
 
@@ -312,6 +319,52 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     narrar(`${antes.nomeAntes} evoluiu para ${p.nome}!`, 'info')
   }
 
+  let pausas = 0
+  let itemUsado: ItemId | undefined
+  /**
+   * Para na última linha narrada para o jogador decidir, e já aplica a postura e o item do que ele decidiu. Retorna o
+   * Pokémon que ele escolheu, se escolheu um que pode lutar.
+   */
+  const pausar = (caiu: boolean): number | null => {
+    if (!opcoes.decisoes) return null
+    const { lista, curas } = opcoes.decisoes
+    linhas[linhas.length - 1].pausa = { caiu, item: !itemUsado && curas.length > 0 }
+    const d = lista[pausas++]
+    if (!d) return null
+    if (d.postura && infoPostura(d.postura) !== lados.a.postura) {
+      lados.a.postura = infoPostura(d.postura)
+      narrar(`${ladoA.nome} muda a postura para ${lados.a.postura.nome}!`, 'info')
+    }
+    const alvo = d.item && ladoA.equipe[d.item.em]
+    const efeito = d.item && itemInfo(d.item.id).efeito
+    if (d.item && alvo && efeito && !itemUsado && curas.includes(d.item.id) && (efeito.tipo === 'cura' || efeito.tipo === 'reviver')) {
+      const antes = lados.a.hp[d.item.em]
+      if (efeito.tipo === 'cura' ? antes > 0 && antes < alvo.stats.hp : antes === 0) {
+        lados.a.hp[d.item.em] = Math.min(alvo.stats.hp, antes + Math.max(1, Math.round(alvo.stats.hp * efeito.fracao)))
+        itemUsado = d.item.id
+        narrar(`${ladoA.nome} dá ${itemInfo(itemUsado).nome} a ${alvo.nome}: +${lados.a.hp[d.item.em] - antes} HP!`, 'info')
+      }
+    }
+    if (d.ativo === undefined || !(lados.a.hp[d.ativo] > 0)) return null
+    // Quem escolhe quem luta não quer que a equipe troque sozinha.
+    lados.a.trocas = 0
+    return d.ativo
+  }
+
+  /** O próximo do adversário numa partida com decisões: o que leva mais vantagem sobre quem está em campo. */
+  const melhorResposta = (): number => {
+    const contra = ladoA.equipe[lados.a.ativo]
+    const l = lados.b
+    let melhor = -1
+    let nota = -Infinity
+    ladoB.equipe.forEach((p, i) => {
+      if (l.hp[i] <= 0) return
+      const n = vantagem(p, contra) + l.hp[i] / p.stats.hp
+      if (n > nota) [melhor, nota] = [i, n]
+    })
+    return melhor
+  }
+
   /**
    * Troca o Pokémon nocauteado pelo próximo. Retorna false se o lado ficou sem Pokémon. Se quem caiu foi do lado B e
    * houver EXP por nocaute, o Pokémon em campo do lado A ganha a EXP (e quem segura o Exp. Share, uma parte).
@@ -337,11 +390,27 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     }
     l.cond[l.ativo] = null
     l.est = {}
-    l.ativo = l.hp.findIndex((h) => h > 0)
-    if (l.ativo < 0) return false
+    if (!l.hp.some((h) => h > 0)) {
+      l.ativo = -1
+      return false
+    }
+    const escolhido = id === 'a' ? pausar(true) : opcoes.decisoes ? melhorResposta() : null
+    l.ativo = escolhido ?? l.hp.findIndex((h) => h > 0)
     if (id === 'a') participantesA.add(l.ativo)
     narrar(`${l.info.nome} escolhe ${l.info.equipe[l.ativo].nome}!`, 'info')
     entrar(id)
+    // Sabendo quem o adversário mandou, o jogador pode trocar o dele sem gastar a vez.
+    if (id === 'b' && lados.a.hp[lados.a.ativo] > 0) {
+      const novo = pausar(false)
+      if (novo !== null && novo !== lados.a.ativo) {
+        const sai = ladoA.equipe[lados.a.ativo].nome
+        lados.a.est = {}
+        lados.a.ativo = novo
+        participantesA.add(novo)
+        narrar(`${ladoA.nome} troca ${sai} por ${ladoA.equipe[novo].nome}!`, 'info')
+        entrar('a')
+      }
+    }
     return true
   }
 
@@ -382,7 +451,7 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     const l = lados[id]
     if (l.hp[l.ativo] <= 0 || !condicaoPega(c, emCampo(id))) return false
     l.cond[l.ativo] = c
-    l.conta[l.ativo] = c === 'dormindo' ? 1 + Math.floor(Math.random() * 2) : 0
+    l.conta[l.ativo] = c === 'dormindo' ? 1 + Math.floor(sorteio() * 2) : 0
     narrar(`${l.info.equipe[l.ativo].nome} ${PEGOU[c]}`, 'info')
     return true
   }
@@ -624,5 +693,5 @@ export function simularBatalha(ladoA: LadoBatalha, ladoB: LadoBatalha, opcoes: O
     lados.b.ativo < 0 ? 'a' : lados.a.ativo < 0 ? 'b' : total(lados.a.hp) >= total(lados.b.hp) ? 'a' : 'b'
   narrar(`${vencedor === 'a' ? ladoA.nome : ladoB.nome} vence a batalha!`, 'fim')
 
-  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], eventosA, nocautesA, xpB }
+  return { vencedor, linhas, hpFinalA: lados.a.hp, participantesA: [...participantesA], eventosA, nocautesA, xpB, itemUsado }
 }

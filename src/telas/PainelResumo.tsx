@@ -7,6 +7,7 @@ import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
 import CartaoConvite from '../ui/CartaoConvite'
+import CartaoTroca from '../ui/CartaoTroca'
 import FichaPokemon from '../ui/FichaPokemon'
 import CartaoPokemon from '../ui/CartaoPokemon'
 import { useGradeCartoes } from '../ui/useGradeCartoes'
@@ -210,6 +211,7 @@ export default function PainelResumo() {
               const c = s.convites.find((x) => x.id === id)
               return c && <CartaoConvite key={id} convite={c} />
             })}
+            {mensagem.trocaId && <CartaoTroca id={mensagem.trocaId} />}
           </div>
         </Modal>
       )}

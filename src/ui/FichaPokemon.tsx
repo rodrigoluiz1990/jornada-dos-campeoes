@@ -117,6 +117,11 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
                   <ItemIcone item={itemInfo(p.captura.bola)} tamanho={20} />
                   {formatarData(p.captura.data)}
                 </div>
+              ) : p.trocadoCom ? (
+                <div className="flex items-center gap-1.5 text-xs text-slate-200" title={`Recebido numa troca com ${p.trocadoCom.nome}`}>
+                  <ItemIcone item={itemInfo('pokebola')} tamanho={20} />
+                  {p.trocadoCom.nome} • {formatarData(p.trocadoCom.data)}
+                </div>
               ) : (
                 <span />
               )}

@@ -7,7 +7,7 @@ import { divisaoDoRank } from '../divisao'
 import type { Batalha, EstadoJogo, LadoBatalha } from '../modelo'
 import { criarPokemon, raizEvolutiva } from '../pokemon'
 import { ginasioDaCidade } from '../../data/ligas'
-import { inteiro, limitar, novoId, somarDias, sortearPonderado } from '../util'
+import { inteiro, limitar, novoId, somarDias, sortearPonderado, sorteio } from '../util'
 import { type Resultado, ok, falha, enviarMensagem, registrarEvento } from './base'
 import { titulares, entrarNoElenco } from './elenco'
 import { ladoEscalado, aplicarResultadoEquipe, comResumo, xpPorNivel } from './partida'
@@ -80,10 +80,10 @@ export function gerarEncontros(s: EstadoJogo, regiao: string, cidade: string, qu
   return Array.from({ length: inteiro(2, 3) }, () => {
     const e = sortearPonderado(daCidade, (x) => pesoTier[x.tier] || 0.2)
     // Nível entre 45% e 120% da média da equipe, com o sorteio puxado para baixo (r²): os níveis altos são raros.
-    const r = Math.random()
+    const r = sorteio()
     const nivel = limitar(Math.round(nivelMedio * (0.45 + 0.75 * r * r)) + (e.tier - 1) * 2, 2, 100)
     // Quem evolui na região vira a forma de lá (Quilava em Hisui: Typhlosion de Hisui).
-    return { dex: formaNaRegiao(evoluidoNoNivel(e.dex, nivel), regiao), nivel, status: 'livre' as const, shiny: Math.random() < CHANCE_SHINY }
+    return { dex: formaNaRegiao(evoluidoNoNivel(e.dex, nivel), regiao), nivel, status: 'livre' as const, shiny: sorteio() < CHANCE_SHINY }
   })
 }
 
@@ -173,7 +173,7 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
   s.mochila[bola] -= 1
   const nome = especie(alvo.dex).nome
   // A Master Ball (chance 1) nunca falha, em qualquer nível.
-  if (efeito.chance >= 1 || Math.random() < chanceDeCaptura(efeito.chance, alvo.nivel)) {
+  if (efeito.chance >= 1 || sorteio() < chanceDeCaptura(efeito.chance, alvo.nivel)) {
     alvo.status = 'capturado'
     const p = criarPokemon(alvo.dex, alvo.nivel)
     if (alvo.shiny) p.shiny = true
@@ -183,7 +183,7 @@ export function lancarPokebola(s: EstadoJogo, indice: number, bola: ItemId): Res
     exp.capturas = [...(exp.capturas ?? []), p.nome]
     return ok(`Você capturou ${alvo.shiny ? '✨ ' : ''}${p.nome}${alvo.shiny ? ' shiny' : ''} (Lv. ${p.nivel}) com a ${itemInfo(bola).nome}!`)
   }
-  if (Math.random() < 0.5) {
+  if (sorteio() < 0.5) {
     alvo.status = 'fugiu'
     return falha(`${nome} escapou da ${itemInfo(bola).nome} e fugiu!`)
   }

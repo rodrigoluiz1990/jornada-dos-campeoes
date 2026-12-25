@@ -6,7 +6,7 @@ import { ESTILOS_ICONE } from '../data/itens'
 import { movimentar, trocarAvatar } from '../game/acoes'
 import { RANK_LICENCA } from '../game/divisao'
 import { ordenarPorPontos } from '../game/rodada'
-import { ESTILOS_CARTAO, useConfig, VELOCIDADES_PARTIDA, type Tema } from '../store/config'
+import { DECISOES_PARTIDA, ESTILOS_CARTAO, useConfig, VELOCIDADES_PARTIDA, type Tema } from '../store/config'
 import { exportarSave } from '../store/exportar'
 import { exportarHud, guardarImagemEnviada, imagensDoHud, importarHud } from '../store/hudArquivo'
 import { apagarImagens } from '../store/hudImagens'
@@ -116,6 +116,10 @@ export default function Configuracoes() {
               atual={config.velocidadePartida}
               aoMudar={(i) => config.definirVelocidadePartida(i)}
             />
+          </LinhaConfig>
+
+          <LinhaConfig {...linha('decisoes')} rotulo="Nos nocautes">
+            <Opcoes foco={foco === 'decisoes'} opcoes={DECISOES_PARTIDA} atual={config.decisoesPartida} aoMudar={(id) => config.definirDecisoesPartida(id)} />
           </LinhaConfig>
 
           <LinhaConfig {...linha('cartao')} rotulo="Cartão dos Pokémon">

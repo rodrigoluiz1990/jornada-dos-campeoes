@@ -5,9 +5,9 @@ import { ITENS, type ItemInfo } from '../data/itens'
 import { adversarioDaSemana, dataAtual, definirPostura, escalarNaFrente, motivoNaoPodeUsar, moverNaEquipe, titulares } from '../game/acoes'
 import { ordemContra } from '../game/elencoRival'
 import { sugerirEquipe, sugerirItens } from '../game/sugestao'
-import { infoPostura, POSTURAS, posturaDoTreinador, type Postura } from '../game/tatica'
+import { posturaDoTreinador, type Postura } from '../game/tatica'
 import { formatarData, formatarDinheiro } from '../game/util'
-import type { Batalha, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
+import type { Batalha, Decisao, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
 import { FASES_MUNDIAL, jogadorNoMundial, mundialDaSemana } from '../game/mundial'
 import ChaveTorneio from '../ui/ChaveTorneio'
 import { formatoDaSemana } from '../game/rodada'
@@ -24,6 +24,8 @@ import ModalCompra from '../ui/ModalCompra'
 import CartaoPokemon from '../ui/CartaoPokemon'
 import { useGradeCartoes } from '../ui/useGradeCartoes'
 import IconePintado from '../ui/IconePintado'
+import { MarcaPostura, SeletorPostura } from '../ui/postura'
+import DecisaoPartida from '../ui/DecisaoPartida'
 import EquipePartida from '../ui/EquipePartida'
 import { AnimacaoEvolucao } from '../ui/TelaEvolucao'
 import { OutrasPartidas } from '../ui/confronto'
@@ -182,7 +184,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario, escol
         </div>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />} acoes={<SeletorPostura />}>
+        <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />} acoes={<MinhaPostura />}>
           <div className={grade}>
             {todos.map((p, i) => (
               <div key={p.uid} className={`min-h-[84px] flex items-center gap-2 cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
@@ -251,42 +253,10 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario, escol
   )
 }
 
-/** Postura da sua equipe na batalha; o que cada uma faz aparece ao passar o mouse. */
-function SeletorPostura() {
-  const postura = useEstado().postura ?? 'equilibrada'
+/** Postura da sua equipe na batalha. */
+function MinhaPostura() {
   const executar = useJogo((j) => j.executar)
-  return (
-    <div role="radiogroup" aria-label="Postura" className="flex shrink-0 gap-1">
-      {POSTURAS.map((p) => (
-        <button
-          key={p.id}
-          type="button"
-          role="radio"
-          aria-checked={postura === p.id}
-          title={p.resumo}
-          onClick={() => executar((e) => definirPostura(e, p.id))}
-          className={`cursor-pointer px-2 py-1 rounded-lg border text-[11px] font-extrabold transition ${postura === p.id ? COR_POSTURA[p.id] : 'border-slate-700 text-slate-400 hover:text-forte hover:border-slate-500'}`}
-        >
-          {p.nome}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-const COR_POSTURA: Record<Postura, string> = {
-  ofensiva: 'border-rose-400/70 bg-rose-500/20 text-rose-300',
-  equilibrada: 'border-amber-400/70 bg-amber-500/20 text-amber-300',
-  defensiva: 'border-sky-400/70 bg-sky-500/20 text-sky-300',
-}
-
-function MarcaPostura({ postura }: { postura: Postura }) {
-  const p = infoPostura(postura)
-  return (
-    <span title={p.resumo} className={`shrink-0 px-2 py-1 rounded-lg border text-[11px] font-extrabold ${COR_POSTURA[p.id]}`}>
-      {p.nome}
-    </span>
-  )
+  return <SeletorPostura atual={useEstado().postura ?? 'equilibrada'} aoMudar={(p) => executar((e) => definirPostura(e, p))} />
 }
 
 /**
@@ -499,11 +469,33 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
   const evolucao = batalha.linhas[passo]?.evolucao
   const evoluindo = evolucao && !evolucoesVistas.includes(passo) ? evolucao : null
 
+  // Pausa num nocaute: a narração espera o jogador decidir (só na partida que acabou de ser jogada, não ao rever).
+  const aberto = useJogo((j) => (j.lance?.batalha === batalha.id ? j.lance : null))
+  const { decidir, fecharLance } = useJogo.getState()
+  const [semParar, setSemParar] = useState(false)
+  const pausa = batalha.linhas[passo]?.pausa
+  const decidindo = aberto && pausa && !semParar && !evoluindo && batalha.linhas.slice(0, passo + 1).filter((l) => l.pausa).length > aberto.lance.decisoes.length ? pausa : null
+
+  function decidiu(d: Decisao | null, seguir: boolean) {
+    setSemParar(seguir)
+    decidir(d).then(
+      (b) => b && useUi.getState().assistir(b),
+      (e) => {
+        console.error(e)
+        useUi.getState().avisar('Não foi possível aplicar a decisão: a partida segue como estava.', 'erro')
+        setSemParar(true)
+      },
+    )
+  }
   useEffect(() => {
-    if (fim || evoluindo) return
+    if (fim) fecharLance()
+  }, [fim, fecharLance])
+
+  useEffect(() => {
+    if (fim || evoluindo || decidindo) return
     const t = setTimeout(() => setPasso((p) => p + 1), ms)
     return () => clearTimeout(t)
-  }, [passo, ms, fim, evoluindo])
+  }, [passo, ms, fim, evoluindo, decidindo])
 
   useEffect(() => {
     caixa.current?.scrollTo({ top: caixa.current.scrollHeight, behavior: 'smooth' })
@@ -559,6 +551,8 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
           aoFechar={() => setEvolucoesVistas((v) => [...v, passo])}
         />
       )}
+
+      {decidindo && aberto && <DecisaoPartida key={passo} batalha={batalha} passo={passo} pausa={decidindo} decisoes={aberto.lance.decisoes} aoDecidir={decidiu} />}
 
       {batalha.outras && batalha.outras.length > 0 && <OutrasPartidas partidas={batalha.outras} rodada={batalha.rodada} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />}
     </div>
@@ -634,6 +628,8 @@ function realcar(texto: string, nomes: Map<string, Realce | null>): ReactNode {
 
 /** Ícone de cada evento da narração, para ver de relance o que aconteceu (as linhas do resumo já começam com o dela). */
 const ICONES_EVENTO: [RegExp, string][] = [
+  [/ dá .+ a .+: \+\d+ HP/, '🎒'],
+  [/ muda a postura /, '🛡️'],
   [/ usou /, '⚔️'],
   [/ troca .* por /, '🚶'],
   [/paralisado/, '⚡'],

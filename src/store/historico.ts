@@ -79,6 +79,9 @@ let semanaPodada = 0
 
 const linha = (jogo: string, rival: string, p: PartidaRival): Linha => ({ jogo, rival, n: p.n!, semana: p.semana, p })
 
+/** A partida foi recalculada com uma decisão do jogador: as batalhas recentes vão de novo, por cima das que já foram. */
+export const reenviarHistorico = () => enviadas.clear()
+
 /** Manda para o banco as batalhas do save que ainda não foram e, uma vez por semana, apaga as que passaram do prazo. */
 export function sincronizarHistorico(s: EstadoJogo): void {
   if (!disponivel() || !s.idJogo) return

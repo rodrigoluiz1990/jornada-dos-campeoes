@@ -12,7 +12,7 @@ import { DIAS_EXPEDICAO, destinosDaRegiao, TOLERANCIA_GINASIO } from './liga'
 import type { EstadoJogo, LadoBatalha, PartidaRival, PokemonResumo, Rival } from './modelo'
 import { calcularStats, criarPokemon } from './pokemon'
 import { registrarPartidaRival } from './rodada'
-import { embaralhar, somarDias } from './util'
+import { embaralhar, somarDias, sorteio } from './util'
 
 // Os treinadores do ranking vivem como você: jogam a partida oficial de domingo, compram itens, decidem se vão para
 // uma expedição e, nela, viajam uma cidade por dia (segunda a sábado), enfrentam e capturam selvagens, desafiam os
@@ -202,12 +202,12 @@ function decidirExpedicao(s: EstadoJogo, r: Rival): Rival['expedicao'] {
   const elite = liga && liga.ginasios.every((g) => temInsignia(s, r, g.insignia.id)) && !temEliteNaLiga(r, liga)
   const capturar = bolasDe(r) > 0 && elencoDe(r).length < MAX_ELENCO
   if (!ginasios.length && !elite && !capturar) return null
-  if (Math.random() >= CHANCE_EXPEDICAO) return null
+  if (sorteio() >= CHANCE_EXPEDICAO) return null
   const objetivo = ginasios.length > 0 || elite
   if (capturar) {
     const deLa = REGIOES_SEM_LIGA.includes(r.regiao)
     const chance = objetivo ? CHANCE_SEM_LIGA.comObjetivo : deLa ? 1 : CHANCE_SEM_LIGA.semObjetivo
-    const regiaoCaptura = Math.random() < chance ? (deLa ? r.regiao : embaralhar(REGIOES_SEM_LIGA)[0]) : null
+    const regiaoCaptura = sorteio() < chance ? (deLa ? r.regiao : embaralhar(REGIOES_SEM_LIGA)[0]) : null
     if (regiaoCaptura) {
       const lugares = embaralhar(destinosDaRegiao(regiaoCaptura))
       return { semana: s.semana, regiao: regiaoCaptura, roteiro: Array.from({ length: DIAS_EXPEDICAO }, (_, k) => lugares[k % lugares.length]) }
@@ -329,12 +329,12 @@ function encontro(s: EstadoJogo, r: Rival, e: { dex: number; nivel: number; shin
       while ((r.mochila?.[bola] ?? 0) > 0) {
         r.mochila![bola] -= 1
         const efeito = itemInfo(bola).efeito
-        if (efeito.tipo === 'captura' && Math.random() < chanceDeCaptura(efeito.chance, e.nivel)) {
+        if (efeito.tipo === 'captura' && sorteio() < chanceDeCaptura(efeito.chance, e.nivel)) {
           rivalCaptura(r, e.dex, e.nivel)
           hp.set(elencoDe(r).at(-1)!, hpMaximo(elencoDe(r).at(-1)!))
           return
         }
-        if (Math.random() < 0.5) return // escapou e fugiu
+        if (sorteio() < 0.5) return // escapou e fugiu
       }
     }
     return

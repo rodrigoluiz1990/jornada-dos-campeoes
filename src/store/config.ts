@@ -30,6 +30,9 @@ interface StoreConfig {
   /** Índice em VELOCIDADES_PARTIDA. */
   velocidadePartida: number
   definirVelocidadePartida: (v: number) => void
+  /** Nos nocautes da sua partida: parar para você decidir (quem entra, postura, item) ou seguir sozinha. */
+  decisoesPartida: DecisoesPartida
+  definirDecisoesPartida: (d: DecisoesPartida) => void
   estiloPartida: EstiloPartida
   definirEstiloPartida: (e: EstiloPartida) => void
   /** Cor de fundo do placar da partida (hex); vazio segue o tema. */
@@ -52,6 +55,13 @@ interface StoreConfig {
   removerHud: (id: string) => void
 }
 
+export type DecisoesPartida = 'parar' | 'continuar'
+
+export const DECISOES_PARTIDA: { id: DecisoesPartida; nome: string }[] = [
+  { id: 'parar', nome: 'Parar' },
+  { id: 'continuar', nome: 'Sempre continuar' },
+]
+
 /** Cartão do Pokémon: completo (tipos, barras de HP e EXP lado a lado) ou compacto (anel de EXP na foto e a barra de HP). */
 export type EstiloCartao = 'completo' | 'compacto'
 
@@ -70,6 +80,8 @@ export const useConfig = create<StoreConfig>()(
       definirCorTema: (corTema) => set({ corTema, tema: 'personalizado' }),
       velocidadePartida: 1,
       definirVelocidadePartida: (velocidadePartida) => set({ velocidadePartida }),
+      decisoesPartida: 'parar',
+      definirDecisoesPartida: (decisoesPartida) => set({ decisoesPartida }),
       estiloPartida: 'johto',
       definirEstiloPartida: (estiloPartida) => set({ estiloPartida }),
       fundoPartida: '',

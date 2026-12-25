@@ -7,6 +7,7 @@ import CartaoPokemon from '../../ui/CartaoPokemon'
 import { Abas, Avatar, Botao, Painel } from '../../ui/componentes'
 import { Confronto } from '../../ui/placares'
 import { batalhaDeAmostra, FUNDOS_PARTIDA, usePokemonDeAmostra } from '../../ui/amostras'
+import { SeletorPostura } from '../../ui/postura'
 import type { Linha } from './Linha'
 import { FundoProprio, IconesProprios } from './HudProprio'
 import { DarPokemon } from './DarPokemon'
@@ -36,6 +37,7 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
       </div>
     )
   if (foco === 'velocidade') return <NarracaoDeAmostra key={config.velocidadePartida} ms={VELOCIDADES_PARTIDA[config.velocidadePartida]?.ms ?? 450} />
+  if (foco === 'decisoes') return <NarracaoDeAmostra key={`${config.velocidadePartida}-${config.decisoesPartida}`} ms={VELOCIDADES_PARTIDA[config.velocidadePartida]?.ms ?? 450} parar={config.decisoesPartida === 'parar'} />
   if (foco === 'hudIconesMenu') return <IconesProprios hud={hud} aoEnviar={aoEnviarIcone} aoTirar={aoTirarIcone} />
   if (foco === 'hudFundo' && hud.fundo.tipo === 'imagem' && !hud.fundoCss) return <FundoProprio hud={hud} />
   if (foco === 'estiloTela')
@@ -155,13 +157,15 @@ function AmostraHud({ amostra }: { amostra: ReturnType<typeof usePokemonDeAmostr
 
 const LINHAS_AMOSTRA = ['Rodrigo escolhe Pikachu!', 'Lance escolhe Dragonite!', 'Pikachu usou Thunderbolt! (−48 HP)', 'Dragonite usou Outrage! (−61 HP)', 'Pikachu usou Iron Tail! É super efetivo!', 'Dragonite foi nocauteado!']
 
-/** Narração de amostra que vai aparecendo na velocidade escolhida e recomeça. */
-function NarracaoDeAmostra({ ms }: { ms: number }) {
+/** Narração de amostra que vai aparecendo na velocidade escolhida e recomeça; com `parar`, espera no nocaute. */
+function NarracaoDeAmostra({ ms, parar = false }: { ms: number; parar?: boolean }) {
   const [n, setN] = useState(1)
+  const parada = parar && n >= LINHAS_AMOSTRA.length
   useEffect(() => {
+    if (parada) return
     const id = setInterval(() => setN((x) => (x >= LINHAS_AMOSTRA.length + 2 ? 1 : x + 1)), ms)
     return () => clearInterval(id)
-  }, [ms])
+  }, [ms, parada])
   return (
     <div className="h-48 flex flex-col gap-1 text-sm">
       {LINHAS_AMOSTRA.slice(0, n).map((l) => (
@@ -169,6 +173,12 @@ function NarracaoDeAmostra({ ms }: { ms: number }) {
           {l}
         </p>
       ))}
+      {parada && (
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <SeletorPostura atual="equilibrada" aoMudar={() => undefined} />
+          <Botao variante="sucesso" onClick={() => setN(1)}>CONTINUAR ▶</Botao>
+        </div>
+      )}
     </div>
   )
 }

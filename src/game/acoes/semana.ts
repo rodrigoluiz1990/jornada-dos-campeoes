@@ -5,6 +5,7 @@ import { descansar } from '../tatica'
 import { recuperarHp } from '../pokemon'
 import { pendenciaDeDomingo } from '../mundial'
 import { jogarRodada } from '../rodada'
+import { semanaDeTrocas } from '../troca'
 import { formatarData, formatarDinheiro, novoId, somarDias } from '../util'
 import { type Resultado, ok, falha, enviarMensagem } from './base'
 import { marcarPartidaSemanal } from './partida'
@@ -73,6 +74,7 @@ export function avancarSemana(s: EstadoJogo): Resultado {
   }
 
   marcarPartidaSemanal(s)
+  semanaDeTrocas(s)
   return ok(`Semana ${s.semana} iniciada.`)
 }
 

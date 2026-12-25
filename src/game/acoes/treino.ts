@@ -2,7 +2,7 @@ import { semanasRestantesTreino, vagasTreino, xpDiarioTreino } from '../ginasio'
 import type { EstadoJogo, Pokemon } from '../modelo'
 import { DITTO, generoDe } from '../../data/generos'
 import { ganharXp, raizEvolutiva } from '../pokemon'
-import { novoId, somarDias } from '../util'
+import { novoId, somarDias, sorteio } from '../util'
 import { type Resultado, ok, falha, enviarMensagem } from './base'
 import { agendarEvolucao } from './evolucao'
 
@@ -32,7 +32,7 @@ export function processarTreino(s: EstadoJogo): void {
   const ovo = casal.length === 2 ? especieDoOvo(casal[0], casal[1]) : null
   if (ovo !== null) {
     for (let dia = 0; dia < 7; dia++) {
-      if (Math.random() >= CHANCE_OVO_DIA) continue
+      if (sorteio() >= CHANCE_OVO_DIA) continue
       s.ovos = [...(s.ovos ?? []), { id: novoId('ovo'), dex: ovo, cidades: CIDADES_PARA_CHOCAR, data: somarDias(s.data, dia) }]
       enviarMensagem(
         s,

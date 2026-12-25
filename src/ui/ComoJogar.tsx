@@ -134,6 +134,7 @@ const SECOES: Secao[] = [
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Postura:</b> {POSTURAS.map((p) => `${p.nome} (${p.resumo.toLowerCase()})`).join('; ')}. A Ofensiva rende com times rápidos; a Defensiva, com os resistentes. Cada treinador tem a dele, mostrada na pré-partida.</li>
           <li><b>Trocas:</b> em desvantagem de tipo, o treinador pode chamar outro Pokémon que leve vantagem; a troca gasta a vez, e o número delas depende da postura. Contra selvagens não há trocas.</li>
+          <li><b>Decisões nos nocautes:</b> a partida para quando um Pokémon seu ou do adversário cai, para você escolher quem luta, mudar a postura ou usar um item de cura (um por partida; nenhum no amistoso). O adversário também escolhe o próximo dele pela vantagem. Depois que você escolhe quem entra, a equipe não troca mais sozinha. Em Configurações › Nos nocautes dá para deixar a partida sempre continuar.</li>
           <li>Golpes de prioridade (Quick Attack, por exemplo) saem primeiro; depois, quem tem mais Velocidade.</li>
           <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano (ou um de status, quando vale mais): conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
           <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Orbe da Vida e outros.</li>
@@ -198,6 +199,7 @@ const SECOES: Secao[] = [
         <li><b>Calendário:</b> partidas, defesas e previsão de fim das obras.</li>
         <li><b>Finanças:</b> receitas e despesas por semana, as fontes de cada uma e o extrato completo (clique no dinheiro, no topo).</li>
         <li><b>Rotom Phone:</b> mensagens da Liga, da Construtora e da recepção do ginásio.</li>
+        <li><b>Trocas:</b> raramente (uma ou duas vezes por ano), um treinador de rank próximo oferece um Pokémon dele por um seu, pelo Rotom Phone, com nível e stats parecidos. A proposta vale por duas semanas. O Pokémon trocado entra no lugar do seu, e o item que o seu segurava volta para a mochila.</li>
         <li><b>Conquistas:</b> metas da sua carreira, na ficha do treinador (clique no seu avatar).</li>
         <li><b>Configurações:</b> fundo do jogo (escuro, claro ou uma cor sua), velocidade da narração, estilo e cor do placar, salvar e carregar o jogo.</li>
       </ul>

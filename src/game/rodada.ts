@@ -1,5 +1,6 @@
 import { darXpAoRival, ordemContra, pokemonDoResumo, refazerEquipe, XP_OFICIAL, xpDosEventos } from './elencoRival'
 import { simularBatalha, type ResultadoSimulacao } from './batalha'
+import { sorteio } from './util'
 import { divisaoDoRank, nivelParaRank } from './divisao'
 import { posturaDoTreinador } from './tatica'
 import type { EstadoJogo, LadoBatalha, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
@@ -152,7 +153,7 @@ function formarPares(rivais: Rival[]): [Rival, Rival][] {
   const pares: [Rival, Rival][] = []
   while (livres.length >= 2) {
     const a = livres.shift()!
-    const j = livres.length > 1 && Math.random() < 0.35 ? 1 : 0
+    const j = livres.length > 1 && sorteio() < 0.35 ? 1 : 0
     pares.push([a, livres.splice(j, 1)[0]])
   }
   return pares
@@ -165,7 +166,7 @@ export const RANK_FINAL_MUNDIAL = 8
 export function formatoDaRodada(s: EstadoJogo): number {
   // Saves de antes do formato por rodada: vale o da partida da semana já marcada (se não for o 6x6 dos 8 melhores).
   const marcado = s.formatoSemana && s.formatoSemana <= 3 ? s.formatoSemana : null
-  if (s.formatoRodada?.semana !== s.semana) s.formatoRodada = { semana: s.semana, n: marcado ?? 1 + Math.floor(Math.random() * 3) }
+  if (s.formatoRodada?.semana !== s.semana) s.formatoRodada = { semana: s.semana, n: marcado ?? 1 + Math.floor(sorteio() * 3) }
   return s.formatoRodada.n
 }
 
