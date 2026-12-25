@@ -120,7 +120,7 @@ function CoresDoPlacar() {
           title={f.rotulo}
           onClick={() => definirFundoPartida(f.cor)}
           className={`w-8 h-8 rounded-full border border-slate-600 transition ${anel(fundoPartida === f.cor)}`}
-          style={{ background: f.cor || 'linear-gradient(135deg, #0f172a 50%, #ffffff 50%)' }}
+          style={{ background: f.cor || '#33353b' }}
         />
       ))}
       <label title="Outra cor" className={`relative w-8 h-8 rounded-full border border-slate-600 overflow-hidden cursor-pointer transition ${anel(livre)}`} style={{ background: livre ? fundoPartida : 'conic-gradient(#f43f5e, #f59e0b, #22c55e, #3b82f6, #a855f7, #f43f5e)' }}>

@@ -51,7 +51,7 @@ export function batalhaDeAmostra(s: EstadoJogo | null, formato?: number): { bata
 }
 
 export const FUNDOS_PARTIDA: { cor: string; rotulo: string }[] = [
-  { cor: '', rotulo: 'Tema' },
+  { cor: '', rotulo: 'Do anime' },
   { cor: '#3b3550', rotulo: 'Roxo' },
   { cor: '#0f1f4d', rotulo: 'Azul' },
   { cor: '#123524', rotulo: 'Verde' },

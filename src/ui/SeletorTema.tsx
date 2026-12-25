@@ -172,7 +172,7 @@ export function SeletorFundoPartida() {
           onClick={() => definirFundoPartida(f.cor)}
           className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${fundoPartida === f.cor ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
-          <span className="w-5 h-5 rounded-md border border-slate-600" style={{ background: f.cor || 'linear-gradient(135deg, #0f172a 50%, #ffffff 50%)' }} />
+          <span className="w-5 h-5 rounded-md border border-slate-600" style={{ background: f.cor || '#33353b' }} />
           {f.rotulo}
         </button>
       ))}

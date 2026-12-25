@@ -2,6 +2,10 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 24/12/2026: Placares das ligas como no anime
+
+- Placares das oito ligas redesenhados como no anime: Indigo com as luzes e as barras inclinadas, Laranja com as duas colunas de quadros, Johto com a roda e as molduras encaixadas, Hoenn com a pista e o relógio, Sinnoh com o anel dourado e as asas, Unova com os cartões de luz, Kalos com os hexágonos e o VS e Alola com a tela dividida e o emblema. Os nocauteados aparecem apagados, a traço ou em silhueta, conforme a liga.
+
 ## 24/12/2026: Insígnias e ícones por estilo, posturas, amistosos, batalhas com status, save mais seguro, celular e modo sem internet
 
 - Ícones pequenos por estilo: os 66 símbolos que apareciam no texto, nos botões e na narração (espadas, troféu, cadeado, lupa, macho e fêmea...) agora são desenhados em cada estilo de tela, no lugar dos emojis do sistema.
