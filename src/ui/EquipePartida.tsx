@@ -13,7 +13,9 @@ export default function EquipePartida({ batalha, passo, lado, className }: { bat
   const idTreinador = useIdTreinador()
   const grade = useGradeCartoes('partida')
   const linha = batalha.linhas[passo]
-  const reveladosB = new Set(batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo))
+  // Numa partida assistida, os dois lados são de adversários.
+  const adversario = lado === 'b' || !!batalha.assistida
+  const revelados = new Set(batalha.linhas.slice(0, passo + 1).map((l) => l[lado].ativo))
   const info = batalha[lado]
   return (
     <Painel
@@ -35,14 +37,14 @@ export default function EquipePartida({ batalha, passo, lado, className }: { bat
                 emCampo ? 'cartao-campo bg-amber-500/10 border-amber-400/60 shadow-[0_0_12px_-4px_rgba(251,191,36,0.7)]' : 'bg-slate-900/60 border-slate-800'
               }`}
             >
-              {lado === 'b' && !reveladosB.has(i) ? (
+              {adversario && !revelados.has(i) ? (
                 <div className="flex items-center gap-2.5 text-sm font-extrabold text-slate-500">
                   <span className="w-14 h-14 rounded-full grid place-items-center bg-slate-800 border-2 border-slate-700 text-xl">?</span>
                   Ainda não entrou
                 </div>
               ) : (
                 <div className="flex-1 min-w-0">
-                  <CartaoPokemon p={pokemonNoPasso(p, linha[lado], i, passo)} semExp={lado === 'b'} />
+                  <CartaoPokemon p={pokemonNoPasso(p, linha[lado], i, passo)} semExp={adversario} />
                 </div>
               )}
             </div>

@@ -4,7 +4,7 @@ import { ehClara, useConfig } from '../../store/config'
 
 /** As linhas da lista; a que está em foco (mouse por cima ou clicada) é a da prévia, à direita. */
 export type Linha =
-  | 'treinador' | 'tema' | 'velocidade' | 'estiloTela' | 'cartao' | 'placar' | 'jogo' | 'dev'
+  | 'treinador' | 'tema' | 'velocidade' | 'estiloTela' | 'hudProprio' | 'cartao' | 'placar' | 'jogo' | 'dev'
   // Linhas do editor, quando o HUD em uso é do jogador.
   | 'hudNome' | 'hudCores' | 'hudBase' | 'hudMoldura' | 'hudFonte' | 'hudFundo' | 'hudSprites' | 'hudIcones' | 'hudIconesMenu'
 
@@ -26,7 +26,7 @@ export function LinhaConfig({ rotulo, foco, aoFocar, children }: { id: Linha; ro
       className={`linha-config ${foco ? 'linha-config-foco' : ''} relative min-h-[52px] flex flex-wrap items-center gap-x-3 rounded-lg border transition ${foco ? 'bg-slate-800/70 border-slate-600' : 'bg-slate-900/60 border-slate-800'}`}
     >
       <div
-        className={`self-stretch flex items-center w-full max-sm:py-2 sm:w-56 shrink-0 pl-4 pr-8 text-sm font-extrabold transition ${foco ? '' : 'text-forte'}`}
+        className={`self-stretch flex items-center w-full max-sm:py-2 sm:w-52 shrink-0 pl-4 pr-6 text-sm font-extrabold transition ${foco ? '' : 'text-forte'}`}
         style={foco ? { ...flamula, clipPath: 'polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%)', borderRadius: '8px 0 0 8px' } : undefined}
       >
         {rotulo}

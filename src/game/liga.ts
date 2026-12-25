@@ -9,6 +9,7 @@ import {
   aplicarResultadoEquipe, entrarNoElenco, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
+import { pendenciaDeDomingo } from './mundial'
 import { posturaDoTreinador } from './tatica'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
 import { darXpAoRival, ordemContra, pokemonDoResumo } from './elencoRival'
@@ -206,7 +207,8 @@ export function avancarOvos(s: EstadoJogo): string[] {
 export function partirExpedicao(s: EstadoJogo): Resultado {
   const exp = s.expedicao
   if (!exp) return falha('Você não está em expedição.')
-  if (s.adversarioSemanaId) return falha('Jogue a partida oficial de domingo antes de partir.')
+  const pendencia = pendenciaDeDomingo(s)
+  if (pendencia) return falha(pendencia)
   exp.partiu = true
   if (exp.trajeto?.length) return viajarPara(s, exp.trajeto[0])
   return ok(`Você partiu para ${exp.regiao}: escolha a primeira cidade.`)
@@ -216,7 +218,8 @@ export function partirExpedicao(s: EstadoJogo): Resultado {
 export function viajarPara(s: EstadoJogo, destino: string): Resultado {
   const exp = s.expedicao
   if (!exp) return falha('Você não está em expedição.')
-  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de viajar.')
+  const pendencia = pendenciaDeDomingo(s)
+  if (pendencia) return falha(pendencia)
   if (exp.dia >= DIAS_EXPEDICAO) return falha('Os dias da expedição acabaram (ela vai até sábado). Use CONTINUAR para voltar para casa.')
   const motivo = motivoDestino(s, exp.regiao, destino)
   if (motivo) return falha(motivo)

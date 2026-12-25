@@ -1,21 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Hud } from '../../data/huds'
-import { IDS_MENU } from '../../data/iconesHud'
-import { itemInfo } from '../../data/itens'
 import { formatarData } from '../../game/util'
 import { useConfig, VELOCIDADES_PARTIDA } from '../../store/config'
 import { useEstado } from '../../store/jogo'
 import CartaoPokemon from '../../ui/CartaoPokemon'
 import { Abas, Avatar, Botao, Painel } from '../../ui/componentes'
-import IconePintado from '../../ui/IconePintado'
-import IconePredio from '../../ui/IconePredio'
-import { ItemIcone } from '../../ui/itens'
 import { Confronto } from '../../ui/placares'
 import { batalhaDeAmostra, FUNDOS_PARTIDA, usePokemonDeAmostra } from '../../ui/amostras'
 import type { Linha } from './Linha'
-import { EMOJI_MENU } from './nomesIcones'
 import { FundoProprio, IconesProprios } from './HudProprio'
 import { DarPokemon } from './DarPokemon'
+import { TodosOsIcones } from './TodosOsIcones'
 
 /** O que cada linha mostra na prévia. */
 export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone }: {
@@ -29,6 +24,7 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
   const config = useConfig()
   const amostra = usePokemonDeAmostra()
   // O placar na prévia sempre no 6x6, para mostrar o estilo inteiro.
+  const [vista, setVista] = useState<'tela' | 'icones'>('tela')
   const batalha = useMemo(() => (foco === 'placar' ? batalhaDeAmostra(s, 6) : null), [foco, s])
 
   if (foco === 'treinador')
@@ -42,26 +38,15 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
   if (foco === 'velocidade') return <NarracaoDeAmostra key={config.velocidadePartida} ms={VELOCIDADES_PARTIDA[config.velocidadePartida]?.ms ?? 450} />
   if (foco === 'hudIconesMenu') return <IconesProprios hud={hud} aoEnviar={aoEnviarIcone} aoTirar={aoTirarIcone} />
   if (foco === 'hudFundo' && hud.fundo.tipo === 'imagem' && !hud.fundoCss) return <FundoProprio hud={hud} />
-  if (foco === 'estiloTela' || (foco.startsWith('hud') && foco !== 'hudIcones')) return <AmostraHud amostra={amostra} />
-  if (foco === 'hudIcones')
+  if (foco === 'estiloTela')
     return (
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-8 gap-2 place-items-center">
-          {(['pocao', 'superPocao', 'pokebola', 'greatBall', 'ultraBall', 'restos', 'faixaEscolhida', 'expShare'] as const).map((id) => (
-            <ItemIcone key={id} item={itemInfo(id)} tamanho={36} />
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-2 place-items-center">
-          {IDS_MENU.map((id) => (
-            <IconePintado key={id} id={id} emoji={EMOJI_MENU[id]} tamanho={32} classeEmoji="text-xl" />
-          ))}
-        </div>
-        <div className="flex justify-center gap-6">
-          <IconePredio predio="centro" tamanho={96} />
-          <IconePredio predio="mart" tamanho={96} />
-        </div>
+        <Abas abas={[{ id: 'tela' as const, rotulo: 'Tela' }, { id: 'icones' as const, rotulo: 'Ícones' }]} atual={vista} aoMudar={setVista} className="mx-auto" />
+        {vista === 'tela' ? <AmostraHud amostra={amostra} /> : <TodosOsIcones />}
       </div>
     )
+  if (foco === 'hudIcones') return <TodosOsIcones />
+  if (foco.startsWith('hud')) return <AmostraHud amostra={amostra} />
   if (foco === 'cartao')
     return (
       <div className="cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800">
@@ -70,11 +55,13 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
     )
   if (foco === 'placar' && batalha)
     return (
-      <div className="flex flex-col gap-2">
-        <Confronto batalha={batalha.batalha} passo={batalha.passo} fim={false} />
-        {config.estiloPartida === 'johto' && (
-          <CoresDoPlacar />
-        )}
+      // Inteiro dentro da prévia: limitado pela largura ou pela altura dela (os placares têm no mínimo 1,43 de largura por
+      // 1 de altura), descontadas as bolinhas de cor.
+      <div className="h-full flex flex-col items-center justify-center gap-3 lg:[container-type:size]">
+        <div className="w-full" style={{ maxWidth: `max(280px, calc((100cqh - ${config.estiloPartida === 'johto' ? 60 : 8}px) * 1.43))` }}>
+          <Confronto batalha={batalha.batalha} passo={batalha.passo} fim={false} />
+        </div>
+        {config.estiloPartida === 'johto' && <CoresDoPlacar />}
       </div>
     )
   if (foco === 'jogo' || foco === 'dev')

@@ -400,8 +400,10 @@ export interface Batalha {
   resumo: string[]
   /** Outras partidas da rodada (ranks próximos), que andam junto com esta na tela. */
   outras?: PartidaRodada[]
-  /** Confrontos do Torneio dos Mestres Oito entre os outros (na semana dele), por fase. */
-  mundial?: { titulo: string; partidas: PartidaRodada[] }[]
+  /** Confronto do Torneio dos Mestres Oito: ao sair, volta para a chave. */
+  torneio?: boolean
+  /** Partida entre dois rivais, que o jogador só assiste: nenhum dos lados é o dele. */
+  assistida?: boolean
   /** Número da rodada (a semana em que foi jogada). */
   rodada?: number
   /** Resultado curto mostrado no placar ao fim (ex.: "+₽ 610", "Prestígio +5"). */
@@ -477,8 +479,8 @@ export interface TorneioMundial {
   vivos: string[]
   /** 0 = quartas de final, 1 = semifinal, 2 = final. */
   fase: number
-  /** Os confrontos jogados; os entre rivais guardam a partida, para a tela mostrar. */
-  partidas: { fase: number; a: string; b: string; vencedor: string; detalhe?: PartidaRodada }[]
+  /** Os confrontos jogados, com os nocautes de cada lado (ausentes nos saves de antes das partidas uma por vez). */
+  partidas: { fase: number; a: string; b: string; vencedor: string; placar?: [number, number] }[]
   campeao?: string
 }
 

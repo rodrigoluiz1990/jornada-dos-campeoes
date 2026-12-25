@@ -3,7 +3,7 @@ import { gerarDesafiante, ginasioAtivo, recuperacaoSemanal, sortearChegadas } fr
 import type { EstadoJogo } from '../modelo'
 import { descansar } from '../tatica'
 import { recuperarHp } from '../pokemon'
-import { seguirMundial } from '../mundial'
+import { pendenciaDeDomingo } from '../mundial'
 import { jogarRodada } from '../rodada'
 import { formatarData, formatarDinheiro, novoId, somarDias } from '../util'
 import { type Resultado, ok, falha, enviarMensagem } from './base'
@@ -13,11 +13,10 @@ import { processarObra, fecharConvite, defesasDaSemana } from './ginasio'
 import { comecarExpedicao, voltarDaExpedicao } from './expedicao'
 
 export function avancarSemana(s: EstadoJogo): Resultado {
-  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes de avançar.')
+  const pendencia = pendenciaDeDomingo(s)
+  if (pendencia) return falha(pendencia)
   const defesa = defesasDaSemana(s)[0]
   if (defesa) return falha(`Defenda o ginásio contra ${defesa.nome} (${formatarData(defesa.data)}) antes de avançar.`)
-  // O Torneio dos Mestres Oito termina (sem o jogador na chave, ele é jogado agora).
-  seguirMundial(s)
   // Se o jogador não jogou nesta semana, a rodada dos rivais acontece agora.
   jogarRodada(s)
   // Os outros treinadores vivem a semana deles (expedições de segunda a sábado).
@@ -87,7 +86,8 @@ export function dataAtual(s: EstadoJogo): string {
 
 /** Avança os dias da semana até a próxima defesa agendada (depois da partida oficial). */
 export function avancarAteDefesa(s: EstadoJogo): Resultado {
-  if (s.adversarioSemanaId) return falha('Jogue a partida oficial da semana antes.')
+  const pendencia = pendenciaDeDomingo(s)
+  if (pendencia) return falha(pendencia)
   const proxima = defesasDaSemana(s)[0]
   if (!proxima) return falha('Nenhuma defesa marcada nesta semana.')
   const dias = Math.round((Date.parse(proxima.data) - Date.parse(s.data)) / 86400000)

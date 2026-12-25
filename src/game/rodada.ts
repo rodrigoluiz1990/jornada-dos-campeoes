@@ -1,8 +1,8 @@
 import { darXpAoRival, ordemContra, pokemonDoResumo, refazerEquipe, XP_OFICIAL, xpDosEventos } from './elencoRival'
-import { simularBatalha } from './batalha'
+import { simularBatalha, type ResultadoSimulacao } from './batalha'
 import { divisaoDoRank, nivelParaRank } from './divisao'
 import { posturaDoTreinador } from './tatica'
-import type { EstadoJogo, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
+import type { EstadoJogo, LadoBatalha, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
 
 // Rodada semanal do ranking: os rivais de cada classe se enfrentam aos pares (ranks próximos)
 // e o vencedor tira pontos do perdedor. A partida do jogador acontece na mesma rodada.
@@ -183,38 +183,41 @@ export function formatoDaSemana(s: EstadoJogo, rankRival: number): number {
  * Joga a partida entre dois rivais e passa os pontos (o ranking só é reordenado no fim da rodada). Os Pokémon dos dois
  * ganham a EXP dos nocautes que fizeram (vai para o histórico da partida).
  */
-export function jogarPartida(a: Rival, b: Rival, n: number): { partida: PartidaRodada; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
+export function jogarPartida(a: Rival, b: Rival, n: number): { partida: PartidaRodada; sim: ResultadoSimulacao; ladoA: LadoBatalha; ladoB: LadoBatalha; xpA: NonNullable<PartidaRival['xp']>; xpB: NonNullable<PartidaRival['xp']> } {
   // Cada um escolhe a ordem contra quem o outro costuma abrir (o mais forte dele).
   const lutamA = ordemContra(a.equipe, ordemContra(b.equipe)[0]).slice(0, n)
   const lutamB = ordemContra(b.equipe, ordemContra(a.equipe)[0]).slice(0, n)
-  const sim = simularBatalha(
-    { nome: a.nome, avatar: a.avatar, postura: posturaDoTreinador(a.id), equipe: lutamA.map(pokemonDoResumo) },
-    { nome: b.nome, avatar: b.avatar, postura: posturaDoTreinador(b.id), equipe: lutamB.map(pokemonDoResumo) },
-    { xpPorNocaute: (d) => d.nivel * XP_OFICIAL },
-  )
+  const ladoBatalha = (r: Rival, lutam: typeof lutamA): LadoBatalha => ({ nome: r.nome, avatar: r.avatar, rank: r.rank, postura: posturaDoTreinador(r.id), equipe: lutam.map(pokemonDoResumo) })
+  const [ladoA, ladoB] = [ladoBatalha(a, lutamA), ladoBatalha(b, lutamB)]
+  const sim = simularBatalha(ladoA, ladoB, { xpPorNocaute: (d) => d.nivel * XP_OFICIAL })
   const lado = (r: Rival, lutam: typeof lutamA) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: lutam.map((p) => p.dex) })
   const partida = { a: lado(a, lutamA), b: lado(b, lutamB), kos: nocautes(sim.linhas), vencedor: sim.vencedor, rankDepois: { a: a.rank, b: b.rank } }
   const [venc, perd] = sim.vencedor === 'a' ? [a, b] : [b, a]
   aplicarPontos(venc, perd)
   venc.dinheiro += premioPartida(true, perd.rank)
   perd.dinheiro += premioPartida(false, venc.rank)
-  return { partida, xpA: darXpAoRival(a, lutamA, xpDosEventos(sim.eventosA)), xpB: darXpAoRival(b, lutamB, sim.xpB) }
+  return { partida, sim, ladoA, ladoB, xpA: darXpAoRival(a, lutamA, xpDosEventos(sim.eventosA)), xpB: darXpAoRival(b, lutamB, sim.xpB) }
 }
 
 /**
- * Joga a rodada da semana entre os rivais (menos os que estão fora, como o adversário do jogador, e os do Torneio dos
- * Mestres Oito na última semana do ano) e reordena o ranking pelos pontos de uma vez, já com os da partida do jogador.
+ * Joga a rodada da semana entre os rivais (menos os que estão fora, como o adversário do jogador) e reordena o ranking
+ * pelos pontos de uma vez, já com os da partida do jogador. Na semana do Torneio dos Mestres Oito não há rodada: só as
+ * partidas dele, e o ranking muda quando ele termina.
  * Retorna as partidas mais próximas do rank do jogador, para mostrar na tela de partida.
  */
 export function jogarRodada(s: EstadoJogo, fora: string[] = []): PartidaRodada[] {
+  if (s.mundial?.semana === s.semana) {
+    s.rodadaSemana = s.semana
+    if (s.mundial.campeao) ordenarPorPontos(s)
+    return []
+  }
   if (s.rodadaSemana === s.semana) {
     ordenarPorPontos(s)
     return []
   }
   s.rodadaSemana = s.semana
   const rankJogador = s.jogador.rank
-  const noMundial = s.mundial?.semana === s.semana ? s.mundial.chave : []
-  const participantes = s.rivais.filter((r) => !fora.includes(r.id) && !noMundial.includes(r.id))
+  const participantes = s.rivais.filter((r) => !fora.includes(r.id))
   const porClasse = new Map<string, Rival[]>()
   for (const r of participantes) {
     const id = divisaoDoRank(r.rank).id

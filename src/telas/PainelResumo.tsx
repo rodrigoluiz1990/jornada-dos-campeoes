@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { adversarioDaSemana, dataAtual, titulares } from '../game/acoes'
+import { FASES_MUNDIAL, nomeDe, proximoConfronto } from '../game/mundial'
 import { RANK_LICENCA } from '../game/divisao'
 import { faixaPrestigio, ginasioAtivo, insigniasDaRegiao, instalacaoInfo } from '../game/ginasio'
 import { formatarData, formatarDinheiro } from '../game/util'
@@ -41,6 +42,7 @@ export default function PainelResumo() {
     })
   }
   const rival = adversarioDaSemana(s)
+  const doTorneio = rival ? null : proximoConfronto(s)
   const convites = s.convites.filter((c) => c.status === 'pendente')
   const exp = s.expedicao
   const g = s.ginasio
@@ -68,7 +70,7 @@ export default function PainelResumo() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel titulo="Próxima partida oficial" acoes={rival && <Botao onClick={() => ir('partida')}>⚔️ Iniciar partida</Botao>}>
+        <Painel titulo="Próxima partida oficial" acoes={rival ? <Botao onClick={() => ir('partida')}>⚔️ Iniciar partida</Botao> : doTorneio && <Botao onClick={() => ir('partida')}>🏆 Ver o torneio</Botao>}>
           {rival ? (
             // Mesmo padrão do cartão de desafiante: nome e insígnias, título, classe e rank, cidade e região; a equipe embaixo.
             <div>
@@ -99,6 +101,21 @@ export default function PainelResumo() {
               <div className="flex gap-0.5 mt-2">
                 {rival.equipe.map((p, i) => (
                   <SpriteFicha key={i} p={p} rival={rival} />
+                ))}
+              </div>
+            </div>
+          ) : doTorneio ? (
+            <div className="text-center">
+              <div className="text-xs font-bold text-amber-300">Torneio dos Mestres Oito — {FASES_MUNDIAL[doTorneio.fase]}</div>
+              <div className="flex items-start justify-center gap-4 mt-2">
+                {[doTorneio.a, doTorneio.b].map((id, i) => (
+                  <div key={id} className="contents">
+                    {i === 1 && <span className="self-center text-lg font-black italic text-rose-500">VS</span>}
+                    <div className="w-28">
+                      <Avatar src={s.rivais.find((r) => r.id === id)?.avatar ?? s.jogador.avatar} tamanho={72} treinador={id} className="mx-auto" />
+                      <div className="mt-1 text-sm font-extrabold text-forte truncate">{nomeDe(s, id)}</div>
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>

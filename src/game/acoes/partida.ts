@@ -6,24 +6,26 @@ import { CUSTO_LICENCA } from '../ginasio'
 import type { Batalha, BatalhaDoPokemon, EstadoJogo, EventoBatalha, LadoBatalha, LinhaBatalha, Pokemon } from '../modelo'
 import { cansar, CANSACO_POR_BATALHA, posturaDoTreinador } from '../tatica'
 import { evoluir, ganharXp } from '../pokemon'
-import { abrirMundial, confrontosDoMundial, FASES_MUNDIAL, jogadorNoMundial, marcarPartidaDoMundial, mundialDaSemana, participantesDoMundial, seguirMundial } from '../mundial'
+import { abrirMundial, jogadorNoMundial, marcarPartidaDoMundial, mundialDaSemana, placarDaBatalha, proximoConfronto, registrarConfrontoDoJogador, tituloDoConfronto } from '../mundial'
 import { aplicarPontos, formatoDaRodada, formatoDaSemana, formatoPartida, jogarRodada, ordenarPorPontos, premioPartida, registrarPartidaRival } from '../rodada'
 import { formatarDinheiro, novoId, sortear } from '../util'
 import { type Resultado, falha, enviarMensagem, movimentar, registrarEvento } from './base'
 import { titulares } from './elenco'
 import { agendarEvolucao } from './evolucao'
 
-/** Toda semana a Liga marca a partida oficial (obrigatória) contra um treinador de rank próximo. */
+/** Toda semana a Liga marca a partida oficial (obrigatória) contra um treinador de rank próximo (menos na do torneio). */
 export function marcarPartidaSemanal(s: EstadoJogo): void {
-  // Na última semana do ano, os 8 melhores jogam o Torneio dos Mestres Oito no lugar da partida da semana.
+  // Na última semana do ano só há o Torneio dos Mestres Oito: quem está fora da chave assiste.
   abrirMundial(s)
-  if (marcarPartidaDoMundial(s)) return
-  const noMundial = participantesDoMundial(s)
+  if (mundialDaSemana(s)) {
+    marcarPartidaDoMundial(s)
+    return
+  }
   const minha = divisaoDoRank(s.jogador.rank).id
-  const mesmos = s.rivais.filter((r) => divisaoDoRank(r.rank).id === minha && !noMundial.includes(r.id))
+  const mesmos = s.rivais.filter((r) => divisaoDoRank(r.rank).id === minha)
   // Prefere adversários próximos no ranking dentro da mesma divisão.
   const perto = [...mesmos].sort((a, b) => Math.abs(a.rank - s.jogador.rank) - Math.abs(b.rank - s.jogador.rank)).slice(0, 8)
-  const rival = sortear(perto.length > 0 ? perto : s.rivais.filter((r) => !noMundial.includes(r.id)))
+  const rival = sortear(perto.length > 0 ? perto : s.rivais)
   s.adversarioSemanaId = rival.id
   s.formatoSemana = formatoPartida(s.jogador.rank, rival.rank, formatoDaRodada(s))
   registrarEvento(s, `WCS vs ${rival.nome}`, 'oficial')
@@ -135,6 +137,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   if (!rival) return falha('A partida oficial desta semana já foi jogada.')
   if (!titulares(s).some((p) => p.hpAtual > 0)) return perderPorWO(s, rival.id, rival.nome)
   const mundial = jogadorNoMundial(s) ? mundialDaSemana(s) : null
+  const confronto = mundial && proximoConfronto(s)
 
   // Formato da semana: entram os N primeiros titulares com HP (e os N primeiros da equipe do rival).
   const n = formatoDaSemana(s, rival.rank)
@@ -166,7 +169,8 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const outras = jogarRodada(s, [rival.id])
   const xpRival = darXpAoRival(rival, lutamRival, sim.xpB)
   registrarPartidaRival(rival, { data: s.data, semana: s.semana, adversarioId: 'jogador', venceu: !venceu, rankAntes: rankRivalAntes, rank: rival.rank, xp: xpRival })
-  resumo.push(`📈 Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos}) • Rank: #${rankAntes} → #${s.jogador.rank}`)
+  // No torneio o ranking só muda no fim dele.
+  resumo.push(`📈 Pontos: ${venceu ? '+' : '−'}${pontos} (${s.jogador.pontos})${mundial ? '' : ` • Rank: #${rankAntes} → #${s.jogador.rank}`}`)
   ladoA.rankDepois = s.jogador.rank
   ladoB.rankDepois = rival.rank
   resumo.push(...aplicarResultadoEquipe(s, hpFinal, eventosFinal, historico))
@@ -183,8 +187,8 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   const batalha: Batalha = {
     id: novoId('bat'),
     contexto: 'oficial',
-    titulo: mundial
-      ? `Torneio dos Mestres Oito ${mundial.ano} — ${FASES_MUNDIAL[mundial.fase]} • 6x6`
+    titulo: mundial && confronto
+      ? tituloDoConfronto(mundial, confronto)
       : `Partida Oficial WCS — Semana ${s.semana} • ${n}x${n}${n === 6 ? ' (final do mundial)' : ''}`,
     data: s.data,
     a: ladoA,
@@ -195,6 +199,7 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
     outras,
     rodada: s.semana,
     destaque: `+${formatarDinheiro(ganho)}`,
+    ...(mundial && { torneio: true }),
   }
   registrarEvento(s, `${venceu ? 'Vitória' : 'Derrota'} vs ${rival.nome}`, 'oficial')
   s.historicoOficial.push({ data: s.data, rivalId: rival.id, venceu, wo: false, semana: s.semana, rankAntes, rank: s.jogador.rank })
@@ -202,14 +207,8 @@ export function jogarPartidaOficial(s: EstadoJogo): Batalha | Resultado {
   s.adversarioSemanaId = null
   s.formatoSemana = undefined
   s.ultimaBatalha = batalha
-  // No torneio, os outros confrontos da fase acontecem e, se você venceu, a próxima partida já fica marcada. Fora da
-  // chave, o torneio inteiro é jogado no domingo, junto com a sua partida. A tela mostra os confrontos.
-  const torneio = mundialDaSemana(s)
-  if (torneio && !torneio.campeao) {
-    const desde = mundial ? mundial.fase : 0
-    seguirMundial(s, mundial ? { venceu } : undefined)
-    batalha.mundial = confrontosDoMundial(torneio, desde)
-  }
+  // No torneio, a fase guarda o resultado; os outros confrontos vêm depois, um por vez.
+  if (mundial) registrarConfrontoDoJogador(s, venceu, placarDaBatalha(batalha))
   return batalha
 }
 
@@ -226,6 +225,6 @@ function perderPorWO(s: EstadoJogo, rivalId: string, rival: string): Resultado {
   registrarEvento(s, `Derrota por W.O. vs ${rival}`, 'oficial')
   const noMundial = jogadorNoMundial(s)
   s.adversarioSemanaId = null
-  if (noMundial) seguirMundial(s, { venceu: false })
+  if (noMundial) registrarConfrontoDoJogador(s, false)
   return falha(`Sem Pokémon em condições de lutar: derrota por W.O. para ${rival}.`)
 }

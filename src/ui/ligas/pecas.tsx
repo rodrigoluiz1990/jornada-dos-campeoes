@@ -19,7 +19,7 @@ export function Quadro({ c, caixa, fundo, className = '', resultado = '50%', pon
       {pontas}
       {c.fim && (
         <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 max-sm:scale-[.65] rounded-xl bg-slate-950 shadow-lg" style={{ top: resultado }}>
-          <PlacarFinal venceu={c.batalha.vencedor === 'a'} pontosA={c.pontos('a')} pontosB={c.pontos('b')} destaque={c.batalha.destaque} />
+          <PlacarFinal venceu={c.batalha.vencedor === 'a'} vencedor={c.batalha.assistida ? c.batalha[c.batalha.vencedor].nome : undefined} pontosA={c.pontos('a')} pontosB={c.pontos('b')} destaque={c.batalha.destaque} />
         </div>
       )}
     </div>

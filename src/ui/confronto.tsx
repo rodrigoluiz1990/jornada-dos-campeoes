@@ -2,11 +2,12 @@ import type { PartidaRodada } from '../game/modelo'
 import { useUi } from '../store/ui'
 import { Avatar, Painel, Sprite } from './componentes'
 
-/** Resultado no lugar do placar quando a batalha termina. O placar é de nocautes: quantos Pokémon cada lado derrubou. */
-export function PlacarFinal({ venceu, pontosA, pontosB, destaque }: { venceu: boolean; pontosA: number; pontosB: number; destaque?: string }) {
+/** Resultado no lugar do placar quando a batalha termina. O placar é de nocautes: quantos Pokémon cada lado derrubou.
+ * `vencedor`: o nome de quem venceu, nas partidas a que o jogador só assiste. */
+export function PlacarFinal({ venceu, vencedor, pontosA, pontosB, destaque }: { venceu: boolean; vencedor?: string; pontosA: number; pontosB: number; destaque?: string }) {
   return (
-    <div className={`h-[60px] w-full rounded-xl border-2 flex flex-col items-center justify-center leading-tight ${venceu ? 'border-emerald-500 bg-emerald-500/15' : 'border-rose-500 bg-rose-500/15'}`}>
-      <div className={`text-sm font-black uppercase ${venceu ? 'text-emerald-400' : 'text-rose-400'}`}>{venceu ? 'Vitória' : 'Derrota'}</div>
+    <div className={`h-[60px] w-full rounded-xl border-2 flex flex-col items-center justify-center leading-tight ${venceu || vencedor ? 'border-emerald-500 bg-emerald-500/15' : 'border-rose-500 bg-rose-500/15'}`}>
+      <div className={`max-w-full px-1 text-sm font-black uppercase truncate ${venceu || vencedor ? 'text-emerald-400' : 'text-rose-400'}`}>{vencedor ?? (venceu ? 'Vitória' : 'Derrota')}</div>
       <div className="text-xs font-black text-forte">
         {pontosA} × {pontosB}
       </div>

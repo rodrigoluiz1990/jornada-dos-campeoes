@@ -12,6 +12,8 @@ const PEQUENOS: Record<string, string> = {
   '💾': 'salvar', '✏': 'editar', '🖱': 'selecionar', '↶': 'desfazer', '🌿': 'decoracao', '🪴': 'decoracao', '🧱': 'pisos', '🪣': 'balde', '🖌': 'pincel',
   '🔒': 'cadeado', '✅': 'certo', '⬜': 'vazio', '🎨': 'paleta', '✋': 'cancelar', '🧰': 'ferramentas', '✕': 'fechar', '✖': 'fechar',
 }
+/** Os ids dos símbolos pequenos, sem repetir. */
+export const ICONES_PEQUENOS = [...new Set(Object.values(PEQUENOS))]
 const MENU: Record<string, string> = {
   '🏠': 'painel', '📋': 'elenco', '🏋': 'treinamento', '📅': 'calendario', '🏆': 'ranking', '🏛': 'ginasio', '🧭': 'expedicoes', '🏪': 'loja', '🎒': 'mochila', '💰': 'financas', '📱': 'rotom', '⚙': 'configuracoes', '📖': 'comoJogar',
 }

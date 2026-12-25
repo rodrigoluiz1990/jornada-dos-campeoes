@@ -9,6 +9,7 @@ import { infoPostura, POSTURAS, posturaDoTreinador, type Postura } from '../game
 import { formatarData, formatarDinheiro } from '../game/util'
 import type { Batalha, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
 import { FASES_MUNDIAL, jogadorNoMundial, mundialDaSemana } from '../game/mundial'
+import ChaveTorneio from '../ui/ChaveTorneio'
 import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
 import { useEstado, useJogo } from '../store/jogo'
@@ -68,6 +69,16 @@ function PrePartida() {
     )
   }
 
+  // Semana do torneio sem partida sua agora: a chave, com a próxima partida acesa (o botão do topo a começa).
+  const torneio = mundialDaSemana(s)
+  if (!rival && torneio)
+    return (
+      <>
+        <TituloTela titulo="Partida" />
+        <ChaveTorneio s={s} m={torneio} />
+      </>
+    )
+
   if (!rival) {
     // A partida desta semana já foi: se foi por W.O., diz isso (não houve batalha para assistir).
     const ultima = s.historicoOficial.at(-1)
@@ -93,6 +104,7 @@ function PrePartida() {
   // Como na partida: ele escala os N dele escolhendo a ordem contra o seu primeiro com HP.
   const primeiro = titulares(s).find((p) => p.hpAtual > 0)
   return (
+    <>
     <PreConfronto
       tipo={fase ? `Torneio dos Mestres Oito — ${fase}` : 'Partida Oficial WCS'}
       data={s.data}
@@ -101,6 +113,12 @@ function PrePartida() {
       mundial={fase}
       adversario={{ nome: rival.nome, avatar: rival.avatar, id: rival.id, rotulo: `Rank #${rival.rank}`, equipe: ordemContra(rival.equipe, primeiro).slice(0, n), candidatos: rival.equipe }}
     />
+    {fase && torneio && (
+      <div className="mt-4">
+        <ChaveTorneio s={s} m={torneio} />
+      </div>
+    )}
+    </>
   )
 }
 
@@ -496,15 +514,22 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
       <TituloTela
         titulo={batalha.titulo}
         acoes={
+          <div className="flex items-center gap-2">
+          {batalha.assistida && !fim && (
+            <Botao className="px-4 py-2.5 text-sm" onClick={() => setPasso(batalha.linhas.length - 1)}>
+              Pular
+            </Botao>
+          )}
           <Botao
             variante="sucesso"
             className="px-6 py-2.5 text-sm"
             disabled={!fim}
             title={fim ? undefined : 'A partida ainda está em andamento'}
-            onClick={() => ir(batalha.contexto === 'ginasio' ? 'ginasio' : batalha.contexto === 'liga' || batalha.contexto === 'selvagem' ? 'expedicoes' : 'painel')}
+            onClick={() => ir(batalha.torneio ? 'partida' : batalha.contexto === 'ginasio' ? 'ginasio' : batalha.contexto === 'liga' || batalha.contexto === 'selvagem' ? 'expedicoes' : 'painel')}
           >
             CONTINUAR ▶
           </Botao>
+          </div>
         }
       />
 
@@ -535,9 +560,6 @@ export function Narracao({ batalha }: { batalha: Batalha }) {
         />
       )}
 
-      {(batalha.mundial ?? []).map((f) => (
-        <OutrasPartidas key={f.titulo} titulo={`🏆 ${f.titulo}`} partidas={f.partidas} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />
-      ))}
       {batalha.outras && batalha.outras.length > 0 && <OutrasPartidas partidas={batalha.outras} rodada={batalha.rodada} progresso={fim ? 1 : passo / Math.max(1, batalha.linhas.length - 1)} />}
     </div>
   )

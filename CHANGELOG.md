@@ -2,6 +2,11 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: Torneio dos Mestres Oito uma partida por vez e prévias das Configurações
+
+- Torneio dos Mestres Oito: na semana dele não há outras partidas oficiais. Os sete confrontos acontecem um por vez, cada um com o placar, as equipes e a narração, e a chave mostra os resultados e a próxima partida. Fora da chave, você assiste a todos, e dá para pular cada partida.
+- Configurações: a prévia do placar ficou maior e mostra o placar inteiro; o Estilo de tela ganhou a aba Ícones, com todos os ícones do estilo por grupo (menu, itens, tipos, insígnias e símbolos); Criar HUD e Importar têm uma linha própria.
+
 ## 24/12/2026: Placares das ligas como no anime
 
 - Placares das oito ligas redesenhados como no anime: Indigo com as luzes e as barras inclinadas, Laranja com as duas colunas de quadros, Johto com a roda e as molduras encaixadas, Hoenn com a pista e o relógio, Sinnoh com o anel dourado e as asas, Unova com os cartões de luz, Kalos com os hexágonos e o VS e Alola com a tela dividida e o emblema. Os nocauteados aparecem apagados, a traço ou em silhueta, conforme a liga.

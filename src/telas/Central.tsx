@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
+import { nomeDe, proximoConfronto } from '../game/mundial'
 import { adversarioDaSemana, avancarAteDefesa, dataAtual, defesasDaSemana, defesasDeHoje, jogarAmistoso, jogarDefesa, titulares } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { partirExpedicao } from '../game/liga'
@@ -84,6 +85,12 @@ export default function Central() {
     const t = setTimeout(() => Object.values(CARREGAR).forEach((c) => void c().catch(() => undefined)), 800)
     return () => clearTimeout(t)
   }, [])
+  // Um clique duplo no botão de uma tela não aperta também o do topo na tela que acabou de abrir (o CONTINUAR do fim de
+  // uma partida do torneio fica no mesmo lugar do Iniciar partida da pré-partida seguinte).
+  const abriuEm = useRef(0)
+  useEffect(() => {
+    abriuEm.current = performance.now()
+  }, [tela, batalha])
   // Iniciar a partida oficial sem nenhum titular com HP é derrota por W.O.: pede confirmação antes.
   const [confirmarWo, setConfirmarWo] = useState(false)
   // A expedição acabou (fim dos dias, Encerrar ou a semana virou): volta para a Home.
@@ -126,14 +133,19 @@ export default function Central() {
 
   // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
   // A partida oficial vem antes; depois, a defesa do ginásio da semana (com a própria pré-partida).
+  // Semana do Torneio dos Mestres Oito: a próxima partida da chave, quando não é a sua.
+  const doTorneio = rival ? null : proximoConfronto(s)
+  const noTorneio = tela === 'partida' && doTorneio !== null && preDefesa === null && preAmistoso === null
   const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null && preAmistoso === null
   const noAmistoso = tela === 'partida' && preAmistoso !== null
   const naPreDefesa = tela === 'partida' && defesa !== undefined && preDefesa === defesa.id
   function continuar() {
+    if (performance.now() - abriuEm.current < 400) return
     if (noAmistoso) acao((e) => jogarAmistoso(e, preAmistoso.rival, preAmistoso.formato))
     else if (naPrePartida && !titulares(s).some((p) => p.hpAtual > 0)) setConfirmarWo(true)
     else if (naPrePartida) acaoPesada('jogarPartidaOficial')
-    else if (rival) ir('partida')
+    else if (noTorneio) acaoPesada('jogarConfrontoDoMundial')
+    else if (rival || doTorneio) ir('partida')
     else if (s.expedicao && !emViagem) acao(partirExpedicao)
     else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
     else if (defesa) prepararDefesa(defesa.id)
@@ -203,9 +215,9 @@ export default function Central() {
               className="flex-1 sm:flex-none min-w-0 h-11 sm:h-12 px-2 sm:px-6 py-0 text-xs sm:text-sm"
               onClick={continuar}
               disabled={ocupado}
-              title={noAmistoso ? 'Começar o amistoso' : naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao && !emViagem ? `Partir para ${s.expedicao.regiao}: segunda-feira, primeira cidade da viagem` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              title={noAmistoso ? 'Começar o amistoso' : naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : doTorneio ? `${nomeDe(s, doTorneio.a)} x ${nomeDe(s, doTorneio.b)}` : s.expedicao && !emViagem ? `Partir para ${s.expedicao.regiao}: segunda-feira, primeira cidade da viagem` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {noAmistoso ? '⚔️ Iniciar amistoso' : naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : s.expedicao && !emViagem ? `🧭 Partir para ${s.expedicao.regiao}` : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
+              {noAmistoso ? '⚔️ Iniciar amistoso' : naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : noTorneio ? '📺 Assistir partida' : doTorneio ? '🏆 Ver o torneio' : s.expedicao && !emViagem ? `🧭 Partir para ${s.expedicao.regiao}` : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
                 <span className="inline-flex items-center gap-1.5">
                   <IconePintado id="ginasio" emoji="🏛️" tamanho={24} /> Defender ginásio
                 </span>

@@ -13,8 +13,11 @@ import Unova from './ligas/Unova'
 
 function useCena(batalha: Batalha, passo: number, fim: boolean): Cena {
   const linha = batalha.linhas[passo]
-  // O adversário só é revelado quando entra em campo (com as trocas, a ordem pode mudar).
-  const reveladosB = useMemo(() => new Set(batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo)), [batalha, passo])
+  // O adversário só é revelado quando entra em campo (com as trocas, a ordem pode mudar); nas partidas assistidas, os dois.
+  const revelados = useMemo(() => {
+    const vistas = batalha.linhas.slice(0, passo + 1)
+    return { a: batalha.assistida ? new Set(vistas.map((l) => l.a.ativo)) : null, b: new Set(vistas.map((l) => l.b.ativo)) }
+  }, [batalha, passo])
   return {
     batalha,
     linha,
@@ -22,7 +25,7 @@ function useCena(batalha: Batalha, passo: number, fim: boolean): Cena {
     estado: (lado, i) => {
       if (i >= batalha[lado].equipe.length) return 'vazio'
       if (linha[lado].hp[i] === 0) return 'ko'
-      if (lado === 'b' && !reveladosB.has(i)) return 'oculto'
+      if (revelados[lado] && !revelados[lado].has(i)) return 'oculto'
       return linha[lado].ativo === i ? 'ativo' : 'normal'
     },
     vivos: (lado) => linha[lado].hp.filter((h) => h > 0).length,

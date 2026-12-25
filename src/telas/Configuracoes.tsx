@@ -86,7 +86,7 @@ export default function Configuracoes() {
   return (
     <>
       <TituloTela titulo="Configurações" subtitulo="O jogo é salvo automaticamente neste navegador a cada ação." />
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.04fr)_minmax(0,1fr)] gap-5">
         <div className="flex flex-col gap-1.5">
           <LinhaConfig {...linha('treinador')} rotulo="Treinador">
             <Avatar src={s.jogador.avatar} tamanho={34} />
@@ -95,6 +95,9 @@ export default function Configuracoes() {
 
           <LinhaConfig {...linha('estiloTela')} rotulo="Estilo de tela">
             <Opcoes foco={foco === 'estiloTela'} opcoes={todosHuds} atual={hud.id} aoMudar={(id) => config.definirHud(id)} />
+          </LinhaConfig>
+
+          <LinhaConfig {...linha('hudProprio')} rotulo="HUD próprio">
             <Botao onClick={criarHud} title="Criar um HUD a partir deste">Criar HUD</Botao>
             <label className="botao botao-secundario cursor-pointer px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
               Importar
@@ -248,8 +251,9 @@ export default function Configuracoes() {
         <div className="relative min-h-80">
         <div className="painel rounded-2xl p-4 flex flex-col lg:absolute lg:inset-0 overflow-y-auto">
           <div className="text-xs font-black uppercase tracking-wider text-slate-400 mb-1">Prévia</div>
-          <div className="flex-1 flex flex-col justify-center items-center">
-            <div className="w-full max-w-2xl">
+          {/* O placar usa a altura toda da prévia: ele se ajusta para caber inteiro, sem rolar. */}
+          <div className={`flex-1 flex flex-col items-center ${foco === 'placar' ? 'lg:min-h-0' : foco === 'estiloTela' || foco === 'hudIcones' ? '' : 'justify-center'}`}>
+            <div className={foco === 'placar' ? 'w-full lg:flex-1 lg:min-h-0' : 'w-full max-w-2xl'}>
               <Previa
                 foco={foco}
                 aoTrocarAvatar={() => setGaleria(true)}
