@@ -14,7 +14,7 @@ export const TIPO_EN: Record<Tipo, string> = {
   Aço: 'steel', Fada: 'fairy',
 }
 
-/** Ícone do tipo no estilo de tela: Pixel no formato do Black/White, 2D do Sword/Shield, 3D com os mesmos símbolos em relevo, Hisui num selo de laca (símbolos do Legends: Arceus) e Realista numa esfera de vidro com a matéria do tipo por dentro. */
+/** Ícone do tipo no estilo de tela: Pixel no formato do Black/White, 2D do Sword/Shield, 3D com os mesmos símbolos em relevo, Hisui num selo de laca (símbolos do Legends: Arceus) e Realista com um objeto de verdade (src/modelos/tipos.js). */
 export function tipoIconeUrl(tipo: Tipo, estilo: EstiloIcone): string {
   return `${import.meta.env.BASE_URL}tipos/${estilo}/${TIPO_EN[tipo]}.webp`
 }

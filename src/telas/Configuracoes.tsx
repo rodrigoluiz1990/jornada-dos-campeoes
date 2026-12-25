@@ -27,6 +27,11 @@ const TEMAS: { id: Tema; nome: string }[] = [
   { id: 'personalizado', nome: 'Personalizado' },
 ]
 
+const GIRO = [
+  { id: 1, nome: 'Ligado' },
+  { id: 0, nome: 'Desligado' },
+]
+
 export default function Configuracoes() {
   const s = useEstado()
   const definir = useJogo((j) => j.definir)
@@ -125,6 +130,12 @@ export default function Configuracoes() {
           <LinhaConfig {...linha('cartao')} rotulo="Cartão dos Pokémon">
             <Opcoes foco={foco === 'cartao'} opcoes={ESTILOS_CARTAO} atual={config.cartaoPokemon} aoMudar={(id) => config.definirCartaoPokemon(id)} />
           </LinhaConfig>
+
+          {config.iconesItens === 'realista' && (
+            <LinhaConfig {...linha('giro')} rotulo="Giro em 360°">
+              <Opcoes foco={foco === 'giro'} opcoes={GIRO} atual={config.giro360 ? 1 : 0} aoMudar={(v) => config.definirGiro360(v === 1)} />
+            </LinhaConfig>
+          )}
 
           <LinhaConfig {...linha('placar')} rotulo="Placar da partida">
             <Opcoes foco={foco === 'placar'} opcoes={ESTILOS_PARTIDA} atual={config.estiloPartida} aoMudar={(id) => config.definirEstiloPartida(id)} />

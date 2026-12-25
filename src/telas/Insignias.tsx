@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { LIGAS } from '../data/ligas'
 import { formatarData } from '../game/util'
 import { useEstadoFicha } from '../ui/estadoFicha'
-import { SetaRegiao } from '../ui/componentes'
+import { Insignia, SetaRegiao } from '../ui/componentes'
+import { JanelaModelo } from '../ui/Modelo3D'
+import { useGiro360 } from '../ui/useGiro360'
 import { useSetasTeclado } from '../ui/useSetasTeclado'
 import { Estojo, type VagaInsignia } from '../ui/Estojos'
 import { regiaoInicialInsignias } from '../ui/regiaoInsignias'
@@ -18,10 +20,13 @@ export default function Insignias({ regiao, aoFechar }: { regiao?: string; aoFec
   )
   const liga = LIGAS[indice]
   const [foco, setFoco] = useState<number | null>(null)
+  const [aberta, setAberta] = useState<number | null>(null)
+  const giro = useGiro360()
 
   function mudar(delta: number) {
     setIndice((i) => (i + delta + LIGAS.length) % LIGAS.length)
     setFoco(null)
+    setAberta(null)
   }
   useSetasTeclado(mudar)
   const completo = liga.ginasios.every((g) => s.insignias.some((i) => i.id === g.insignia.id))
@@ -30,13 +35,20 @@ export default function Insignias({ regiao, aoFechar }: { regiao?: string; aoFec
     nome: g.insignia.nome,
     conquistada: s.insignias.some((x) => x.id === g.insignia.id),
     focar: () => setFoco(i),
+    abrir: giro ? () => setAberta(i) : undefined,
   }))
 
+  const emDestaque = aberta != null ? liga.ginasios[aberta].insignia : null
   const g = foco != null ? liga.ginasios[foco] : null
   const c = g && s.insignias.find((x) => x.id === g.insignia.id)
 
   return (
     <div className="relative px-4 sm:px-14 pt-5 pb-2" onMouseLeave={() => setFoco(null)}>
+      {emDestaque && (
+        <JanelaModelo titulo={emDestaque.nome} tipo="insignia" id={emDestaque.id} aoFechar={() => setAberta(null)}>
+          <Insignia id={emDestaque.id} tamanho={300} />
+        </JanelaModelo>
+      )}
       {(['esquerda', 'direita'] as const).map((lado) => {
         const delta = lado === 'esquerda' ? -1 : 1
         return (

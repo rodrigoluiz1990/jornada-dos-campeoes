@@ -7,6 +7,8 @@ export interface VagaInsignia {
   nome: string
   conquistada: boolean
   focar: () => void
+  /** Ao clicar na insígnia conquistada (abre em destaque). */
+  abrir?: () => void
 }
 
 /** Estojo de insígnias com o formato de cada região, inspirado nos estojos do anime. */
@@ -23,7 +25,7 @@ function Peca({ v, tamanho }: { v: VagaInsignia; tamanho: number }) {
   return (
     <span
       onMouseEnter={v.focar}
-      onClick={v.focar}
+      onClick={() => (v.focar(), v.conquistada && v.abrir?.())}
       className={`inline-flex cursor-pointer transition hover:scale-110 ${v.conquistada ? 'drop-shadow-[0_2px_3px_#000a]' : 'opacity-[0.12] grayscale brightness-0 invert'}`}
     >
       <Insignia id={v.id} tamanho={tamanho} titulo={v.nome} />

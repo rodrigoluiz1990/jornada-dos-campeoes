@@ -11,6 +11,7 @@ import { golpesAprendidos, xpParaProximoNivel } from '../game/pokemon'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
 import { Botao, Modal, TipoTag, Vazio } from './componentes'
+import { TipoComModelo } from './Modelo3D'
 import { ImagemRecortada } from './caixaVisivel'
 import { FUNDO_DESTAQUE, FUNDO_PARTE_BAIXA } from './FichaComum'
 import { HexagonoStats } from './FichaInicial'
@@ -176,7 +177,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
                 <SimboloGenero p={p} className="inline-block !w-7 !h-7 align-[-2px]" />
               </span>
             </div>
-            <div className="flex items-center gap-1.5 mt-1.5">{p.tipos.map((t) => <TipoTag key={t} tipo={t} />)}</div>
+            <div className="flex items-center gap-1.5 mt-1.5">{p.tipos.map((t) => <TipoComModelo key={t} tipo={t} />)}</div>
           </div>
           <section>
             <Titulo>Evolução</Titulo>

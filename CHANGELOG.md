@@ -2,6 +2,11 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: Giro em 360°, insígnias e tipos do Realista em 3D
+
+- Realista: as 94 insígnias foram refeitas em metal, esmalte, pedra e gema, e os 18 tipos viraram objetos de verdade (o Sombrio é a lua, o Água uma gota, o Dragão a cabeça de um dragão).
+- Giro em 360°: no Realista, clicar numa insígnia do estojo, abrir uma mega pedra ou clicar no tipo na ficha do Pokémon mostra o modelo em 3D, que gira sozinho e com o arraste. Liga e desliga em Configurações.
+
 ## 25/12/2026: Decisões na partida, trocas com treinadores e mega pedras de vidro
 
 - Decisões na partida: a cada nocaute a narração para e você escolhe quem entra, muda a postura ou usa um item de cura da mochila (um por partida, nenhum nos amistosos). Em Configurações, "Nos nocautes" troca entre Parar e Sempre continuar.

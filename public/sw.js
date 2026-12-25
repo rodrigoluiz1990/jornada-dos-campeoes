@@ -75,6 +75,6 @@ self.addEventListener('fetch', (e) => {
   } else if (url.origin === self.location.origin && request.url.startsWith(self.registration.scope)) {
     if (request.mode === 'navigate') e.respondWith(pagina(e))
     else if (url.pathname.includes('/assets/')) e.respondWith(guardadoPrimeiro(e, 'codigo', () => fetch(request)))
-    else if (/\.(webp|png|svg|jpg|gif)$/.test(url.pathname)) e.respondWith(guardadoEAtualiza(e, 'imagens'))
+    else if (/\.(webp|png|svg|jpg|gif)$/.test(url.pathname) || url.pathname.includes('/modelos/')) e.respondWith(guardadoEAtualiza(e, 'imagens'))
   }
 })

@@ -33,6 +33,9 @@ interface StoreConfig {
   /** Nos nocautes da sua partida: parar para você decidir (quem entra, postura, item) ou seguir sozinha. */
   decisoesPartida: DecisoesPartida
   definirDecisoesPartida: (d: DecisoesPartida) => void
+  /** No Realista, insígnias, mega pedras e tipos abertos em destaque viram modelos 3D que giram. */
+  giro360: boolean
+  definirGiro360: (g: boolean) => void
   estiloPartida: EstiloPartida
   definirEstiloPartida: (e: EstiloPartida) => void
   /** Cor de fundo do placar da partida (hex); vazio segue o tema. */
@@ -82,6 +85,8 @@ export const useConfig = create<StoreConfig>()(
       definirVelocidadePartida: (velocidadePartida) => set({ velocidadePartida }),
       decisoesPartida: 'parar',
       definirDecisoesPartida: (decisoesPartida) => set({ decisoesPartida }),
+      giro360: true,
+      definirGiro360: (giro360) => set({ giro360 }),
       estiloPartida: 'johto',
       definirEstiloPartida: (estiloPartida) => set({ estiloPartida }),
       fundoPartida: '',

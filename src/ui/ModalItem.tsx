@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { itemIcone, type ItemInfo } from '../data/itens'
+import { itemIcone, megapedraSegurada, type ItemInfo } from '../data/itens'
 import { useConfig } from '../store/config'
 import { Modal } from './componentes'
 import { FUNDO_DESTAQUE } from './FichaComum'
 import { ItemIcone } from './itens'
+import { Modelo3D } from './Modelo3D'
 
 /**
  * Modal de um item no estilo das fichas do treinador e do Pokémon: sem a barra de título, o ícone grande à esquerda e,
@@ -18,7 +19,13 @@ export default function ModalItem({ item, aoFechar, extra, children }: { item: I
       <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-5 p-5 text-white transition-[background] duration-300" style={{ background: cor ? fundoDaCor(cor) : FUNDO_DESTAQUE }}>
         <div className="grid place-items-center">
           <span className="w-44 h-44 rounded-full grid place-items-center bg-black/25 border border-white/10 shadow-[inset_0_0_30px_#0006]">
-            <ItemIcone item={item} tamanho={128} />
+            {megapedraSegurada(item.id) ? (
+              <Modelo3D tipo="mega" id={item.sprite} tamanho={140}>
+                <ItemIcone item={item} tamanho={128} />
+              </Modelo3D>
+            ) : (
+              <ItemIcone item={item} tamanho={128} />
+            )}
           </span>
         </div>
         <div className="min-w-0 flex flex-col gap-2">

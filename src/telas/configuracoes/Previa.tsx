@@ -7,6 +7,8 @@ import CartaoPokemon from '../../ui/CartaoPokemon'
 import { Abas, Avatar, Botao, Painel } from '../../ui/componentes'
 import { Confronto } from '../../ui/placares'
 import { batalhaDeAmostra, FUNDOS_PARTIDA, usePokemonDeAmostra } from '../../ui/amostras'
+import { Insignia } from '../../ui/componentes'
+import { Modelo3D } from '../../ui/Modelo3D'
 import { SeletorPostura } from '../../ui/postura'
 import type { Linha } from './Linha'
 import { FundoProprio, IconesProprios } from './HudProprio'
@@ -53,6 +55,14 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
     return (
       <div className="cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800">
         <CartaoPokemon p={amostra} />
+      </div>
+    )
+  if (foco === 'giro')
+    return (
+      <div className="flex justify-center py-4">
+        <Modelo3D tipo="insignia" id="rainbow_badge" tamanho={260}>
+          <Insignia id="rainbow_badge" tamanho={260} />
+        </Modelo3D>
       </div>
     )
   if (foco === 'placar' && batalha)
