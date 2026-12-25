@@ -2,6 +2,11 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: Centro Pokémon e Poké Mart do Hisui
+
+- Configurações: o HUD próprio foi para o fim da lista, com o editor logo abaixo, e a aba Ícones mostra um TM de cada tipo.
+- Hisui: o Centro Pokémon virou a barraca do acampamento do Time Galáxia e o Poké Mart, a carroça de mercadorias do Ginkgo Guild, como no Legends: Arceus.
+
 ## 25/12/2026: Torneio dos Mestres Oito uma partida por vez e prévias das Configurações
 
 - Torneio dos Mestres Oito: na semana dele não há outras partidas oficiais. Os sete confrontos acontecem um por vez, cada um com o placar, as equipes e a narração, e a chave mostra os resultados e a próxima partida. Fora da chave, você assiste a todos, e dá para pular cada partida.

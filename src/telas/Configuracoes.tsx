@@ -97,16 +97,6 @@ export default function Configuracoes() {
             <Opcoes foco={foco === 'estiloTela'} opcoes={todosHuds} atual={hud.id} aoMudar={(id) => config.definirHud(id)} />
           </LinhaConfig>
 
-          <LinhaConfig {...linha('hudProprio')} rotulo="HUD próprio">
-            <Botao onClick={criarHud} title="Criar um HUD a partir deste">Criar HUD</Botao>
-            <label className="botao botao-secundario cursor-pointer px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
-              Importar
-              <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => (void importar(e.target.files?.[0]), (e.target.value = ''))} />
-            </label>
-            {editavel && <Botao onClick={() => void exportarHud(hud)}>Exportar</Botao>}
-            {editavel && <Botao variante="perigo" onClick={() => void excluirHud()}>Excluir</Botao>}
-          </LinhaConfig>
-
           {hud.id === HUD_REALISTA && (
             <LinhaConfig {...linha('tema')} rotulo="Fundo do jogo">
               <Opcoes foco={foco === 'tema'} opcoes={TEMAS} atual={config.tema} aoMudar={(id) => config.definirTema(id)} />
@@ -118,6 +108,60 @@ export default function Configuracoes() {
               )}
             </LinhaConfig>
           )}
+
+          <LinhaConfig {...linha('velocidade')} rotulo="Velocidade da narração">
+            <Opcoes
+              foco={foco === 'velocidade'}
+              opcoes={VELOCIDADES_PARTIDA.map((v, i) => ({ id: i, nome: v.rotulo }))}
+              atual={config.velocidadePartida}
+              aoMudar={(i) => config.definirVelocidadePartida(i)}
+            />
+          </LinhaConfig>
+
+          <LinhaConfig {...linha('cartao')} rotulo="Cartão dos Pokémon">
+            <Opcoes foco={foco === 'cartao'} opcoes={ESTILOS_CARTAO} atual={config.cartaoPokemon} aoMudar={(id) => config.definirCartaoPokemon(id)} />
+          </LinhaConfig>
+
+          <LinhaConfig {...linha('placar')} rotulo="Placar da partida">
+            <Opcoes foco={foco === 'placar'} opcoes={ESTILOS_PARTIDA} atual={config.estiloPartida} aoMudar={(id) => config.definirEstiloPartida(id)} />
+          </LinhaConfig>
+
+          <LinhaConfig {...linha('jogo')} rotulo="Jogo">
+            <Botao variante="sucesso" onClick={() => void exportarSave(s)}>Exportar save</Botao>
+            <Botao onClick={() => setManual(true)}>Como Jogar</Botao>
+            <Botao onClick={sairDoJogo}>Voltar ao início</Botao>
+            <Botao variante="perigo" onClick={apagar}>Apagar jogo</Botao>
+          </LinhaConfig>
+
+          {import.meta.env.DEV && (
+            <LinhaConfig {...linha('dev')} rotulo="Testes (dev)">
+              <Botao onClick={() => acao((e) => movimentar(e, 10000, 'Teste: dinheiro extra', 'treinador'))}>+ ₽ 10.000</Botao>
+              <Botao
+                onClick={() =>
+                  acao((e) => {
+                    const alvo = e.rivais.find((r) => r.rank === RANK_LICENCA)
+                    if (alvo && e.jogador.pontos <= alvo.pontos) e.jogador.pontos = alvo.pontos + 1
+                    ordenarPorPontos(e)
+                  })
+                }
+              >
+                Rank #{RANK_LICENCA}
+              </Botao>
+              <Botao onClick={() => acao((e) => void (e.ginasio.prestigio += 50))}>+50 prestígio</Botao>
+              <Botao onClick={() => acao((e) => e.equipe.forEach((p) => (p.hpAtual = p.stats.hp)))}>Curar todos</Botao>
+            </LinhaConfig>
+          )}
+
+          {/* O HUD do jogador fica no fim da lista, com as linhas do editor logo abaixo. */}
+          <LinhaConfig {...linha('hudProprio')} rotulo="HUD próprio">
+            <Botao onClick={criarHud} title="Criar um HUD a partir deste">Criar HUD</Botao>
+            <label className="botao botao-secundario cursor-pointer px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700">
+              Importar
+              <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => (void importar(e.target.files?.[0]), (e.target.value = ''))} />
+            </label>
+            {editavel && <Botao onClick={() => void exportarHud(hud)}>Exportar</Botao>}
+            {editavel && <Botao variante="perigo" onClick={() => void excluirHud()}>Excluir</Botao>}
+          </LinhaConfig>
 
           {editavel && (
             <>
@@ -200,49 +244,6 @@ export default function Configuracoes() {
                 </span>
               </LinhaConfig>
             </>
-          )}
-
-          <LinhaConfig {...linha('velocidade')} rotulo="Velocidade da narração">
-            <Opcoes
-              foco={foco === 'velocidade'}
-              opcoes={VELOCIDADES_PARTIDA.map((v, i) => ({ id: i, nome: v.rotulo }))}
-              atual={config.velocidadePartida}
-              aoMudar={(i) => config.definirVelocidadePartida(i)}
-            />
-          </LinhaConfig>
-
-          <LinhaConfig {...linha('cartao')} rotulo="Cartão dos Pokémon">
-            <Opcoes foco={foco === 'cartao'} opcoes={ESTILOS_CARTAO} atual={config.cartaoPokemon} aoMudar={(id) => config.definirCartaoPokemon(id)} />
-          </LinhaConfig>
-
-          <LinhaConfig {...linha('placar')} rotulo="Placar da partida">
-            <Opcoes foco={foco === 'placar'} opcoes={ESTILOS_PARTIDA} atual={config.estiloPartida} aoMudar={(id) => config.definirEstiloPartida(id)} />
-          </LinhaConfig>
-
-          <LinhaConfig {...linha('jogo')} rotulo="Jogo">
-            <Botao variante="sucesso" onClick={() => void exportarSave(s)}>Exportar save</Botao>
-            <Botao onClick={() => setManual(true)}>Como Jogar</Botao>
-            <Botao onClick={sairDoJogo}>Voltar ao início</Botao>
-            <Botao variante="perigo" onClick={apagar}>Apagar jogo</Botao>
-          </LinhaConfig>
-
-          {import.meta.env.DEV && (
-            <LinhaConfig {...linha('dev')} rotulo="Testes (dev)">
-              <Botao onClick={() => acao((e) => movimentar(e, 10000, 'Teste: dinheiro extra', 'treinador'))}>+ ₽ 10.000</Botao>
-              <Botao
-                onClick={() =>
-                  acao((e) => {
-                    const alvo = e.rivais.find((r) => r.rank === RANK_LICENCA)
-                    if (alvo && e.jogador.pontos <= alvo.pontos) e.jogador.pontos = alvo.pontos + 1
-                    ordenarPorPontos(e)
-                  })
-                }
-              >
-                Rank #{RANK_LICENCA}
-              </Botao>
-              <Botao onClick={() => acao((e) => void (e.ginasio.prestigio += 50))}>+50 prestígio</Botao>
-              <Botao onClick={() => acao((e) => e.equipe.forEach((p) => (p.hpAtual = p.stats.hp)))}>Curar todos</Botao>
-            </LinhaConfig>
           )}
         </div>
 

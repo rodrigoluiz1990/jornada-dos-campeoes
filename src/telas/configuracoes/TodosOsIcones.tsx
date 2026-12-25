@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { IDS_ABAS, IDS_MENU } from '../../data/iconesHud'
 import { ICONES_PEQUENOS } from '../../data/iconesTexto'
 import { INSIGNIAS } from '../../data/insignias'
-import { CATEGORIAS_ITEM, ITENS } from '../../data/itens'
+import { CATEGORIAS_ITEM, golpeDoTm, ITENS, type CategoriaItem, type ItemInfo } from '../../data/itens'
 import { TIPOS } from '../../data/tipos'
 import { Abas, Insignia, TipoTag } from '../../ui/componentes'
 import IconePintado from '../../ui/IconePintado'
@@ -10,6 +10,16 @@ import IconePredio from '../../ui/IconePredio'
 import IconeTexto from '../../ui/IconeTexto'
 import { ItemIcone } from '../../ui/itens'
 import { EMOJI_MENU, NOME_ICONE } from './nomesIcones'
+
+/** Os itens de uma categoria; dos TMs, um por tipo, porque todos os do mesmo tipo têm o mesmo ícone. */
+const itensDa = (categoria: CategoriaItem): { item: ItemInfo; nome: string }[] => {
+  const lista = ITENS.filter((i) => i.categoria === categoria)
+  if (categoria !== 'tm') return lista.map((item) => ({ item, nome: item.nome }))
+  return TIPOS.flatMap((tipo) => {
+    const item = lista.find((i) => golpeDoTm(i.id).tipo === tipo)
+    return item ? [{ item, nome: `TM ${tipo}` }] : []
+  })
+}
 
 type Grupo = 'telas' | 'itens' | 'tipos' | 'insignias' | 'simbolos'
 const GRUPOS: { id: Grupo; rotulo: string }[] = [
@@ -56,9 +66,9 @@ export function TodosOsIcones() {
       {grupo === 'itens' &&
         CATEGORIAS_ITEM.map((cat) => (
           <Bloco key={cat.id} titulo={cat.nome}>
-            {ITENS.filter((i) => i.categoria === cat.id).map((i) => (
-              <span key={i.id} title={i.nome}>
-                <ItemIcone item={i} tamanho={40} />
+            {itensDa(cat.id).map(({ item, nome }) => (
+              <span key={item.id} title={nome}>
+                <ItemIcone item={item} tamanho={40} />
               </span>
             ))}
           </Bloco>

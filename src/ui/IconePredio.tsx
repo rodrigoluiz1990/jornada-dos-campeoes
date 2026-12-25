@@ -2,7 +2,7 @@ import { useConfig } from '../store/config'
 
 /**
  * Prédio do Centro Pokémon ou do Poké Mart no estilo dos ícones escolhido nas Configurações (public/<predio>/<estilo>.webp),
- * os dois da mesma época: Game Boy no Pixel art, GBA no 2D, DS no 3D e os modernos no Hisui e no Realista.
+ * os dois da mesma época: Game Boy no Pixel art, GBA no 2D, DS no 3D e o moderno no Realista. No Hisui, a barraca do acampamento e a carroça do Ginkgo Guild.
  */
 export default function IconePredio({ predio, tamanho, className = '' }: { predio: 'centro' | 'mart'; tamanho: number; className?: string }) {
   const estilo = useConfig((c) => c.iconesItens)
