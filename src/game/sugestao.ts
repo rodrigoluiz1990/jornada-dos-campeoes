@@ -3,6 +3,7 @@ import { golpe } from '../data/golpes'
 import { ITENS, type ItemInfo } from '../data/itens'
 import { efetividade, type Tipo } from '../data/tipos'
 import type { Pokemon, PokemonResumo } from './modelo'
+import { vigor } from './tatica'
 
 /**
  * Sugestões da pré-partida: quais Pokémon do elenco escalar contra a equipe adversária e que item cada um deve segurar.
@@ -38,7 +39,8 @@ export function avaliarContra(p: Pokemon, adversarios: PokemonResumo[]): Sugesta
   const n = Math.max(1, adversarios.length)
   const nivelDeles = adversarios.reduce((t, a) => t + a.nivel, 0) / n
   // Os tipos pesam mais: 5 níveis de diferença ou 100 de stats base valem uma vantagem de tipo.
-  const nota = tipos / n + (p.nivel - nivelDeles) / 5 + (totalBase(especie(p.dex).base) - 500) / 100
+  // O cansaço também conta: um exausto rende como se tivesse uns níveis a menos.
+  const nota = (vigor(p) - 1) * 10 + tipos / n + (p.nivel - nivelDeles) / 5 + (totalBase(especie(p.dex).base) - 500) / 100
   return { p, nota, forteContra, fracoContra }
 }
 

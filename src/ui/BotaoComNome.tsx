@@ -12,7 +12,7 @@ const ENCAIXE = 16
  * abertura da janelinha seguem a moldura do estilo de tela (index.css, .janelinha). No toque ela não abre.
  */
 export default function BotaoComNome({ nome, onClick, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { nome: string }) {
-  const botao = useRef<HTMLButtonElement>(null)
+  const [botao, setBotao] = useState<HTMLButtonElement | null>(null)
   const [fase, setFase] = useState<'fora' | 'aberta' | 'fechando'>('fora')
   const abrir = () => setFase('aberta')
   const fechar = () => setFase((f) => (f === 'fora' ? f : 'fechando'))
@@ -26,7 +26,7 @@ export default function BotaoComNome({ nome, onClick, ...props }: ButtonHTMLAttr
   return (
     <>
       <button
-        ref={botao}
+        ref={setBotao}
         type="button"
         {...props}
         onPointerEnter={(e) => e.pointerType === 'mouse' && abrir()}
@@ -38,16 +38,14 @@ export default function BotaoComNome({ nome, onClick, ...props }: ButtonHTMLAttr
           onClick?.(e)
         }}
       />
-      {fase !== 'fora' && botao.current && createPortal(<Janelinha nome={nome} alvo={botao.current} aberta={fase === 'aberta'} />, document.body)}
+      {fase !== 'fora' && botao && createPortal(<Janelinha nome={nome} alvo={botao} aberta={fase === 'aberta'} />, document.body)}
     </>
   )
 }
 
 function Janelinha({ nome, alvo, aberta }: { nome: string; alvo: HTMLElement; aberta: boolean }) {
   const caixa = useRef<HTMLDivElement>(null)
-  const [medida, setMedida] = useState(false)
-
-  // Posiciona fechada e só então abre (é o que dispara a animação). Enquanto existir, acompanha o item a cada quadro:
+  // Posiciona fechada e só então abre (é o que dispara a animação; por isso direto no elemento). Enquanto existir, acompanha o item a cada quadro:
   // a janelinha fica presa à tela, e o item se move quando a lista rola ou muda de tamanho.
   useLayoutEffect(() => {
     const el = caixa.current!
@@ -64,15 +62,18 @@ function Janelinha({ nome, alvo, aberta }: { nome: string; alvo: HTMLElement; ab
       quadro = requestAnimationFrame(posicionar)
     }
     posicionar()
-    setMedida(true)
     return () => cancelAnimationFrame(quadro)
   }, [alvo])
+  useLayoutEffect(() => {
+    const el = caixa.current!
+    void el.offsetWidth
+    el.dataset.aberta = String(aberta)
+  }, [aberta])
 
   return (
     <div
       ref={caixa}
       aria-hidden
-      data-aberta={medida && aberta}
       className="janelinha"
     >
       <span className="janelinha-folha" />

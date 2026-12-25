@@ -1,3 +1,4 @@
+import { descreverEfeito } from './efeitos'
 import { especie } from './especies'
 import { MEGAPEDRAS, PEDRAS_EVOLUCAO } from './evolucao'
 import { golpe, NOME_CATEGORIA, PODER_VARIAVEL, TMS, type Golpe } from './golpes'
@@ -106,6 +107,8 @@ export function descreverGolpe(g: Golpe): string {
   const partes = [g.tipo, NOME_CATEGORIA[g.categoria]]
   if (g.categoria !== 'status') partes.push(`poder ${g.poder || 'variável'}`)
   partes.push(g.precisao ? `precisão ${g.precisao}%` : 'não erra')
+  const efeito = descreverEfeito(g.id)
+  if (efeito) partes.push(efeito)
   return partes.join(', ')
 }
 

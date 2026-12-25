@@ -4,7 +4,7 @@ import type { Pokemon } from '../game/modelo'
 import { useEstado } from '../store/jogo'
 import { Botao, Modal, Vazio } from './componentes'
 import { ItemIcone } from './itens'
-import { useUsarItem } from './usarItem'
+import { useUsarItem } from './useUsarItem'
 
 /** Itens de batalha da mochila para o Pokémon segurar. */
 export function EscolherItem({ p, aoEquipar }: { p: Pokemon; aoEquipar: () => void }) {

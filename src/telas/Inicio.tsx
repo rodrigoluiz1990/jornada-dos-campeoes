@@ -1,15 +1,17 @@
-import { useRef, useState } from 'react'
-import { migrarSave } from '../game/migracao'
+import { lazy, Suspense, useRef, useState } from 'react'
 import type { PartidaRival } from '../game/modelo'
 import { importarHistorico } from '../store/historico'
+import { baixarSaveComProblema } from '../store/exportar'
 import { useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
-import ComoJogar from '../ui/ComoJogar'
 import { Botao, Modal } from '../ui/componentes'
-import SeletorTema, { SeletorEstiloPartida, SeletorFundoPartida, SeletorVelocidade } from '../ui/SeletorTema'
+
+const ComoJogar = lazy(() => import('../ui/ComoJogar'))
+const ConfiguracoesIniciais = lazy(() => import('../ui/ConfiguracoesIniciais'))
 
 export default function Inicio() {
   const jogo = useJogo((s) => s.jogo)
+  const comProblema = useJogo((s) => s.comProblema)
   const definir = useJogo((s) => s.definir)
   const { entrarNoJogo, irInicio, avisar } = useUi()
   const arquivo = useRef<HTMLInputElement>(null)
@@ -20,6 +22,7 @@ export default function Inicio() {
       .then(async (txt) => {
         // O histórico das batalhas dos treinadores vem junto no arquivo e volta para o banco do navegador.
         const { historico, ...dados } = JSON.parse(txt) as { historico?: Record<string, PartidaRival[]> }
+        const { migrarSave } = await import('../game/migracao')
         const jogo = migrarSave(dados)
         if (historico) await importarHistorico(jogo.idJogo!, historico)
         definir(jogo)
@@ -38,6 +41,15 @@ export default function Inicio() {
             <h1 className="sr-only">Pokémon: Jornada dos Campeões</h1>
             <p className="text-sm text-slate-400">Suba no ranking mundial, administre seu elenco e construa o seu próprio ginásio.</p>
           </div>
+
+          {comProblema && (
+            <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 space-y-3">
+              <p className="text-sm font-bold text-amber-300">Não foi possível abrir o seu jogo salvo. Ele continua guardado neste navegador: baixe uma cópia antes de começar outro.</p>
+              <Botao className="w-full py-2.5 text-sm" onClick={() => baixarSaveComProblema(comProblema)}>
+                Baixar o save
+              </Botao>
+            </div>
+          )}
 
           <div className="space-y-3">
             {jogo && (
@@ -75,19 +87,16 @@ export default function Inicio() {
 
       {modal === 'manual' && (
         <Modal titulo="📖 Como Jogar" aoFechar={() => setModal(null)}>
-          <ComoJogar />
+          <Suspense>
+            <ComoJogar />
+          </Suspense>
         </Modal>
       )}
       {modal === 'config' && (
         <Modal titulo="⚙️ Configurações" aoFechar={() => setModal(null)} largura="max-w-xl">
-          <p className="text-xs text-slate-400 mb-3">Fundo do jogo:</p>
-          <SeletorTema />
-          <p className="text-xs text-slate-400 mt-4 mb-2">Velocidade da narração das partidas:</p>
-          <SeletorVelocidade />
-          <p className="text-xs text-slate-400 mt-4 mb-2">Estilo da tela de partida:</p>
-          <SeletorEstiloPartida />
-          <p className="text-xs text-slate-400 mt-4 mb-2">Cor de fundo do placar:</p>
-          <SeletorFundoPartida />
+          <Suspense>
+            <ConfiguracoesIniciais />
+          </Suspense>
         </Modal>
       )}
     </main>

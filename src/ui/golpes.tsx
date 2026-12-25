@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { descreverEfeito } from '../data/efeitos'
 import { aprendizado, golpe, NOME_CATEGORIA, type Golpe } from '../data/golpes'
 import { tmDoGolpe } from '../data/itens'
 import { TipoTag } from './componentes'
@@ -6,19 +7,19 @@ import { TipoTag } from './componentes'
 /** Uma linha de golpe: tipo, nome, categoria, poder e precisão, com um espaço à direita para status ou botão. */
 export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; antes?: ReactNode; depois?: ReactNode; apagado?: boolean }) {
   return (
-    <li className={`flex items-center gap-2 text-xs py-1 ${apagado ? 'opacity-45' : ''}`}>
+    <li className={`linha-golpe flex items-center gap-2 text-xs py-1 ${apagado ? 'opacity-45' : ''}`}>
       {antes}
       <span className="w-[84px] shrink-0 flex justify-center">
         <TipoTag tipo={g.tipo} larguraFixa />
       </span>
-      <span className="font-bold text-forte flex-1 min-w-12 truncate" title={g.nome}>
+      <span className="font-bold text-forte flex-1 min-w-12 truncate" title={[g.nome, descreverEfeito(g.id) ?? (g.categoria === 'status' ? 'ainda sem efeito na batalha' : null)].filter(Boolean).join(': ')}>
         {g.nome}
       </span>
-      <span className="text-slate-400 w-14 shrink-0 text-center">{NOME_CATEGORIA[g.categoria]}</span>
+      <span className="text-slate-400 w-14 shrink-0 text-center max-sm:hidden">{NOME_CATEGORIA[g.categoria]}</span>
       <span className="text-slate-400 w-10 shrink-0 text-center" title="Poder">
         {g.categoria === 'status' ? '—' : g.poder || 'var.'}
       </span>
-      <span className="text-slate-500 w-10 shrink-0 text-center" title="Precisão">
+      <span className="text-slate-500 w-10 shrink-0 text-center max-sm:hidden" title="Precisão">
         {g.precisao ? `${g.precisao}%` : '—'}
       </span>
       {depois !== undefined && <span className="w-24 shrink-0 text-center">{depois}</span>}
@@ -32,9 +33,9 @@ export function CabecalhoGolpes({ antes, depois = true }: { antes?: string; depo
       {antes !== undefined && <span className="w-7 shrink-0 text-center">{antes}</span>}
       <span className="w-[84px] shrink-0 text-center">Tipo</span>
       <span className="flex-1 text-center">Golpe</span>
-      <span className="w-14 shrink-0 text-center">Categ.</span>
+      <span className="w-14 shrink-0 text-center max-sm:hidden">Categ.</span>
       <span className="w-10 shrink-0 text-center">Poder</span>
-      <span className="w-10 shrink-0 text-center">Prec.</span>
+      <span className="w-10 shrink-0 text-center max-sm:hidden">Prec.</span>
       {depois && <span className="w-24 shrink-0" />}
     </div>
   )

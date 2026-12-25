@@ -77,8 +77,8 @@ export default function Ranking() {
           type="search"
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
-          placeholder="🔍 Buscar treinador por nome..."
-          className="ml-auto w-full sm:w-64 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-forte focus:outline-none focus:border-rose-500"
+          placeholder="Buscar treinador por nome..."
+          className="campo-busca ml-auto w-full sm:w-64 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-forte focus:outline-none focus:border-rose-500"
         />
       </div>
       <Painel>
@@ -88,9 +88,9 @@ export default function Ranking() {
               <tr className="bg-slate-900 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-800">
                 <th className="py-2.5 px-3 text-center">Rank</th>
                 <th className="py-2.5 px-3 text-center">Treinador</th>
-                <th className="py-2.5 px-3 text-center">Região</th>
-                <th className="py-2.5 px-3 text-center">Divisão</th>
-                <th className="py-2.5 px-3 text-center">Equipe</th>
+                <th className="py-2.5 px-3 text-center max-md:hidden">Região</th>
+                <th className="py-2.5 px-3 text-center max-md:hidden">Divisão</th>
+                <th className="py-2.5 px-3 text-center max-md:hidden">Equipe</th>
                 <th className="py-2.5 px-3 text-center">Pontos</th>
               </tr>
             </thead>
@@ -112,9 +112,9 @@ export default function Ranking() {
                       </div>
                     </div>
                   </td>
-                  <td className="py-2 px-3 text-center text-slate-300">{l.regiao}</td>
-                  <td className="py-2 px-3 text-center"><DivisaoTag rank={l.rank} /></td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 text-center text-slate-300 max-md:hidden">{l.regiao}</td>
+                  <td className="py-2 px-3 text-center max-md:hidden"><DivisaoTag rank={l.rank} /></td>
+                  <td className="py-2 px-3 max-md:hidden">
                     <div className="flex justify-center gap-0.5">{l.dexes.map((d, i) => <Sprite key={i} dex={d} tamanho={28} />)}</div>
                   </td>
                   <td className="py-2 px-3 text-center font-extrabold text-emerald-400">{l.pontos}</td>

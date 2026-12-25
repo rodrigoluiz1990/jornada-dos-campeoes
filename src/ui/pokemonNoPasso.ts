@@ -24,6 +24,7 @@ export function pokemonNoPasso(p: Pokemon, lado: EstadoLado, i: number, passo: n
     nivel: lado.nivel?.[i] ?? p.nivel,
     xp: lado.xp?.[i] ?? p.xp,
     hpAtual: lado.hp[i] ?? 0,
+    cond: lado.cond?.[i],
     stats: { ...p.stats, hp: lado.hpMax?.[i] ?? p.stats.hp },
   }
 }

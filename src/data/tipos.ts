@@ -1,3 +1,5 @@
+import type { EstiloIcone } from './itens'
+
 export const TIPOS = [
   'Normal', 'Fogo', 'Água', 'Planta', 'Elétrico', 'Gelo', 'Lutador', 'Veneno', 'Terra',
   'Voador', 'Psíquico', 'Inseto', 'Pedra', 'Fantasma', 'Dragão', 'Sombrio', 'Aço', 'Fada',
@@ -12,12 +14,41 @@ export const TIPO_EN: Record<Tipo, string> = {
   Aço: 'steel', Fada: 'fairy',
 }
 
-/** Ícone do tipo no estilo dos jogos atuais (SVG em public/tipos, de github.com/partywhale/pokemon-type-icons, licença MIT). */
-export function tipoIconeUrl(tipo: Tipo): string {
-  return `${import.meta.env.BASE_URL}tipos/${TIPO_EN[tipo]}.svg`
+/** Ícone do tipo no estilo de tela: Pixel no formato do Black/White, 2D do Sword/Shield, 3D com os mesmos símbolos em relevo, Hisui num selo de laca (símbolos do Legends: Arceus) e Realista numa esfera de vidro com a matéria do tipo por dentro. */
+export function tipoIconeUrl(tipo: Tipo, estilo: EstiloIcone): string {
+  return `${import.meta.env.BASE_URL}tipos/${estilo}/${TIPO_EN[tipo]}.webp`
 }
 
-/** Cores dos ícones de tipo. */
+/** Cor da etiqueta de cada tipo, tirada dos ícones do mesmo estilo. */
+export const TIPO_COR_ESTILO: Record<EstiloIcone, Record<Tipo, string>> = {
+  pixel: {
+    Normal: '#ada594', Lutador: '#a55239', Voador: '#9cadf7', Veneno: '#b55aa5', Terra: '#d6b55a', Pedra: '#bda55a',
+    Inseto: '#adbd21', Fantasma: '#6363b5', Aço: '#adadc6', Fogo: '#f75231', Água: '#399cff', Planta: '#7bce52',
+    Elétrico: '#ffc631', Psíquico: '#ff73a5', Gelo: '#5acee7', Dragão: '#7b63e7', Sombrio: '#735a4a', Fada: '#e899e8',
+  },
+  '2d': {
+    Normal: '#9099a1', Lutador: '#ce4069', Voador: '#8fa8dd', Veneno: '#ab6ac8', Terra: '#d97746', Pedra: '#c7b78b',
+    Inseto: '#90c12c', Fantasma: '#5269ac', Aço: '#5a8ea1', Fogo: '#ff9c54', Água: '#4d90d5', Planta: '#63bb5b',
+    Elétrico: '#f3d23b', Psíquico: '#f97176', Gelo: '#74cec0', Dragão: '#0a6dc4', Sombrio: '#5a5366', Fada: '#ec8fe6',
+  },
+  '3d': {
+    Normal: '#9099a1', Lutador: '#ce4069', Voador: '#8fa8dd', Veneno: '#ab6ac8', Terra: '#d97746', Pedra: '#c7b78b',
+    Inseto: '#90c12c', Fantasma: '#5269ac', Aço: '#5a8ea1', Fogo: '#ff9c54', Água: '#4d90d5', Planta: '#63bb5b',
+    Elétrico: '#f3d23b', Psíquico: '#f97176', Gelo: '#74cec0', Dragão: '#0a6dc4', Sombrio: '#5a5366', Fada: '#ec8fe6',
+  },
+  hisui: {
+    Normal: '#828282', Lutador: '#e59121', Voador: '#74abd1', Veneno: '#9454cc', Terra: '#a5733c', Pedra: '#aaa581',
+    Inseto: '#a0a028', Fantasma: '#6f4570', Aço: '#6badc9', Fogo: '#e5613e', Água: '#309ae2', Planta: '#439937',
+    Elétrico: '#e0bd28', Psíquico: '#ea6c8d', Gelo: '#47c9c9', Dragão: '#576fbd', Sombrio: '#4f4747', Fada: '#e28de2',
+  },
+  realista: {
+    Normal: '#9fa19f', Lutador: '#ff8000', Voador: '#81b9ef', Veneno: '#9141cb', Terra: '#915121', Pedra: '#afa981',
+    Inseto: '#91a119', Fantasma: '#704170', Aço: '#60a1b8', Fogo: '#e62829', Água: '#2980ef', Planta: '#3fa129',
+    Elétrico: '#fac000', Psíquico: '#ef4179', Gelo: '#3fd8ff', Dragão: '#5060e1', Sombrio: '#50413f', Fada: '#ef70ef',
+  },
+}
+
+/** Cor do tipo fora das etiquetas (fundos, gráficos), igual em todos os estilos. */
 export const TIPO_COR: Record<Tipo, string> = {
   Normal: '#828282', Fogo: '#e4613e', Água: '#3a9de2', Planta: '#439837', Elétrico: '#dfbc28',
   Gelo: '#47c8c8', Lutador: '#e49021', Veneno: '#9354cb', Terra: '#a4733c', Voador: '#74aad0',

@@ -2,24 +2,26 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { especie, spriteHdUrl } from '../data/especies'
 import { ITENS, type ItemInfo } from '../data/itens'
-import { adversarioDaSemana, escalarNaFrente, motivoNaoPodeUsar, moverNaEquipe, titulares } from '../game/acoes'
+import { adversarioDaSemana, dataAtual, definirPostura, escalarNaFrente, motivoNaoPodeUsar, moverNaEquipe, titulares } from '../game/acoes'
 import { ordemContra } from '../game/elencoRival'
 import { sugerirEquipe, sugerirItens } from '../game/sugestao'
+import { infoPostura, POSTURAS, posturaDoTreinador, type Postura } from '../game/tatica'
 import { formatarData, formatarDinheiro } from '../game/util'
 import type { Batalha, LinhaBatalha, Pokemon, PokemonResumo } from '../game/modelo'
 import { FASES_MUNDIAL, jogadorNoMundial, mundialDaSemana } from '../game/mundial'
 import { formatoDaSemana } from '../game/rodada'
 import { useConfig, VELOCIDADES_PARTIDA } from '../store/config'
-import { useEstado } from '../store/jogo'
+import { useEstado, useJogo } from '../store/jogo'
 import { useUi } from '../store/ui'
-import { Avatar, Botao, Modal, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
+import { Abas, Avatar, Botao, Modal, Painel, PokemonLinha, Sprite, TipoTag, TituloTela, Vazio } from '../ui/componentes'
 import { ItemIcone } from '../ui/itens'
 import { useAcao } from '../ui/useAcao'
-import { useUsarItem } from '../ui/usarItem'
+import { useUsarItem } from '../ui/useUsarItem'
 import FichaInicial from '../ui/FichaInicial'
 import FichaPokemon from '../ui/FichaPokemon'
 import ModalCompra from '../ui/ModalCompra'
-import CartaoPokemon, { useGradeCartoes } from '../ui/CartaoPokemon'
+import CartaoPokemon from '../ui/CartaoPokemon'
+import { useGradeCartoes } from '../ui/useGradeCartoes'
 import IconePintado from '../ui/IconePintado'
 import EquipePartida from '../ui/EquipePartida'
 import { AnimacaoEvolucao } from '../ui/TelaEvolucao'
@@ -35,7 +37,7 @@ export default function Partida() {
 
 function PrePartida() {
   const s = useEstado()
-  const { assistir, preDefesa } = useUi()
+  const { assistir, preDefesa, preAmistoso } = useUi()
   const rival = adversarioDaSemana(s)
   const defesa = preDefesa ? s.ginasio.agendados?.find((d) => d.id === preDefesa) : undefined
 
@@ -47,6 +49,21 @@ function PrePartida() {
         data={defesa.data}
         n={defesa.equipe.length}
         adversario={{ nome: defesa.nome, avatar: defesa.avatar, id: s.rivais.find((r) => r.nome === defesa.nome)?.id ?? null, rotulo: `${defesa.insignias} insígnias`, equipe: defesa.equipe }}
+      />
+    )
+  }
+
+  // Amistoso contra um treinador do ranking, no formato que o jogador escolher.
+  const amigo = preAmistoso ? s.rivais.find((r) => r.id === preAmistoso.rival) : undefined
+  if (preAmistoso && amigo) {
+    const abre = titulares(s).find((p) => p.hpAtual > 0)
+    return (
+      <PreConfronto
+        tipo="Amistoso"
+        data={dataAtual(s)}
+        n={preAmistoso.formato}
+        escolherFormato
+        adversario={{ nome: amigo.nome, avatar: amigo.avatar, id: amigo.id, rotulo: `Rank #${amigo.rank}`, equipe: ordemContra(amigo.equipe, abre).slice(0, preAmistoso.formato), candidatos: amigo.equipe }}
       />
     )
   }
@@ -103,7 +120,7 @@ interface Adversario {
  * Pré-partida de qualquer confronto NxN (partida oficial ou defesa do ginásio): o formato, os seus titulares (entram os N
  * primeiros com HP; dá para mudar a ordem e usar itens), a equipe do adversário e a sugestão para a partida.
  */
-function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { tipo: string; data: string; n: number; final?: boolean; mundial?: string; adversario: Adversario }) {
+function PreConfronto({ tipo, data, n, final = false, mundial, adversario, escolherFormato = false }: { tipo: string; data: string; n: number; escolherFormato?: boolean; final?: boolean; mundial?: string; adversario: Adversario }) {
   const s = useEstado()
   const acao = useAcao()
   const [meuAberto, setMeuAberto] = useState<string | null>(null)
@@ -117,6 +134,9 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
   const pokemonUsando = s.equipe.find((p) => p.uid === usandoEm)
   const semana = s.semana + Math.floor((Date.parse(data) - Date.parse(s.data)) / (7 * 86400000))
 
+  // Formatos possíveis no amistoso: até o tamanho da menor equipe.
+  const formatos = escolherFormato ? [1, 2, 3, 6].filter((f) => f <= Math.min(todos.length, adversario.candidatos?.length ?? 6)) : []
+
   return (
     <>
       <TituloTela
@@ -127,6 +147,10 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
             <span className="block">
               {formatarData(data)} • Semana {semana}
             </span>
+            {/* Do lado esquerdo: o canto direito é do Rotom. */}
+            {formatos.length > 1 && adversario.id && (
+              <Abas className="mt-2" abas={formatos.map((f) => ({ id: String(f), rotulo: `${f}x${f}` }))} atual={String(n)} aoMudar={(f) => useUi.getState().prepararAmistoso(adversario.id!, Number(f))} />
+            )}
           </>
         }
       />
@@ -136,11 +160,11 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
           ⚠️ Nenhum dos seus titulares tem HP para lutar.{' '}
           {tipo === 'Partida Oficial WCS'
             ? 'Se iniciar assim, a partida é perdida por W.O. Use itens de cura (botão da Mochila em cada Pokémon) ou mude os titulares antes.'
-            : 'Use itens de cura ou mude os titulares antes de iniciar a defesa.'}
+            : 'Use itens de cura ou mude os titulares antes de iniciar.'}
         </div>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />}>
+        <Painel titulo={<TituloTreinador avatar={s.jogador.avatar} id="jogador" nome={s.jogador.nome} rotulo={`Rank #${s.jogador.rank}`} />} acoes={<SeletorPostura />}>
           <div className={grade}>
             {todos.map((p, i) => (
               <div key={p.uid} className={`min-h-[84px] flex items-center gap-2 cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition ${emCampo.has(p.uid) ? '' : 'opacity-45'}`}>
@@ -178,7 +202,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
             ))}
           </div>
         </Painel>
-        <Painel titulo={<TituloTreinador avatar={adversario.avatar} id={adversario.id} nome={adversario.nome} rotulo={adversario.rotulo} />}>
+        <Painel titulo={<TituloTreinador avatar={adversario.avatar} id={adversario.id} nome={adversario.nome} rotulo={adversario.rotulo} postura={posturaDoTreinador(adversario.id ?? adversario.nome)} />}>
           <div className={grade}>
             {adversario.equipe.map((r, i) => (
               <button
@@ -206,6 +230,44 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario }: { t
       )}
       {pokemonUsando && <ItensParaPokemon p={pokemonUsando} aoFechar={() => setUsandoEm(null)} />}
     </>
+  )
+}
+
+/** Postura da sua equipe na batalha; o que cada uma faz aparece ao passar o mouse. */
+function SeletorPostura() {
+  const postura = useEstado().postura ?? 'equilibrada'
+  const executar = useJogo((j) => j.executar)
+  return (
+    <div role="radiogroup" aria-label="Postura" className="flex shrink-0 gap-1">
+      {POSTURAS.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          role="radio"
+          aria-checked={postura === p.id}
+          title={p.resumo}
+          onClick={() => executar((e) => definirPostura(e, p.id))}
+          className={`cursor-pointer px-2 py-1 rounded-lg border text-[11px] font-extrabold transition ${postura === p.id ? COR_POSTURA[p.id] : 'border-slate-700 text-slate-400 hover:text-forte hover:border-slate-500'}`}
+        >
+          {p.nome}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const COR_POSTURA: Record<Postura, string> = {
+  ofensiva: 'border-rose-400/70 bg-rose-500/20 text-rose-300',
+  equilibrada: 'border-amber-400/70 bg-amber-500/20 text-amber-300',
+  defensiva: 'border-sky-400/70 bg-sky-500/20 text-sky-300',
+}
+
+function MarcaPostura({ postura }: { postura: Postura }) {
+  const p = infoPostura(postura)
+  return (
+    <span title={p.resumo} className={`shrink-0 px-2 py-1 rounded-lg border text-[11px] font-extrabold ${COR_POSTURA[p.id]}`}>
+      {p.nome}
+    </span>
   )
 }
 
@@ -302,7 +364,8 @@ const ROTOM_DRONE = `${import.meta.env.BASE_URL}personagens/rotom-drone.webp`
  * o tipo e o formato, quem enfrenta quem e quantos Pokémon cada um usa. O ✕ fecha o balão; tocar no Rotom abre de novo.
  */
 function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tipo: string; n: number; final: boolean; mundial?: string; jogador: { nome: string; avatar: string }; adversario: { nome: string; avatar: string } }) {
-  const [aberto, setAberto] = useState(true)
+  // No celular o balão cobriria a equipe: começa fechado.
+  const [aberto, setAberto] = useState(() => window.innerWidth >= 768)
   const lado = (t: { nome: string; avatar: string }) => (
     <span className="flex-1 min-w-0 flex flex-col items-center gap-1">
       <Avatar src={t.avatar} tamanho={44} />
@@ -310,7 +373,7 @@ function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tip
     </span>
   )
   return (
-    <div className="fixed right-4 top-20 z-40 flex items-start gap-1 pointer-events-none">
+    <div className="fixed right-2 md:right-4 max-md:bottom-3 md:top-20 z-40 flex items-start gap-1 pointer-events-none">
       {aberto && (
         <div className="relative mt-6 w-72 pointer-events-auto rounded-3xl p-[2px] bg-gradient-to-br from-yellow-300 via-amber-300 to-sky-400 shadow-[0_12px_30px_-6px_#000c]">
           <div className="rounded-[22px] bg-gradient-to-b from-white to-sky-50 px-4 pt-3 pb-3.5 text-slate-800">
@@ -345,7 +408,7 @@ function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tip
         <img
           src={ROTOM_DRONE}
           alt="Rotom"
-          className="w-32 h-32 object-contain drop-shadow-[0_10px_14px_#000a] animate-[flutuar_3s_ease-in-out_infinite]"
+          className="w-16 h-16 md:w-32 md:h-32 object-contain drop-shadow-[0_10px_14px_#000a] animate-[flutuar_3s_ease-in-out_infinite]"
           onError={(e) => {
             if (!e.currentTarget.src.includes('/479.png')) e.currentTarget.src = spriteHdUrl(479)
           }}
@@ -356,11 +419,12 @@ function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tip
 }
 
 /** Avatar (abre a ficha do treinador, se houver), nome e rank (ou insígnias) no título dos painéis da pré-partida. */
-function TituloTreinador({ avatar, id, nome, rotulo }: { avatar: string; id: string | null; nome: string; rotulo: string }) {
+function TituloTreinador({ avatar, id, nome, rotulo, postura }: { avatar: string; id: string | null; nome: string; rotulo: string; postura?: Postura }) {
   return (
     <span className="flex items-center gap-2">
       <Avatar src={avatar} tamanho={30} treinador={id} />
       {nome} ({rotulo})
+      {postura && <MarcaPostura postura={postura} />}
     </span>
   )
 }
@@ -549,6 +613,16 @@ function realcar(texto: string, nomes: Map<string, Realce | null>): ReactNode {
 /** Ícone de cada evento da narração, para ver de relance o que aconteceu (as linhas do resumo já começam com o dela). */
 const ICONES_EVENTO: [RegExp, string][] = [
   [/ usou /, '⚔️'],
+  [/ troca .* por /, '🚶'],
+  [/paralisado/, '⚡'],
+  [/dormindo|adormeceu|acordou/, '🌙'],
+  [/congel/, '🧊'],
+  [/veneno|envenenado/, '🧪'],
+  [/queimado|queimadura/, '☀️'],
+  [/recuperou \d+ de HP|drenou/, '❤️'],
+  [/recuou/, '🛡️'],
+  [/ de .+ subiu( muito)?!/, '💪'],
+  [/ de .+ caiu( muito)?!/, '🌑'],
   [/foi nocauteado/, '❌'],
   [/subiu para o nível/, '⬆️'],
   [/ de EXP/, '⬆️'],
@@ -575,7 +649,7 @@ function PokebolaSimples() {
 function IconeDoEvento({ texto }: { texto: string }) {
   // Escolher o Pokémon (os saves antigos dizem "chama" e "manda"): a Pokébola.
   if (/ (escolhe|chama|manda) /.test(texto)) return <PokebolaSimples />
-  return <>{ICONES_EVENTO.find(([r]) => r.test(texto))?.[1]}</>
+  return <span>{ICONES_EVENTO.find(([r]) => r.test(texto))?.[1]}</span>
 }
 
 function LinhaNarrada({ linha, nomes }: { linha: LinhaBatalha; nomes: Map<string, Realce | null> }) {

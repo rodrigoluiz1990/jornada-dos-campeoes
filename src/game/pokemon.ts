@@ -3,6 +3,7 @@ import { EVOLUCOES } from '../data/evolucoes'
 import { especie } from '../data/especies'
 import type { StatsBase } from '../data/especies'
 import { aprendizado, espacosDeGolpe, golpe, golpesAteNivel, PODER_VARIAVEL, type Golpe } from '../data/golpes'
+import { efeitoDoGolpe } from '../data/efeitos'
 import type { Tipo } from '../data/tipos'
 import type { Pokemon, PokemonResumo, Stats } from './modelo'
 import { novoId } from './util'
@@ -123,15 +124,46 @@ function valorGolpe(g: Golpe, tipos: Tipo[]): number {
   return (g.poder || PODER_VARIAVEL) * precisao * (tipos.includes(g.tipo) ? 1.5 : 1)
 }
 
-/** Ocupa os espaços livres com os melhores golpes aprendidos, variando os tipos. */
+/** Quanto o golpe de status ajuda na batalha (0 = sem efeito); usado para escolher um para o Pokémon levar. */
+function utilidadeDoStatus(g: Golpe, p: Pokemon): number {
+  const e = efeitoDoGolpe(g.id)
+  if (!e) return 0
+  let v = e.cura ? 0.6 : 0
+  if (e.condicao) v += { dormindo: 0.7, congelado: 0.7, intoxicado: 0.55, paralisado: 0.5, queimado: 0.5, envenenado: 0.35 }[e.condicao.qual]
+  for (const x of e.stats) {
+    const doStat = x.stat === 'atk' ? p.stats.atk >= p.stats.atkEsp : x.stat === 'atkEsp' ? p.stats.atkEsp > p.stats.atk : true
+    v += (x.proprio ? 0.22 : -0.14) * x.estagios * (doStat ? 1 : 0.2)
+  }
+  return (v * (g.precisao || 100)) / 100
+}
+
+/** Golpes de status que ele leva: um a partir de 3 espaços, dois a partir de 6. */
+const vagasDeStatus = (espacos: number) => Math.min(2, Math.floor(espacos / 3))
+
+/** Ocupa os espaços livres com os melhores golpes aprendidos, variando os tipos, e guarda lugar para os de status. */
 export function preencherGolpes(p: Pokemon): void {
   const espacos = espacosDeGolpe(p.nivel)
   const candidatos = golpesAprendidos(p).filter((id) => !p.golpes.includes(id)).map(golpe)
-  while (p.golpes.length < espacos && candidatos.length > 0) {
-    const tiposUsados = p.golpes.map((id) => golpe(id).tipo)
-    const valor = (g: Golpe) => valorGolpe(g, p.tipos) * (tiposUsados.includes(g.tipo) && g.categoria !== 'status' ? 0.6 : 1)
-    const i = candidatos.reduce((melhor, g, j) => (valor(g) > valor(candidatos[melhor]) ? j : melhor), 0)
-    p.golpes.push(candidatos[i].id)
-    candidatos.splice(i, 1)
+  const statusLevados = p.golpes.filter((id) => golpe(id).categoria === 'status').length
+  const status = candidatos
+    .map((g) => ({ g, v: g.categoria === 'status' ? utilidadeDoStatus(g, p) : 0 }))
+    .filter((x) => x.v >= 0.3)
+    .sort((a, b) => b.v - a.v)
+    .slice(0, Math.max(0, vagasDeStatus(espacos) - statusLevados))
+    .map((x) => x.g)
+  const ataques = candidatos.filter((g) => g.categoria !== 'status')
+  const resto = candidatos.filter((g) => g.categoria === 'status' && !status.includes(g))
+  const encher = (lista: Golpe[], ate: number) => {
+    while (p.golpes.length < ate && lista.length > 0) {
+      const tiposUsados = p.golpes.map((id) => golpe(id).tipo)
+      const valor = (g: Golpe) => valorGolpe(g, p.tipos) * (tiposUsados.includes(g.tipo) && g.categoria !== 'status' ? 0.6 : 1)
+      const i = lista.reduce((melhor, g, j) => (valor(g) > valor(lista[melhor]) ? j : melhor), 0)
+      p.golpes.push(lista[i].id)
+      lista.splice(i, 1)
+    }
   }
+  encher(ataques, espacos - status.length)
+  p.golpes.push(...status.slice(0, espacos - p.golpes.length).map((g) => g.id))
+  encher(ataques, espacos)
+  encher(resto, espacos)
 }

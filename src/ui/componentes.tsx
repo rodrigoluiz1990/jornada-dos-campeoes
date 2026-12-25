@@ -1,10 +1,12 @@
 import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { ehPixelArt } from '../data/avatares'
-import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
 import { spriteHdUrl, spriteUrl } from '../data/especies'
-import { TIPO_COR, tipoIconeUrl, type Tipo } from '../data/tipos'
+import type { EstiloIcone } from '../data/itens'
+import { TIPO_COR_ESTILO, tipoIconeUrl, type Tipo } from '../data/tipos'
 import { divisaoDoRank } from '../game/divisao'
 import type { Pokemon } from '../game/modelo'
+import { useConfig } from '../store/config'
 import { useUi } from '../store/ui'
 
 /** Modais abertos, do mais antigo ao mais recente: o Esc fecha só o de cima. */
@@ -130,7 +132,7 @@ export function Painel({ titulo, acoes, children, className = '' }: { titulo?: R
   return (
     <section className={`painel rounded-2xl ${className}`}>
       {(titulo || acoes) && (
-        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-slate-800">
           <h3 className="titulo-painel text-xs font-extrabold uppercase tracking-wider text-slate-300">{titulo}</h3>
           {acoes}
         </header>
@@ -174,18 +176,24 @@ export function Botao({ variante = 'secundario', className = '', ...props }: But
 }
 
 export function TipoIcone({ tipo, tamanho = 14, className = '' }: { tipo: Tipo; tamanho?: number; className?: string }) {
-  return <img src={tipoIconeUrl(tipo)} alt={tipo} title={tipo} width={tamanho} height={tamanho} className={`inline-block shrink-0 ${className}`} />
+  const estilo = useConfig((c) => c.iconesItens)
+  // Pixel: 16 px por desenho, então só múltiplos de 16 ficam com os pontos inteiros.
+  const pixelado = estilo === 'pixel'
+  const lado = pixelado ? Math.max(1, Math.round(tamanho / 16)) * 16 : tamanho
+  return <img src={tipoIconeUrl(tipo, estilo)} alt={tipo} title={tipo} width={lado} height={lado} className={`inline-block shrink-0 ${pixelado ? 'pixelado' : ''} ${className}`} />
 }
 
-/** Etiqueta do tipo. `larguraFixa`: todas do mesmo comprimento (o do nome mais longo), para alinhar em tabelas. */
+/** Etiqueta do tipo, no formato da geração do estilo (index.css, .tipo-tag). `larguraFixa`: todas do mesmo comprimento (o do nome mais longo), para alinhar em tabelas. */
 export function TipoTag({ tipo, larguraFixa = false }: { tipo: Tipo; larguraFixa?: boolean }) {
+  const estilo = useConfig((c) => c.iconesItens)
   return (
     <span
-      className={`inline-flex items-center gap-1 pl-0.5 pr-2 py-0.5 rounded-full text-[10px] font-bold text-white ${larguraFixa ? 'w-[78px]' : ''}`}
-      style={{ backgroundColor: TIPO_COR[tipo] }}
+      className={`tipo-tag tipo-tag-${estilo} inline-flex items-center text-[10px] font-bold text-white ${larguraFixa ? 'w-[78px]' : ''}`}
+      style={{ '--cor-tipo': TIPO_COR_ESTILO[estilo][tipo] } as CSSProperties}
     >
-      <TipoIcone tipo={tipo} tamanho={14} className="ring-1 ring-white/40 rounded-full" />
-      {tipo}
+      {/* No Black/White a etiqueta só tem o nome. */}
+      {estilo !== 'pixel' && <TipoIcone tipo={tipo} tamanho={18} />}
+      <span className="tipo-tag-nome">{tipo}</span>
     </span>
   )
 }
@@ -284,12 +292,28 @@ export function PokemonLinha({ p }: { p: Pokemon }) {
   )
 }
 
-/** Insígnia: a imagem oficial quando há `id`; senão o hexágono na cor dada. */
+/** Imagem da insígnia em cada estilo; as do Realista são as da pasta de cima. */
+const insigniaUrl = (id: string, estilo: EstiloIcone) => `${import.meta.env.BASE_URL}insignias/${estilo === 'realista' ? '' : `${estilo}/`}${id}.webp`
+
+/** Insígnia no estilo de tela em uso quando há `id`; senão o hexágono na cor dada. */
 export function Insignia({ cor = '#f59e0b', id, tamanho = 40, titulo }: { cor?: string; id?: string | null; tamanho?: number; titulo?: string }) {
-  if (id)
+  const estilo = useConfig((c) => c.iconesItens)
+  if (id) {
+    // Pixel: 18 px por desenho, então só múltiplos de 18 ficam com os pontos inteiros; a margem mantém o lugar do tamanho pedido.
+    const pixelado = estilo === 'pixel'
+    const lado = pixelado ? Math.max(1, Math.round(tamanho / 18)) * 18 : tamanho
     return (
-      <img src={`${import.meta.env.BASE_URL}insignias/${id}.webp`} alt={titulo ?? ''} title={titulo} width={tamanho} height={tamanho} className="inline-block object-contain" />
+      <img
+        src={insigniaUrl(id, estilo)}
+        alt={titulo ?? ''}
+        title={titulo}
+        width={lado}
+        height={lado}
+        style={lado === tamanho ? undefined : { margin: (tamanho - lado) / 2 }}
+        className={`inline-block max-w-none object-contain ${pixelado ? 'pixelado' : ''}`}
+      />
     )
+  }
   return (
     <svg viewBox="0 0 40 40" width={tamanho} height={tamanho} aria-hidden>
       <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill={cor} stroke="#0f172a" strokeWidth="2.5" />
@@ -312,22 +336,6 @@ export function SetaRegiao({ lado, rotulo, aoClicar, className = '' }: { lado: '
       {lado === 'esquerda' ? '‹' : '›'}
     </button>
   )
-}
-
-/** As setas ← e → do teclado chamam `mudar(-1)` e `mudar(1)` enquanto o componente estiver na tela. */
-export function useSetasTeclado(mudar: (delta: number) => void) {
-  const ref = useRef(mudar)
-  useEffect(() => {
-    ref.current = mudar
-  })
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft') ref.current(-1)
-      if (e.key === 'ArrowRight') ref.current(1)
-    }
-    window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
-  }, [])
 }
 
 export function Vazio({ children }: { children: ReactNode }) {

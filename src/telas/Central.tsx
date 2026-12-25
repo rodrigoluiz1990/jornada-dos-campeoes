@@ -1,30 +1,49 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { adversarioDaSemana, avancarAteDefesa, avancarSemana, dataAtual, defesasDaSemana, defesasDeHoje, jogarDefesa, jogarPartidaOficial, titulares } from '../game/acoes'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
+import { adversarioDaSemana, avancarAteDefesa, dataAtual, defesasDaSemana, defesasDeHoje, jogarAmistoso, jogarDefesa, titulares } from '../game/acoes'
 import { ginasioAtivo } from '../game/ginasio'
 import { partirExpedicao } from '../game/liga'
 import { formatarData, formatarDinheiro } from '../game/util'
-import { useEstado } from '../store/jogo'
+import { useEstado, useJogo } from '../store/jogo'
 import { useUi, type TelaJogo } from '../store/ui'
 import { Avatar, Botao, DivisaoTag, Modal } from '../ui/componentes'
 import FichaAberta from '../ui/FichaAberta'
 import IconePintado from '../ui/IconePintado'
 import TelaEvolucao from '../ui/TelaEvolucao'
 import { CarregandoItem } from '../ui/usarItem'
-import { useAcao } from '../ui/useAcao'
-import Calendario from './Calendario'
-import Elenco from './Elenco'
-import Expedicoes, { TelaExpedicao } from './Expedicoes'
-import Financas from './Financas'
-import Ginasio from './ginasio/Ginasio'
-import Loja from './Loja'
-import Mochila from './Mochila'
-import Configuracoes from './Configuracoes'
-import TelaComoJogar from './TelaComoJogar'
+import { useAcao, useAcaoPesada } from '../ui/useAcao'
 import PainelResumo from './PainelResumo'
-import Partida, { Narracao } from './Partida'
-import Ranking from './Ranking'
-import Rotom from './Rotom'
-import Treinamento from './Treinamento'
+
+// Cada tela é um arquivo à parte: a primeira abertura baixa só a Home, e as outras chegam logo depois, no tempo livre.
+const CARREGAR = {
+  Calendario: () => import('./Calendario'),
+  Elenco: () => import('./Elenco'),
+  Financas: () => import('./Financas'),
+  Ginasio: () => import('./ginasio/Ginasio'),
+  Loja: () => import('./Loja'),
+  Mochila: () => import('./Mochila'),
+  Configuracoes: () => import('./Configuracoes'),
+  TelaComoJogar: () => import('./TelaComoJogar'),
+  Ranking: () => import('./Ranking'),
+  Rotom: () => import('./Rotom'),
+  Treinamento: () => import('./Treinamento'),
+  Expedicoes: () => import('./Expedicoes'),
+  Partida: () => import('./Partida'),
+}
+const Calendario = lazy(CARREGAR.Calendario)
+const Elenco = lazy(CARREGAR.Elenco)
+const Financas = lazy(CARREGAR.Financas)
+const Ginasio = lazy(CARREGAR.Ginasio)
+const Loja = lazy(CARREGAR.Loja)
+const Mochila = lazy(CARREGAR.Mochila)
+const Configuracoes = lazy(CARREGAR.Configuracoes)
+const TelaComoJogar = lazy(CARREGAR.TelaComoJogar)
+const Ranking = lazy(CARREGAR.Ranking)
+const Rotom = lazy(CARREGAR.Rotom)
+const Treinamento = lazy(CARREGAR.Treinamento)
+const Expedicoes = lazy(CARREGAR.Expedicoes)
+const TelaExpedicao = lazy(() => CARREGAR.Expedicoes().then((m) => ({ default: m.TelaExpedicao })))
+const Partida = lazy(CARREGAR.Partida)
+const Narracao = lazy(() => CARREGAR.Partida().then((m) => ({ default: m.Narracao })))
 
 interface ItemMenu {
   id: TelaJogo
@@ -49,10 +68,22 @@ const MENU: ItemMenu[] = [
   { id: 'comoJogar', rotulo: 'Como Jogar', icone: '📖', tela: TelaComoJogar },
 ]
 
+/** No celular o menu rola para o lado: traz a tela aberta para a parte visível. */
+function mostrarNoMenu(botao: HTMLButtonElement | null) {
+  const menu = botao?.parentElement
+  if (botao && menu && menu.scrollWidth > menu.clientWidth) menu.scrollTo({ left: botao.offsetLeft - (menu.clientWidth - botao.offsetWidth) / 2, behavior: 'smooth' })
+}
+
 export default function Central() {
   const s = useEstado()
-  const { tela, ir, sairDoJogo, batalha, abrirFicha, preDefesa, prepararDefesa } = useUi()
+  const { tela, ir, sairDoJogo, batalha, abrirFicha, preDefesa, prepararDefesa, preAmistoso } = useUi()
   const acao = useAcao()
+  const acaoPesada = useAcaoPesada()
+  const ocupado = useJogo((j) => j.ocupado)
+  useEffect(() => {
+    const t = setTimeout(() => Object.values(CARREGAR).forEach((c) => void c().catch(() => undefined)), 800)
+    return () => clearTimeout(t)
+  }, [])
   // Iniciar a partida oficial sem nenhum titular com HP é derrota por W.O.: pede confirmação antes.
   const [confirmarWo, setConfirmarWo] = useState(false)
   // A expedição acabou (fim dos dias, Encerrar ou a semana virou): volta para a Home.
@@ -74,10 +105,10 @@ export default function Central() {
   // Partida em andamento ocupa a janela toda, sem menus, para não sair no meio dela.
   if (tela === 'partida' && batalha)
     return (
-      <>
+      <Suspense>
         <Narracao key={batalha.id} batalha={batalha} />
         <FichaAberta />
-      </>
+      </Suspense>
     )
 
   // Expedição em andamento: tela própria, sem menus (a pré-partida e a batalha continuam abrindo por cima). No domingo o
@@ -85,21 +116,23 @@ export default function Central() {
   const emViagem = s.expedicao !== null && (s.expedicao.dia > 0 || !!s.expedicao.partiu)
   if (emViagem && tela !== 'partida')
     return (
-      <>
+      <Suspense>
         <TelaExpedicao />
         <FichaAberta />
         <CarregandoItem />
         <TelaEvolucao />
-      </>
+      </Suspense>
     )
 
   // Na pré-partida o botão do topo inicia a partida; nas outras telas leva até ela (ou avança a semana).
   // A partida oficial vem antes; depois, a defesa do ginásio da semana (com a própria pré-partida).
-  const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null
+  const naPrePartida = tela === 'partida' && rival !== null && preDefesa === null && preAmistoso === null
+  const noAmistoso = tela === 'partida' && preAmistoso !== null
   const naPreDefesa = tela === 'partida' && defesa !== undefined && preDefesa === defesa.id
   function continuar() {
-    if (naPrePartida && !titulares(s).some((p) => p.hpAtual > 0)) setConfirmarWo(true)
-    else if (naPrePartida) acao(jogarPartidaOficial)
+    if (noAmistoso) acao((e) => jogarAmistoso(e, preAmistoso.rival, preAmistoso.formato))
+    else if (naPrePartida && !titulares(s).some((p) => p.hpAtual > 0)) setConfirmarWo(true)
+    else if (naPrePartida) acaoPesada('jogarPartidaOficial')
     else if (rival) ir('partida')
     else if (s.expedicao && !emViagem) acao(partirExpedicao)
     else if (naPreDefesa) acao((e) => jogarDefesa(e, defesa.id))
@@ -107,22 +140,24 @@ export default function Central() {
     else {
       // Avançar o tempo sempre volta para a Home (antes da ação: se ela abrir uma batalha, a batalha fica por cima).
       ir('painel')
-      acao(proximaDefesa ? avancarAteDefesa : avancarSemana)
+      if (proximaDefesa) acao(avancarAteDefesa)
+      else acaoPesada('avancarSemana')
     }
   }
 
   return (
     // No computador a janela não rola: o topo fica fixo e o menu e o conteúdo rolam por dentro, cada um no seu espaço.
     <div className="min-h-screen md:h-screen flex flex-col">
-      <header className="sticky top-0 z-30 shrink-0 painel border-x-0 border-t-0 px-4 py-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-30 shrink-0 painel border-x-0 border-t-0 px-3 sm:px-4 py-2 sm:py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          {/* No celular: perfil e Sair em cima; dinheiro, data e o botão que faz o tempo andar embaixo. */}
+          <div className="flex items-center gap-3 w-full sm:w-auto min-w-0">
             <button type="button" onClick={() => abrirFicha('jogador')} title="Ver o seu perfil: insígnias, Hall da Fama, carreira e conquistas" className="cursor-pointer rounded-xl hover:ring-2 hover:ring-rose-500/60 transition">
               <Avatar src={s.jogador.avatar} />
             </button>
-            <div>
+            <div className="flex-1 min-w-0">
               {/* Nome em cima; embaixo, a classe e o rank; com ginásio, o selo de líder numa linha própria. */}
-              <div className="font-black text-forte leading-tight">{s.jogador.nome}</div>
+              <div className="font-black text-forte leading-tight truncate">{s.jogador.nome}</div>
               <div className="flex items-center gap-2 flex-wrap mt-0.5">
                 <DivisaoTag rank={s.jogador.rank} />
                 <span className="text-[11px] text-sky-400 font-bold">Rank #{s.jogador.rank}</span>
@@ -135,44 +170,48 @@ export default function Central() {
                 </div>
               )}
             </div>
+            <Botao className="sm:hidden shrink-0 h-9 px-3 py-0" onClick={sairDoJogo}>
+              Sair
+            </Botao>
           </div>
           {/* Dinheiro, data e botões na mesma altura. */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => ir('financas')}
               title="Ver as finanças"
-              className="ficha-topo cursor-pointer flex items-center gap-2 h-12 px-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+              className="ficha-topo cursor-pointer flex items-center gap-2 h-11 sm:h-12 px-2.5 sm:px-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
             >
-              <IconePintado id="financas" emoji="💰" tamanho={32} classeEmoji="text-xl leading-none" />
-              <span className="text-xl font-black text-emerald-400 tabular-nums">{formatarDinheiro(s.jogador.dinheiro)}</span>
+              <IconePintado id="financas" emoji="💰" tamanho={32} className="max-sm:hidden!" classeEmoji="text-xl leading-none" />
+              <span className="text-sm sm:text-xl font-black text-emerald-400 tabular-nums whitespace-nowrap">{formatarDinheiro(s.jogador.dinheiro)}</span>
             </button>
             {/* Data de hoje e semana, ao lado do botão que faz o tempo andar; o clique abre o Calendário. */}
             <button
               type="button"
               onClick={() => ir('calendario')}
               title="Ver o calendário"
-              className="ficha-topo cursor-pointer flex items-center gap-2 h-12 px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
+              className="ficha-topo cursor-pointer flex items-center gap-2 h-11 sm:h-12 px-2.5 sm:px-3 rounded-xl bg-sky-500/10 border border-sky-500/30 hover:bg-sky-500/20 transition text-left"
             >
-              <IconePintado id="calendario" emoji="📅" tamanho={32} classeEmoji="text-xl leading-none" />
+              <IconePintado id="calendario" emoji="📅" tamanho={32} className="max-sm:hidden!" classeEmoji="text-xl leading-none" />
               <span className="leading-tight">
-                <span className="block text-sm font-black text-forte tabular-nums">{formatarData(dataAtual(s))}</span>
+                <span className="block text-xs sm:text-sm font-black text-forte tabular-nums">{formatarData(dataAtual(s))}</span>
                 <span className="block text-[10px] font-bold text-sky-300">Semana {s.semana}</span>
               </span>
             </button>
             <Botao
               variante="sucesso"
-              className="h-12 px-6 py-0 text-sm"
+              className="flex-1 sm:flex-none min-w-0 h-11 sm:h-12 px-2 sm:px-6 py-0 text-xs sm:text-sm"
               onClick={continuar}
-              title={naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao && !emViagem ? `Partir para ${s.expedicao.regiao}: segunda-feira, primeira cidade da viagem` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
+              disabled={ocupado}
+              title={noAmistoso ? 'Começar o amistoso' : naPrePartida ? `Começar a partida contra ${rival.nome}` : rival ? `Ir à pré-partida contra ${rival.nome}` : s.expedicao && !emViagem ? `Partir para ${s.expedicao.regiao}: segunda-feira, primeira cidade da viagem` : naPreDefesa ? `Começar a defesa contra ${defesa.nome}` : defesa ? `Ir à pré-partida da defesa contra ${defesa.nome} (${formatarData(defesa.data)})` : proximaDefesa ? `Avançar até ${formatarData(proximaDefesa.data)}, dia da defesa contra ${proximaDefesa.nome}` : s.expedicao ? `Voltar de ${s.expedicao.regiao} (semana ${s.semana + 1}); os dias de viagem que sobraram se perdem` : `Avançar para a semana ${s.semana + 1}`}
             >
-              {naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : s.expedicao && !emViagem ? `🧭 Partir para ${s.expedicao.regiao}` : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
+              {noAmistoso ? '⚔️ Iniciar amistoso' : naPrePartida ? '⚔️ Iniciar partida' : rival ? '⚔️ Jogar partida' : s.expedicao && !emViagem ? `🧭 Partir para ${s.expedicao.regiao}` : naPreDefesa ? '⚔️ Iniciar defesa' : defesa ? (
                 <span className="inline-flex items-center gap-1.5">
                   <IconePintado id="ginasio" emoji="🏛️" tamanho={24} /> Defender ginásio
                 </span>
               ) : 'CONTINUAR ▶'}
             </Botao>
-            <Botao className="h-12 px-4 py-0 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
+            <Botao className="hidden sm:block h-12 px-4 py-0 text-sm" onClick={sairDoJogo} title="Voltar à tela inicial (o jogo fica salvo)">
               Sair
             </Botao>
           </div>
@@ -180,7 +219,7 @@ export default function Central() {
       </header>
 
       <div className="flex-1 md:min-h-0 flex flex-col md:flex-row">
-        <nav className="md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
+        <nav className="relative md:w-52 shrink-0 painel border-y-0 border-l-0 p-2 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto">
           {MENU.map((m) => {
             const contador = m.id === 'rotom' ? naoLidas : m.id === 'ginasio' ? desafiantes : m.id === 'expedicoes' && s.expedicao ? s.expedicao.encontros.filter((e) => e.status === 'livre').length : 0
             const ativo = tela === m.id
@@ -188,6 +227,7 @@ export default function Central() {
               <button
                 key={m.id}
                 type="button"
+                ref={ativo ? mostrarNoMenu : undefined}
                 onClick={() => ir(m.id)}
                 className={`menu-item relative shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-left transition ${
                   ativo ? 'menu-ativo bg-gradient-to-r from-rose-500/45 via-rose-500/15 to-transparent text-forte' : 'text-slate-300 hover:bg-slate-800'
@@ -211,7 +251,9 @@ export default function Central() {
         </nav>
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 md:overflow-y-auto">
-          <Tela />
+          <Suspense>
+            <Tela />
+          </Suspense>
         </main>
       </div>
 
@@ -227,7 +269,7 @@ export default function Central() {
               variante="perigo"
               onClick={() => {
                 setConfirmarWo(false)
-                acao(jogarPartidaOficial)
+                acaoPesada('jogarPartidaOficial')
               }}
             >
               Perder por W.O.
@@ -235,6 +277,8 @@ export default function Central() {
           </div>
         </Modal>
       )}
+      {/* Enquanto a semana é calculada, os cliques esperam. */}
+      {ocupado && <div className="fixed inset-0 z-[70] cursor-progress" />}
       <FichaAberta />
       <CarregandoItem />
       {/* Fora da partida: as evoluções aparecem depois que a narração termina e o jogador sai dela. */}

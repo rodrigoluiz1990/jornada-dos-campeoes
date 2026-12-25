@@ -1,13 +1,15 @@
 import { useMemo } from 'react'
+import { motivoSemAmistoso } from '../game/acoes'
 import { divisaoDoRank } from '../game/divisao'
 import { ginasioAtivo } from '../game/ginasio'
 import { estadoDoRival } from '../game/estadoRival'
 import type { PartidaRival, Rival } from '../game/modelo'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
+import { useUi } from '../store/ui'
 import { useAtalhosFicha } from './AtalhosFicha'
 import { useHistoricoRival } from './useHistoricoRival'
-import { DivisaoTag, Modal } from './componentes'
+import { Botao, DivisaoTag, Modal } from './componentes'
 import { EstadoFichaProvider } from './estadoFicha'
 import {
   Cabecalho,
@@ -103,6 +105,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
           <section className="min-w-0">
             <Cabecalho titulo="Próximas partidas" />
             <ProximasPartidas rival={rival} />
+            <BotaoAmistoso rival={rival} />
           </section>
         </div>
       </Modal>
@@ -123,6 +126,18 @@ function UltimasPartidas({ historico }: { historico: PartidaRival[] }) {
     ...(p.contexto && p.contexto !== 'oficial' ? { rank: undefined, rankAntes: undefined } : {}),
   }))
   return <TabelaPartidas partidas={linhas} vazio="Nenhuma batalha registrada ainda. Toda semana há a rodada da classe." />
+}
+
+/** Leva à pré-partida do amistoso contra ele (um por semana). */
+function BotaoAmistoso({ rival }: { rival: Rival }) {
+  const s = useEstado()
+  const prepararAmistoso = useUi((u) => u.prepararAmistoso)
+  const motivo = motivoSemAmistoso(s, rival.id)
+  return (
+    <Botao className="w-full mt-3 py-2.5" disabled={motivo !== null} title={motivo ?? `Amistoso contra ${rival.nome}: não vale pontos`} onClick={() => prepararAmistoso(rival.id, Math.min(3, rival.equipe.length))}>
+      ⚔️ Amistoso
+    </Botao>
+  )
 }
 
 /** A partida da semana: contra você, se ele for o seu adversário; senão, a rodada da classe (adversário a sortear). */

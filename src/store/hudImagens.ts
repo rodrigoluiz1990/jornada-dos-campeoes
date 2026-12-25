@@ -70,16 +70,15 @@ export function urlDaImagem(chave: string): Promise<string | null> {
 
 /** Endereço da imagem guardada (null enquanto carrega, se não existir ou sem chave). */
 export function useImagemHud(chave: string | undefined): string | null {
-  const [url, setUrl] = useState<string | null>(null)
+  const [pronta, setPronta] = useState<{ chave: string; url: string | null } | null>(null)
   useEffect(() => {
     let vivo = true
-    setUrl(null)
-    if (chave) void urlDaImagem(chave).then((u) => vivo && setUrl(u))
+    if (chave) void urlDaImagem(chave).then((url) => vivo && setPronta({ chave, url }))
     return () => {
       vivo = false
     }
   }, [chave])
-  return url
+  return pronta && pronta.chave === chave ? pronta.url : null
 }
 
 /** A imagem como texto (data:), para ir dentro do arquivo exportado. */

@@ -8,7 +8,8 @@ import { decoracoesNoMapa, entrada, ocupacao, problemaPosicao, problemasPlanta }
 import { formatarDinheiro, novoId } from '../../game/util'
 import { useEstado } from '../../store/jogo'
 import { Abas, Botao, Painel } from '../../ui/componentes'
-import MapaGinasio, { celulaDoPonteiro } from '../../ui/planta/MapaGinasio'
+import MapaGinasio from '../../ui/planta/MapaGinasio'
+import { celulaDoPonteiro } from '../../ui/planta/celula'
 import { AmostraPiso, DesenhoPeca, T, type Tema } from '../../ui/planta/pecas'
 import { useAcao } from '../../ui/useAcao'
 
@@ -168,7 +169,7 @@ function Editor({ planta, tema, aoSair }: { planta: TPlanta; tema: Tema; aoSair:
 
   // Atalhos: R gira, Delete remove, Ctrl+Z desfaz, Esc volta para a seleção.
   const atalhos = useRef<(e: KeyboardEvent) => void>(() => {})
-  atalhos.current = (e: KeyboardEvent) => {
+  const aoTeclar = (e: KeyboardEvent) => {
     if ((e.target as HTMLElement).tagName === 'INPUT') return
     if (e.key === 'r' || e.key === 'R') girarSelecionado()
     else if ((e.key === 'Delete' || e.key === 'Backspace') && selecionado) remover(selecionado)
@@ -180,6 +181,9 @@ function Editor({ planta, tema, aoSair }: { planta: TPlanta; tema: Tema; aoSair:
       setSelecionado(null)
     }
   }
+  useEffect(() => {
+    atalhos.current = aoTeclar
+  })
   useEffect(() => {
     const ouvir = (e: KeyboardEvent) => atalhos.current(e)
     window.addEventListener('keydown', ouvir)

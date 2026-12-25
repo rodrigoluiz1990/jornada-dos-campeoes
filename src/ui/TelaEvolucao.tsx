@@ -100,10 +100,7 @@ export default function TelaEvolucao() {
   // Pega a próxima evolução da fila quando não há nenhuma na tela.
   const proxima = s.evolucoes?.[0]
   const pokemon = proxima ? s.equipe.find((x) => x.uid === proxima.uid) : undefined
-  useEffect(() => {
-    if (atual || !proxima || !pokemon) return
-    setAtual({ uid: proxima.uid, de: pokemon.nome, dexDe: pokemon.dex, para: proxima.para, shiny: pokemon.shiny })
-  }, [atual, proxima, pokemon])
+  if (!atual && proxima && pokemon) setAtual({ uid: proxima.uid, de: pokemon.nome, dexDe: pokemon.dex, para: proxima.para, shiny: pokemon.shiny })
 
   if (!atual) return null
   return (

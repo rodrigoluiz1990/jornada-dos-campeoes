@@ -1,7 +1,9 @@
 import type { StatsBase } from '../data/especies'
+import type { Condicao } from '../data/efeitos'
 import type { ItemId } from '../data/itens'
 import type { Porte } from '../data/regioes'
 import type { Tipo } from '../data/tipos'
+import type { Postura } from './tatica'
 
 /** Os seis stats dos jogos: HP, Ataque, Defesa, Ataque Especial, Defesa Especial e Velocidade. */
 export type Stats = StatsBase
@@ -33,10 +35,14 @@ export interface Pokemon {
   genero?: 'M' | 'F' | null
   /** Batalhas em que lutou, da mais recente para a mais antiga (até 30); ausente em saves antigos. */
   batalhas?: BatalhaDoPokemon[]
+  /** Cansaço das batalhas, de 0 a 100 (game/tatica); ausente = descansado. */
+  cansaco?: number
   /** Data e Pokébola da captura (ausentes no inicial, nos chocados e em saves antigos). */
   captura?: { data: string; bola: string }
   /** Só na batalha: a forma Mega em que ele se transformou e a linha da narração em que isso aconteceu. */
   mega?: { id: number; nome: string; linha: number }
+  /** Só na batalha: a condição dele na linha da narração. */
+  cond?: Condicao | null
   /** Só na batalha: evoluiu no meio dela (subiu ao nível de evoluir); antes da `linha` da narração, era a espécie `dexAntes`. */
   evoluiuNaBatalha?: { linha: number; dexAntes: number; nomeAntes: string; tiposAntes: Tipo[]; adornoAntes?: string }
 }
@@ -333,6 +339,8 @@ export interface EstadoLado {
   nivel?: number[]
   xp?: number[]
   hpMax?: number[]
+  /** Condição de cada Pokémon (queimado, dormindo...); ausente quando ninguém tem. */
+  cond?: (Condicao | null)[]
 }
 
 export interface LinhaBatalha {
@@ -355,6 +363,8 @@ export interface LadoBatalha {
   /** Rank antes e depois da partida (partidas oficiais), para mostrar quanto subiu ou desceu. */
   rank?: number
   rankDepois?: number
+  /** Como ele luta; ausente = equilibrada. */
+  postura?: Postura
   equipe: Pokemon[]
 }
 
@@ -380,7 +390,7 @@ export interface LadoRodada {
 
 export interface Batalha {
   id: string
-  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem'
+  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem' | 'amistoso'
   titulo: string
   data: string
   a: LadoBatalha
@@ -419,6 +429,10 @@ export interface EstadoJogo {
   diaSemana?: number
   /** Pokémon por lado na partida oficial da semana (1, 2, 3 ou 6); ausente em saves antigos. */
   formatoSemana?: number
+  /** Postura do jogador nas batalhas; ausente = equilibrada. */
+  postura?: Postura
+  /** Semana do último amistoso (um por semana). */
+  amistosoSemana?: number
   /** Formato da rodada da semana (1x1, 2x2 ou 3x3), sorteado uma vez e o mesmo em todas as partidas dela. */
   formatoRodada?: { semana: number; n: number }
   /** Expedição em andamento (o treinador está fora até a semana virar). */
@@ -472,7 +486,7 @@ export interface TorneioMundial {
 export interface BatalhaDoPokemon {
   data: string
   adversario: string
-  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem'
+  contexto: 'oficial' | 'ginasio' | 'liga' | 'selvagem' | 'amistoso'
   venceu: boolean
   /** Pokémon adversários que ele nocauteou. */
   nocautes: number

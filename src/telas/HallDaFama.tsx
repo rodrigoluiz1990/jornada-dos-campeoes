@@ -4,7 +4,8 @@ import { eliteLiberada } from '../game/liga'
 import type { RegistroHallDaFama } from '../game/modelo'
 import { formatarData } from '../game/util'
 import { useEstadoFicha } from '../ui/estadoFicha'
-import { Avatar, Painel, SetaRegiao, Sprite, TipoTag, useSetasTeclado, Vazio } from '../ui/componentes'
+import { Avatar, Painel, SetaRegiao, Sprite, TipoTag, Vazio } from '../ui/componentes'
+import { useSetasTeclado } from '../ui/useSetasTeclado'
 import { useIdTreinador } from '../ui/idTreinador'
 
 /** `aoMudarRegiao`: com a região escolhida, as setas passam para a região anterior ou seguinte. */

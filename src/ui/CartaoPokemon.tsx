@@ -1,4 +1,4 @@
-import { generoDe, SIMBOLO_GENERO } from '../data/generos'
+import { generoDe } from '../data/generos'
 import { itemInfo } from '../data/itens'
 import type { Pokemon, PokemonResumo } from '../game/modelo'
 import { criarPokemon, xpParaProximoNivel } from '../game/pokemon'
@@ -8,8 +8,11 @@ import { ImagemPreenchida } from './caixaVisivel'
 import { TipoIcone, TipoTag } from './componentes'
 import { useState, type MouseEvent, type ReactNode } from 'react'
 import { ModalEscolherItem } from './EscolherItem'
-import { useConfig, type EstiloCartao } from '../store/config'
+import type { EstiloCartao } from '../store/config'
+import IconeTexto from './IconeTexto'
+import { MarcaCansaco, MarcaCondicao } from './MarcaEstado'
 import { ItemIcone } from './itens'
+import { useEstiloCartao } from './useGradeCartoes'
 
 /**
  * Cartão de um Pokémon seu: foto redonda e a Pokébola da captura; à esquerda nome e nível, a barra de HP e o HP; à direita
@@ -20,7 +23,7 @@ import { ItemIcone } from './itens'
  * item segurado, mostra o espaço vazio do item para clicar e equipar um.
  */
 export default function CartaoPokemon({ p: original, semExp = false, estilo, acoes, equipavel = false }: { p: Pokemon | PokemonResumo; semExp?: boolean; estilo?: EstiloCartao; acoes?: ReactNode; equipavel?: boolean }) {
-  const escolhido = useConfig((c) => c.cartaoPokemon)
+  const escolhido = useEstiloCartao()
   const [equipando, setEquipando] = useState(false)
   // Pokémon do adversário (só espécie e nível): HP cheio, sem EXP, sem item e sem gênero conhecido.
   const meu = 'uid' in original && !semExp
@@ -39,8 +42,8 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
   }
   const modalEquipar = equipando && 'uid' in original && <ModalEscolherItem p={original} aoFechar={() => setEquipando(false)} />
   const espacoVazio = (classe: string) => (
-    <span role="button" tabIndex={0} onClick={abrirEquipar} title={`Equipar um item em ${p.nome}`} className={`cursor-pointer w-6 h-6 rounded-full grid place-items-center border-2 border-dashed border-slate-500 bg-slate-900/80 text-slate-400 text-xs font-black leading-none hover:border-amber-200 hover:text-amber-200 transition ${classe}`}>
-      +
+    <span role="button" tabIndex={0} onClick={abrirEquipar} title={`Equipar um item em ${p.nome}`} className={`cursor-pointer w-6 h-6 rounded-full grid place-items-center text-lg leading-none hover:scale-110 transition ${classe}`}>
+      <IconeTexto id="item-vazio" />
     </span>
   )
   if ((estilo ?? escolhido) === 'compacto') {
@@ -61,6 +64,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
             <span className="absolute inset-[5px] rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 overflow-hidden" title={meu ? `EXP ${p.xp}/${xpProx}` : undefined}>
               <FotoPreenchida p={p} />
             </span>
+            <MarcaCondicao p={p} className="absolute -left-1.5 -top-0.5" />
             {/* No canto de cima, à direita, a ação do cartão (ex.: usar item), na mesma coluna do item segurado. */}
             {acoes && <span className="absolute -right-1.5 -top-1">{acoes}</span>}
             {/* Embaixo da foto, na mesma linha: a EXP que falta à esquerda e o item segurado à direita. */}
@@ -88,7 +92,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
             )}
             {/* Só o ícone de cada tipo, ao lado do gênero (o nome do tipo aparece ao passar o mouse). */}
             {p.tipos.map((t) => (
-              <TipoIcone key={t} tipo={t} tamanho={16} className="rounded-full" />
+              <TipoIcone key={t} tipo={t} tamanho={16} />
             ))}
             {p.shiny && (
               <span className="shrink-0 text-sm leading-none" title="Shiny">
@@ -102,6 +106,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
           </div>
           <div className="flex items-center justify-between gap-2 mt-1 text-[11px] font-bold">
             <span className="text-slate-300">HP</span>
+            {meu && <MarcaCansaco p={p} />}
             <span className="text-forte tabular-nums">
               {p.hpAtual}/{p.stats.hp}
             </span>
@@ -118,6 +123,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
           <FotoPreenchida p={p} />
         </span>
         {acoes && <span className="absolute -right-1.5 -top-1">{acoes}</span>}
+        <MarcaCondicao p={p} className="absolute left-1/2 -translate-x-1/2 -bottom-1" />
       </span>
       <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-4 gap-y-1">
         <div className="flex items-center gap-1 min-w-0">
@@ -144,6 +150,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
         </div>
         <div className="flex items-center justify-between text-[11px] font-bold">
           <span className="text-slate-300">HP</span>
+          {meu && <MarcaCansaco p={p} />}
           <span className="text-forte tabular-nums">
             {p.hpAtual}/{p.stats.hp}
           </span>
@@ -161,34 +168,9 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
   )
 }
 
-/**
- * Classe da lista de cartões: no estilo compacto, dois por linha onde couber (`onde`: a largura do lugar; na partida, a
- * coluna fica estreita nas telas largas); no completo, um embaixo do outro.
- */
-export function useGradeCartoes(onde: 'largo' | 'prepartida' | 'partida' = 'largo'): string {
-  const compacto = useConfig((c) => c.cartaoPokemon) === 'compacto'
-  if (!compacto) return 'space-y-1.5'
-  return { largo: 'grid grid-cols-1 sm:grid-cols-2 gap-1.5', prepartida: 'grid grid-cols-1 xl:grid-cols-2 gap-1.5', partida: 'grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-1 gap-1.5' }[onde]
-}
-
-/** Símbolo do gênero desenhado com traço grosso, na cor dele (azul ♂, rosa ♀), sem fundo, para aparecer bem no cartão. */
+/** Símbolo do gênero, no estilo de tela em uso. */
 export function SimboloSexo({ genero, className = '' }: { genero: 'M' | 'F'; className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" className={`w-[18px] h-[18px] ${SIMBOLO_GENERO[genero].classe} ${className}`} fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={genero === 'M' ? 'Macho' : 'Fêmea'}>
-      <title>{genero === 'M' ? 'Macho' : 'Fêmea'}</title>
-      {genero === 'M' ? (
-        <>
-          <circle cx="8" cy="12" r="5" />
-          <path d="M11.6 8.4 17 3M12 3h5v5" />
-        </>
-      ) : (
-        <>
-          <circle cx="10" cy="7.5" r="5" />
-          <path d="M10 12.5V19M7 16h6" />
-        </>
-      )}
-    </svg>
-  )
+  return <IconeTexto id={genero === 'M' ? 'macho' : 'femea'} titulo={genero === 'M' ? 'Macho' : 'Fêmea'} className={`text-sm ${className}`} />
 }
 
 /**

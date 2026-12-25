@@ -6,7 +6,7 @@ import { Abas, BarraHp, Botao, Painel, Sprite, TituloTela, Vazio } from '../ui/c
 import ModalItem from '../ui/ModalItem'
 import IconePintado from '../ui/IconePintado'
 import { ContadorMochila, ItemIcone } from '../ui/itens'
-import { useUsarItem } from '../ui/usarItem'
+import { useUsarItem } from '../ui/useUsarItem'
 
 /** O que dá para fazer com o item: usar, equipar ou ensinar (as Pokébolas só servem nas expedições). */
 function verbo(i: ItemInfo): string | null {

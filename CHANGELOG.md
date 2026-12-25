@@ -2,6 +2,23 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 24/12/2026: Insígnias e ícones por estilo, posturas, amistosos, batalhas com status, save mais seguro, celular e modo sem internet
+
+- Ícones pequenos por estilo: os 66 símbolos que apareciam no texto, nos botões e na narração (espadas, troféu, cadeado, lupa, macho e fêmea...) agora são desenhados em cada estilo de tela, no lugar dos emojis do sistema.
+- Ícones de tipo por estilo: Pixel art com as placas do Black/White, 2D com os símbolos do Sword/Shield, 3D com os mesmos símbolos em relevo esmaltado, Hisui com selos de laca e aro de latão e Realista com esferas de vidro que têm o símbolo do tipo em relevo por dentro.
+- Insígnias por estilo: as 94 insígnias em Pixel art, 2D, 3D e Hisui, no lugar da mesma imagem em todos os estilos.
+- Postura da equipe: Ofensiva, Equilibrada ou Defensiva, escolhida na pré-partida; os outros treinadores também têm a deles.
+- Batalhas com trocas de Pokémon e com golpes de status: queimadura, paralisia, sono, veneno, confusão, mudanças de Ataque, Defesa e Velocidade, cura, dreno, recuo e prioridade. A narração e os cartões mostram as condições.
+- Cansaço: quem luta se cansa e rende menos acima de 35%; descansar na semana recupera, e o Centro Pokémon do ginásio reduz o cansaço pela metade.
+- Amistosos: na ficha de um treinador, o botão "Amistoso" marca uma partida fora do ranking, no formato que você escolher.
+- Save mais seguro: fica no banco de dados do navegador, com uma cópia de antes de cada conversão de versão. Se um save não abrir, ele não é apagado e dá para baixar o arquivo.
+- Se uma tela der erro, aparece um aviso com a opção de recarregar e de baixar o save, em vez da página em branco.
+- Mais rápido: avançar a semana e simular a partida não travam mais a tela, e o jogo abre baixando menos da metade do código.
+- Celular: cabeçalho, menu, tabela de Pokémons, Ranking, Configurações, ficha e partida cabem na largura da tela.
+- Sem internet: o que já foi aberto (telas, sprites e ícones) fica guardado no navegador, abre na hora e funciona sem conexão.
+- Estilo Hisui mais perto do Legends: Arceus: os cartões e números são faixas que somem para a direita e terminam em pinceladas compridas, o Pokémon em campo fica numa cápsula creme, os painéis têm os cantos recortados, os golpes ficam em faixas, a caixa de seleção é azul com a marca amarela e o gênero é um símbolo branco num quadrado azul ou rosa.
+- Correção: o fundo da prévia do estilo Hisui, nas Configurações, não aparecia no site publicado.
+
 ## 24/12/2026: Estilos de tela (HUD) para o jogo todo, crie o seu HUD, ícones completos por estilo e nome dos itens na Loja
 
 - Estilos de tela (HUD) no jogo todo: além do Realista (o visual de sempre), Pixel art (janelas do FireRed/LeafGreen, fonte pixelada, sprites da Gen III), Híbrido (painéis com brilho do Black/White, sprites da Gen V), 3D (vidro escuro do Scarlet/Violet, destaque amarelo) e Hisui (faixas escuras do Legends: Arceus sobre um campo desfocado, botões em hexágono, aba ativa sublinhada, flâmula creme com a marca amarela no item escolhido e cartões com a ponta em pincelada). Cada estilo troca as cores, as molduras dos painéis, botões, abas e menu, a fonte, o fundo da tela, os sprites dos Pokémon e os ícones dos itens; o layout das telas continua o mesmo.

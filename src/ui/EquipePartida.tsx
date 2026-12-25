@@ -1,5 +1,6 @@
 import type { Batalha } from '../game/modelo'
-import CartaoPokemon, { useGradeCartoes } from './CartaoPokemon'
+import CartaoPokemon from './CartaoPokemon'
+import { useGradeCartoes } from './useGradeCartoes'
 import { Avatar, Painel } from './componentes'
 import { useIdTreinador } from './idTreinador'
 import { pokemonNoPasso } from './pokemonNoPasso'
@@ -12,7 +13,7 @@ export default function EquipePartida({ batalha, passo, lado, className }: { bat
   const idTreinador = useIdTreinador()
   const grade = useGradeCartoes('partida')
   const linha = batalha.linhas[passo]
-  const reveladosB = Math.max(...batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo))
+  const reveladosB = new Set(batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo))
   const info = batalha[lado]
   return (
     <Painel
@@ -30,11 +31,11 @@ export default function EquipePartida({ batalha, passo, lado, className }: { bat
           return (
             <div
               key={i}
-              className={`min-h-[72px] flex items-center p-1.5 pr-2 rounded-2xl border transition ${
-                emCampo ? 'bg-amber-500/10 border-amber-400/60 shadow-[0_0_12px_-4px_rgba(251,191,36,0.7)]' : 'bg-slate-900/60 border-slate-800'
+              className={`cartao-partida min-h-[72px] flex items-center p-1.5 pr-2 rounded-2xl border transition ${
+                emCampo ? 'cartao-campo bg-amber-500/10 border-amber-400/60 shadow-[0_0_12px_-4px_rgba(251,191,36,0.7)]' : 'bg-slate-900/60 border-slate-800'
               }`}
             >
-              {lado === 'b' && i > reveladosB ? (
+              {lado === 'b' && !reveladosB.has(i) ? (
                 <div className="flex items-center gap-2.5 text-sm font-extrabold text-slate-500">
                   <span className="w-14 h-14 rounded-full grid place-items-center bg-slate-800 border-2 border-slate-700 text-xl">?</span>
                   Ainda não entrou

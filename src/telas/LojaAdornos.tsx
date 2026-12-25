@@ -59,8 +59,8 @@ export default function LojaAdornos({ abasPrincipais }: { abasPrincipais?: React
               setBusca(e.target.value)
               setLimite(POR_PAGINA)
             }}
-            placeholder={`🔍 Buscar entre ${lista.length} adornos`}
-            className="h-[42px] px-3 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte w-48"
+            placeholder={`Buscar entre ${lista.length} adornos`}
+            className="campo-busca h-[42px] px-3 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte w-48"
           />
         </div>
         </div>

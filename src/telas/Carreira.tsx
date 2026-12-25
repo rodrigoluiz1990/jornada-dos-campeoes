@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { ligaDaRegiao } from '../data/ligas'
-import type { EstadoJogo, FotoPokemon, ResultadoOficial } from '../game/modelo'
+import type { EstadoJogo, FotoPokemon } from '../game/modelo'
 import { formatarData, formatarDinheiro, somarDias } from '../game/util'
 import { useEstadoFicha } from '../ui/estadoFicha'
 import { Avatar, Estatistica, Insignia, PainelAbas, Sprite, Vazio } from '../ui/componentes'
+import { sequencias } from './sequencias'
 
 type AbaCarreira = 'resumo' | 'partidas' | 'rank' | 'jornada'
 
@@ -28,20 +29,6 @@ export default function Carreira() {
 
 function nomeRival(s: EstadoJogo, id: string) {
   return s.rivais.find((r) => r.id === id)
-}
-
-/** Maior sequência de vitórias e a sequência atual (vitórias ou derrotas seguidas no fim). */
-export function sequencias(hist: ResultadoOficial[]) {
-  let maior = 0
-  let corrida = 0
-  for (const h of hist) {
-    corrida = h.venceu ? corrida + 1 : 0
-    maior = Math.max(maior, corrida)
-  }
-  let atual = 0
-  const ultimo = hist.at(-1)
-  for (let i = hist.length - 1; i >= 0 && hist[i].venceu === ultimo?.venceu; i--) atual++
-  return { maior, atual, venceuUltima: ultimo?.venceu ?? false }
 }
 
 /** Rival com mais vitórias (ou derrotas) suas contra ele. */

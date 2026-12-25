@@ -50,8 +50,8 @@ export default function GaleriaAvatares({ atual, aoEscolher, aoFechar }: { atual
             setBusca(e.target.value)
             setLimite(POR_PAGINA)
           }}
-          placeholder="🔍 Buscar treinador (ex.: Misty, Cynthia, Treinador Ás)..."
-          className="flex-1 min-w-56 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-forte"
+          placeholder="Buscar treinador (ex.: Misty, Cynthia, Treinador Ás)..."
+          className="campo-busca flex-1 min-w-56 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-forte"
           autoFocus
         />
         <span className="text-xs text-slate-500">{lista.length} treinadores</span>

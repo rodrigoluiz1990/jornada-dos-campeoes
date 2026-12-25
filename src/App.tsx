@@ -1,21 +1,24 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { definirEstiloSprite } from './data/especies'
 import { escalaDoHud, FONTES_HUD, fundoDoHud, HUD_REALISTA, hudPorId, paraHex, solida } from './data/huds'
 import { ehClara, useConfig } from './store/config'
 import { useImagemHud } from './store/hudImagens'
 import { useJogo } from './store/jogo'
 import { useUi } from './store/ui'
-import Central from './telas/Central'
 import Inicio from './telas/Inicio'
-import NovoJogo from './telas/NovoJogo'
+
+const Central = lazy(() => import('./telas/Central'))
+const NovoJogo = lazy(() => import('./telas/NovoJogo'))
 
 export default function App() {
   const emJogo = useUi((s) => s.emJogo)
   const telaInicio = useUi((s) => s.telaInicio)
   const aviso = useUi((s) => s.aviso)
   const temJogo = useJogo((s) => s.jogo !== null)
+  const carregado = useJogo((s) => s.carregado)
   const tema = useConfig((c) => c.tema)
   const corTema = useConfig((c) => c.corTema)
+  const iconesItens = useConfig((c) => c.iconesItens)
   const hud = hudPorId(useConfig((c) => c.hud), useConfig((c) => c.hudsProprios))
   const urlFundo = useImagemHud(hud.fundo.tipo === 'imagem' ? hud.imagemFundo : undefined)
   // Os sprites do HUD valem já neste desenho (as telas pedem o endereço do sprite ao desenhar).
@@ -66,6 +69,7 @@ export default function App() {
       }
     }
     raiz.dataset.sprites = hud.sprites
+    vars['--icone-lupa'] = `url("${new URL(`${import.meta.env.BASE_URL}pequenos/${iconesItens}/lupa.webp`, document.baseURI).href}")`
     for (const k of aplicadas.current) if (!(k in vars)) raiz.style.removeProperty(k)
     for (const [k, v] of Object.entries(vars)) raiz.style.setProperty(k, v)
     aplicadas.current = Object.keys(vars)
@@ -82,11 +86,11 @@ export default function App() {
       }
       link.href = `https://fonts.googleapis.com/css2?${familias.map((f) => `family=${FONTES_HUD.find((x) => x.nome === f)?.css ?? f.replace(/ /g, '+')}`).join('&')}&display=swap`
     } else link?.remove()
-  }, [hud, tema, corTema, urlFundo])
+  }, [hud, tema, corTema, urlFundo, iconesItens])
 
   return (
     <>
-      {emJogo && temJogo ? <Central /> : telaInicio === 'novo-jogo' ? <NovoJogo /> : <Inicio />}
+      <Suspense>{!carregado ? null : emJogo && temJogo ? <Central /> : telaInicio === 'novo-jogo' ? <NovoJogo /> : <Inicio />}</Suspense>
       {/* Aviso no meio da tela, mais visível; não bloqueia os cliques. */}
       {aviso && (
         <div

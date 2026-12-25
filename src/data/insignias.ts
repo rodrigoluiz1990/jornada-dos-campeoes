@@ -1,5 +1,5 @@
 // Gerado por processar_insignias.py a partir da Bulbapedia (páginas "Badge" e "Symbol").
-// Imagens em public/insignias/<id>.webp. cor = cor principal (bandeiras, tapetes e assentos do ginásio).
+// Imagens em public/insignias/<estilo>/<id>.webp (Realista: public/insignias/<id>.webp). cor = cor principal (bandeiras, tapetes e assentos do ginásio).
 import type { Tipo } from './tipos'
 
 export interface InsigniaOficial {

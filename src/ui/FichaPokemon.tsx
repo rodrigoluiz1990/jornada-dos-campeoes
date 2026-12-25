@@ -6,6 +6,7 @@ import { itemInfo, tmDoGolpe } from '../data/itens'
 import { efetividade, TIPOS } from '../data/tipos'
 import { equiparAdorno, equiparGolpe, removerGolpe, removerItemSegurado, retirarDoTreino } from '../game/acoes'
 import type { Pokemon } from '../game/modelo'
+import { CANSACO_LIVRE } from '../game/tatica'
 import { golpesAprendidos, xpParaProximoNivel } from '../game/pokemon'
 import { formatarData, formatarDinheiro } from '../game/util'
 import { useEstado } from '../store/jogo'
@@ -17,14 +18,14 @@ import { CabecalhoGolpes, GolpesPorNivel, LinhaGolpe, TmsCompativeis } from './g
 import { ItemIcone } from './itens'
 import { EscolherItem } from './EscolherItem'
 import { useAcao } from './useAcao'
-import { useUsarItem } from './usarItem'
+import { useUsarItem } from './useUsarItem'
 import { CadeiaEvolutiva } from './evolucao'
 import { SimboloGenero } from '../telas/Treinamento'
 import { adornoInfo, adornosDaEspecie, imagemAdorno } from '../data/adornos'
 
 function Titulo({ children, cor = 'text-slate-300', acoes }: { children: ReactNode; cor?: string; acoes?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+    <div className="subtitulo-ficha flex flex-wrap items-center justify-between gap-2 mb-1.5">
       <h4 className={`text-[11px] font-extrabold uppercase tracking-wider ${cor}`}>{children}</h4>
       {acoes}
     </div>
@@ -98,6 +99,15 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
               </div>
               <div className="h-2 rounded-full bg-black/40 overflow-hidden">
                 <div className="h-full bg-sky-400" style={{ width: `${Math.min(100, (p.xp / xpProx) * 100)}%` }} />
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Cansaço</span>
+                <span className="tabular-nums">{p.cansaco ?? 0}%</span>
+              </div>
+              <div className="h-2 rounded-full bg-black/40 overflow-hidden">
+                <div className={`h-full ${(p.cansaco ?? 0) > 70 ? 'bg-rose-500' : (p.cansaco ?? 0) > CANSACO_LIVRE ? 'bg-orange-400' : 'bg-slate-400'}`} style={{ width: `${p.cansaco ?? 0}%` }} />
               </div>
             </div>
             {/* Embaixo da EXP: a captura (Pokébola e data) à esquerda e o item segurado à direita. */}
@@ -260,7 +270,7 @@ const CONTEXTO_BATALHA: Record<NonNullable<Pokemon['batalhas']>[number]['context
   oficial: 'Partida oficial',
   ginasio: 'Defesa do ginásio',
   liga: 'Liga (ginásio/Elite 4)',
-  selvagem: 'Selvagem',
+  selvagem: 'Selvagem', amistoso: 'Amistoso',
 }
 
 /** Batalhas em que o Pokémon lutou: data, adversário, tipo, resultado da equipe e o que ele fez (nocautes, se caiu). */

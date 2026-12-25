@@ -1,3 +1,4 @@
+import { CANSACO_LIVRE, POSTURAS } from '../game/tatica'
 import { useState, type ReactNode } from 'react'
 import { NIVEIS_ESPACO } from '../data/golpes'
 import { DIVISOES, RANK_INICIAL, RANK_LICENCA } from '../game/divisao'
@@ -127,16 +128,21 @@ const SECOES: Secao[] = [
       <>
         <p>
           As batalhas são <b>simuladas</b>: você prepara a equipe e assiste à narração, que ocupa a tela toda até o fim (a velocidade fica nas Configurações); CONTINUAR volta ao jogo. Os Pokémon
-          lutam um contra um; quando um é nocauteado, entra o próximo.
+          lutam um contra um; quando um é nocauteado, entra o próximo. Na pré-partida você escolhe a <b>postura</b> da equipe.
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>Quem tem mais Velocidade ataca primeiro.</li>
-          <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano: conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
+          <li><b>Postura:</b> {POSTURAS.map((p) => `${p.nome} (${p.resumo.toLowerCase()})`).join('; ')}. A Ofensiva rende com times rápidos; a Defensiva, com os resistentes. Cada treinador tem a dele, mostrada na pré-partida.</li>
+          <li><b>Trocas:</b> em desvantagem de tipo, o treinador pode chamar outro Pokémon que leve vantagem; a troca gasta a vez, e o número delas depende da postura. Contra selvagens não há trocas.</li>
+          <li>Golpes de prioridade (Quick Attack, por exemplo) saem primeiro; depois, quem tem mais Velocidade.</li>
+          <li>Cada Pokémon usa, entre os golpes equipados, o que causar mais dano (ou um de status, quando vale mais): conta o tipo, o poder, a precisão, se o golpe é físico (Ataque × Defesa) ou especial (Ataque Especial × Defesa Especial) e o bônus de 50% para golpes do mesmo tipo do Pokémon.</li>
           <li>Itens de batalha têm efeito: Restos, Faixa de Foco, Orbe da Vida e outros.</li>
           <li><b>Bagas</b> (Loja › Bagas): o Pokémon segura uma, e ela age uma vez por batalha. Umas recuperam HP (Oran, Sitrus, Figy, Enigma), outras reduzem à metade o dano de um golpe super efetivo de um tipo (Occa contra Fogo, Passho contra Água...) e a Jaboca e a Rowap tiram HP de quem atacou.</li>
           <li><b>Megaevolução:</b> equipe a megapedra da espécie (Loja › Evolução › Megapedras) como item segurado. O Pokémon megaevolui quando entra em campo, com os stats e os tipos da forma Mega; só um por lado em cada batalha.</li>
           <li>O placar conta os nocautes: quantos Pokémon de cada lado já foram derrotados pelo outro.</li>
-          <li>Golpes de status (Agility, Swords Dance...) ainda não têm efeito na batalha; eles vão funcionar quando a batalha ganhar buffs e debuffs.</li>
+          <li><b>Golpes de status:</b> o Pokémon usa um quando ele vale mais que atacar. Eles aumentam ou diminuem stats (Swords Dance, Growl), recuperam HP (Recover) ou deixam o alvo com uma condição. Golpes de dano também podem ter efeito (Flamethrower queima em 10% das vezes). O efeito aparece ao passar o mouse no nome do golpe; clima e telas de proteção ainda não funcionam.</li>
+          <li><b>Condições</b> (uma por Pokémon, até o fim da batalha): queimado perde 1/16 do HP por turno e causa metade do dano físico; envenenado perde 1/8 (o veneno grave aumenta a cada turno); paralisado tem metade da Velocidade e perde 1 em cada 4 vezes; dormindo ou congelado não ataca até acordar ou descongelar.</li>
+          <li><b>Cansaço:</b> cada batalha cansa quem lutou. Acima de {CANSACO_LIVRE}% ele rende menos (dano, resistência e Velocidade). Numa semana sem lutar ele se recupera quase todo; o Centro Pokémon das expedições tira metade. Quem só joga a partida da semana não chega a cansar.</li>
+          <li><b>Amistosos:</b> um por semana, pela ficha de um treinador da sua classe ou de uma abaixo. Você escolhe o formato; não vale pontos nem dinheiro, o HP volta e a EXP é menor que a da oficial.</li>
           <li>A tela de Pré-Partida mostra a equipe do adversário (clique num Pokémon para ver a ficha dele) e as vantagens e ameaças de tipo, e tem o botão de usar itens antes de começar.</li>
           <li>No fim, a narração mostra o dinheiro ganho, os pontos, o novo rank e os níveis que os Pokémon subiram.</li>
         </ul>

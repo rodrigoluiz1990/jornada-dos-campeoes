@@ -5,6 +5,7 @@ import { REGIOES } from '../data/regioes'
 import { forcaNoElenco } from '../data/treinadores'
 import { chanceDeCaptura, gerarEncontros } from './acoes'
 import { simularBatalha } from './batalha'
+import { posturaDoTreinador } from './tatica'
 import { darXpAoRival, elencoDe, ordemContra, pokemonDoResumo, refazerEquipe, rivalCaptura, xpDosEventos } from './elencoRival'
 import { insigniasDoRival } from './estadoRival'
 import { DIAS_EXPEDICAO, destinosDaRegiao, TOLERANCIA_GINASIO } from './liga'
@@ -271,7 +272,7 @@ function lutar(
     x.hpAtual = Math.min(hp.get(p) ?? 0, x.stats.hp)
     return x
   })
-  const sim = simularBatalha({ nome: r.nome, avatar: r.avatar, equipe }, ladoB, { xpPorNocaute: (d) => d.nivel * fator })
+  const sim = simularBatalha({ nome: r.nome, avatar: r.avatar, postura: posturaDoTreinador(r.id), equipe }, ladoB, { xpPorNocaute: (d) => d.nivel * fator, semTrocas: !historico })
   vivos.forEach((p, i) => hp.set(p, sim.hpFinalA[i]))
   const xp = darXpAoRival(r, vivos, xpDosEventos(sim.eventosA))
   // Quem subiu de nível ganha o HP a mais, como os seus.

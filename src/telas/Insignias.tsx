@@ -1,15 +1,11 @@
 import { useState } from 'react'
-import { LIGAS, ligaDaRegiao } from '../data/ligas'
-import type { EstadoJogo } from '../game/modelo'
+import { LIGAS } from '../data/ligas'
 import { formatarData } from '../game/util'
 import { useEstadoFicha } from '../ui/estadoFicha'
-import { SetaRegiao, useSetasTeclado } from '../ui/componentes'
+import { SetaRegiao } from '../ui/componentes'
+import { useSetasTeclado } from '../ui/useSetasTeclado'
 import { Estojo, type VagaInsignia } from '../ui/Estojos'
-
-/** Região que abre por padrão: a da expedição em andamento; senão, a natal (ou Kanto, se ela não tiver liga). */
-export function regiaoInicialInsignias(s: EstadoJogo): string {
-  return (ligaDaRegiao(s.expedicao?.regiao ?? '') ?? ligaDaRegiao(s.jogador.regiao) ?? LIGAS[0]).regiao
-}
+import { regiaoInicialInsignias } from '../ui/regiaoInsignias'
 
 /** Estojo de insígnias de uma região, no formato dela; a legenda embaixo mostra a insígnia sob o mouse. */
 export default function Insignias({ regiao, aoFechar }: { regiao?: string; aoFechar?: () => void }) {
@@ -70,7 +66,7 @@ export default function Insignias({ regiao, aoFechar }: { regiao?: string; aoFec
         }
       />
 
-      <div className="mt-4 mx-auto w-fit max-w-full min-h-[44px] px-4 py-2 rounded-2xl bg-slate-950/90 border border-white/10 text-center text-white">
+      <div className="mt-4 mx-auto w-fit max-w-full min-h-[44px] px-4 py-2 rounded-2xl bg-slate-950/90 border border-white/10 text-center text-forte">
         {g ? (
           <>
             <div className="text-sm font-black">{g.insignia.nome}</div>

@@ -106,7 +106,7 @@ function Moldura({ dex, shiny, adorno, estado, espelhado, externa }: { dex?: num
   const ativo = estado === 'ativo'
   return (
     <div
-      className={`w-20 sm:w-24 h-11 sm:h-12 p-[3px] ${ativo ? 'drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]' : ''}`}
+      className={`w-[66px] sm:w-24 h-11 sm:h-12 p-[3px] ${ativo ? 'drop-shadow-[0_0_10px_rgba(251,146,60,0.8)]' : ''}`}
       style={{ clipPath: forma, background: ativo ? '#fdba74' : '#1c1a26' }}
     >
       <div
@@ -132,15 +132,15 @@ function Moldura({ dex, shiny, adorno, estado, espelhado, externa }: { dex?: num
 /** Estilo Liga Johto: grade 1–6 com molduras inclinadas e placar redondo. Ao terminar, o resultado ocupa o lugar do placar. */
 export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; passo: number; fim: boolean }) {
   const linha = batalha.linhas[passo]
-  // O adversário só é revelado quando entra em campo (eles entram em ordem).
-  const reveladosB = useMemo(() => Math.max(...batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo)), [batalha, passo])
+  // O adversário só é revelado quando entra em campo (com as trocas, a ordem pode mudar).
+  const reveladosB = useMemo(() => new Set(batalha.linhas.slice(0, passo + 1).map((l) => l.b.ativo)), [batalha, passo])
   const vivos = (hp: number[]) => hp.filter((h) => h > 0).length
 
   const estado = (lado: 'a' | 'b', i: number): EstadoMoldura => {
     const equipe = batalha[lado].equipe
     if (i >= equipe.length) return 'vazio'
     if (linha[lado].hp[i] === 0) return 'ko'
-    if (lado === 'b' && i > reveladosB) return 'oculto'
+    if (lado === 'b' && !reveladosB.has(i)) return 'oculto'
     return linha[lado].ativo === i ? 'ativo' : 'normal'
   }
 
@@ -176,7 +176,7 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
         {/* Pelo menos 3 linhas (as que sobram ficam vazias), para o placar não ficar baixo nas partidas 1x1 e 2x2. */}
         {Array.from({ length: Math.max(batalha.a.equipe.length, batalha.b.equipe.length, 3) }, (_, i) => (
           <div key={i} className={`grid grid-cols-[1fr_auto_1fr] items-center gap-2 ${i % 2 ? '-mt-[9px] sm:-mt-[10px]' : i > 0 ? 'mt-1.5' : ''}`}>
-            <div className={`flex justify-end ${i % 2 ? '' : 'mr-[60px] sm:mr-[72px]'}`}>{moldura('a', i)}</div>
+            <div className={`flex justify-end ${i % 2 ? '' : 'mr-[50px] sm:mr-[72px]'}`}>{moldura('a', i)}</div>
             <div className="flex items-center gap-1.5">
               <span className="w-4 sm:w-6 h-0.5" style={{ background: 'var(--linha-johto)' }} />
               <span className="text-base font-black w-4 text-center" style={{ color: 'var(--numero-johto)' }}>
@@ -184,7 +184,7 @@ export function ConfrontoJohto({ batalha, passo, fim }: { batalha: Batalha; pass
               </span>
               <span className="w-4 sm:w-6 h-0.5" style={{ background: 'var(--linha-johto)' }} />
             </div>
-            <div className={`flex justify-start ${i % 2 ? '' : 'ml-[60px] sm:ml-[72px]'}`}>{moldura('b', i)}</div>
+            <div className={`flex justify-start ${i % 2 ? '' : 'ml-[50px] sm:ml-[72px]'}`}>{moldura('b', i)}</div>
           </div>
         ))}
       </div>
@@ -267,18 +267,23 @@ export function OutrasPartidas({ partidas, progresso, rodada, titulo }: { partid
           const kosB = new Set(vistos.filter((x) => x.lado === 'b').map((x) => x.i))
           const fim = progresso >= 1
           return (
-            <div key={k} className="grid grid-cols-[1fr_auto_auto_auto_1fr] items-center gap-2 sm:gap-3 py-2">
+            <div key={k} className="grid grid-cols-[1fr_auto_1fr] md:grid-cols-[1fr_auto_auto_auto_1fr] items-center gap-2 sm:gap-3 py-2">
               <div className="flex justify-end min-w-0">
                 <Treinador {...p.a} rankDepois={p.rankDepois.a} venceu={p.vencedor === 'a'} fim={fim} espelhado={false} aoAbrir={() => abrirFicha(p.a.id)} />
               </div>
-              <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado n={6} />
+              {/* No celular ficam só os treinadores e o placar. */}
+              <div className="max-md:hidden">
+                <Pokebolas equipe={p.a.equipe} kos={kosA} espelhado n={6} />
+              </div>
               <div className="w-16 text-center">
                 {fim && <div className="text-[9px] font-black text-slate-500 uppercase">Fim</div>}
                 <div className="font-black text-forte">
                   {kosB.size} × {kosA.size}
                 </div>
               </div>
-              <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={6} />
+              <div className="max-md:hidden">
+                <Pokebolas equipe={p.b.equipe} kos={kosB} espelhado={false} n={6} />
+              </div>
               <div className="flex justify-start min-w-0">
                 <Treinador {...p.b} rankDepois={p.rankDepois.b} venceu={p.vencedor === 'b'} fim={fim} espelhado aoAbrir={() => abrirFicha(p.b.id)} />
               </div>

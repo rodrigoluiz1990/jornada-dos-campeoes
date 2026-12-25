@@ -9,6 +9,7 @@ import {
   aplicarResultadoEquipe, entrarNoElenco, historicoDosTitulares, CIDADES_PARA_CHOCAR, comResumo, gerarEncontros, xpPorNivel, enviarMensagem, falha, ladoJogador, movimentar, ok, registrarEvento, titulares, type Resultado,
 } from './acoes'
 import { simularBatalha } from './batalha'
+import { posturaDoTreinador } from './tatica'
 import type { Batalha, EstadoJogo, LadoBatalha, PokemonResumo, Rival } from './modelo'
 import { darXpAoRival, ordemContra, pokemonDoResumo } from './elencoRival'
 import { desafiadoNoDia, emCasa } from './npc'
@@ -236,7 +237,7 @@ export function viajarPara(s: EstadoJogo, destino: string): Resultado {
 }
 
 /**
- * Centro Pokémon da cidade: recupera o HP de toda a equipe, de graça, uma vez por dia; depois dele o dia acaba (sem
+ * Centro Pokémon da cidade: recupera o HP (e metade do cansaço) de toda a equipe, de graça, uma vez por dia; depois dele o dia acaba (sem
  * batalhas nem capturas até a próxima viagem). Na liga, só antes do primeiro duelo.
  */
 export function usarCentroPokemon(s: EstadoJogo): Resultado {
@@ -244,7 +245,11 @@ export function usarCentroPokemon(s: EstadoJogo): Resultado {
   if (!exp?.cidade) return falha('Viaje até uma cidade para usar o Centro Pokémon.')
   if (exp.diaEncerrado) return falha('O Centro Pokémon já foi usado hoje: siga viagem amanhã.')
   if (exp.elite !== null && exp.elite > 0) return falha('No meio do desafio da liga não há como voltar ao Centro Pokémon.')
-  s.equipe.forEach((p) => (p.hpAtual = p.stats.hp))
+  for (const p of s.equipe) {
+    p.hpAtual = p.stats.hp
+    // A noite de descanso tira metade do cansaço.
+    p.cansaco = Math.round((p.cansaco ?? 0) / 2) || undefined
+  }
   exp.diaEncerrado = true
   return ok('Enfermeira Joy: "Seus Pokémon estão totalmente recuperados!" A equipe descansa e o dia acaba.')
 }
@@ -262,7 +267,7 @@ function podeBatalhar(s: EstadoJogo): Resultado | null {
 function ladoDaLiga(s: EstadoJogo, nome: string, detalhe: string, tipo: Tipo | null, seuPrimeiro?: { dex: number }): { lado: LadoBatalha; lutam: PokemonResumo[] } {
   const p = personagem(s, nome)
   const lutam = ordemContra(equipeDoTreinador(s, nome, tipo), seuPrimeiro)
-  return { lado: { nome, avatar: p?.avatar ?? '', detalhe, equipe: lutam.map(pokemonDoResumo) }, lutam }
+  return { lado: { nome, avatar: p?.avatar ?? '', detalhe, postura: posturaDoTreinador(p?.id ?? nome), equipe: lutam.map(pokemonDoResumo) }, lutam }
 }
 
 /** O líder ou membro da Elite 4 ganha a EXP dos nocautes que fez em você, e a batalha vai para o histórico dele. */

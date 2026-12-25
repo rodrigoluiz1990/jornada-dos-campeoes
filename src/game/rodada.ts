@@ -1,6 +1,7 @@
 import { darXpAoRival, ordemContra, pokemonDoResumo, refazerEquipe, XP_OFICIAL, xpDosEventos } from './elencoRival'
 import { simularBatalha } from './batalha'
 import { divisaoDoRank, nivelParaRank } from './divisao'
+import { posturaDoTreinador } from './tatica'
 import type { EstadoJogo, LinhaBatalha, PartidaRival, PartidaRodada, Rival } from './modelo'
 
 // Rodada semanal do ranking: os rivais de cada classe se enfrentam aos pares (ranks próximos)
@@ -99,7 +100,9 @@ export function compactarHistorico(r: Rival): void {
   const antigas = (r.partidas ?? []) as (Omit<PartidaRival, 'contexto'> & { contexto?: string; adversario?: unknown })[]
   r.partidas = antigas
     .filter((x) => x.contexto !== 'selvagem')
-    .map(({ adversario: _, ...x }) => {
+    .map((antiga) => {
+      const x = { ...antiga }
+      delete x.adversario
       const xp = x.xp as unknown as ({ dex: number; xp: number } | [number, number])[] | undefined
       return {
         ...x,
@@ -185,8 +188,8 @@ export function jogarPartida(a: Rival, b: Rival, n: number): { partida: PartidaR
   const lutamA = ordemContra(a.equipe, ordemContra(b.equipe)[0]).slice(0, n)
   const lutamB = ordemContra(b.equipe, ordemContra(a.equipe)[0]).slice(0, n)
   const sim = simularBatalha(
-    { nome: a.nome, avatar: a.avatar, equipe: lutamA.map(pokemonDoResumo) },
-    { nome: b.nome, avatar: b.avatar, equipe: lutamB.map(pokemonDoResumo) },
+    { nome: a.nome, avatar: a.avatar, postura: posturaDoTreinador(a.id), equipe: lutamA.map(pokemonDoResumo) },
+    { nome: b.nome, avatar: b.avatar, postura: posturaDoTreinador(b.id), equipe: lutamB.map(pokemonDoResumo) },
     { xpPorNocaute: (d) => d.nivel * XP_OFICIAL },
   )
   const lado = (r: Rival, lutam: typeof lutamA) => ({ id: r.id, nome: r.nome, avatar: r.avatar, rank: r.rank, equipe: lutam.map((p) => p.dex) })

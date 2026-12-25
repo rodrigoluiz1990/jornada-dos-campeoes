@@ -81,9 +81,9 @@ export default function Loja() {
           <input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="🔍 Buscar"
+            placeholder="Buscar"
             title={`Buscar golpe (${itens.length} TMs com os filtros atuais)`}
-            className="h-[42px] px-3 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte w-28"
+            className="campo-busca h-[42px] px-3 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte w-28"
           />
           <select value={tipo} onChange={(e) => setTipo(e.target.value as Tipo | '')} className="h-[42px] px-2 rounded-2xl bg-slate-900/80 border border-slate-700 text-xs text-forte">
             <option value="">Todos</option>

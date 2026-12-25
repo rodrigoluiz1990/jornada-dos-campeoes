@@ -58,6 +58,33 @@ body {
   min-height: 100vh;
 }
 
+/* Ícone no lugar de um emoji, do tamanho da letra. O pixel art só aumenta de 16 em 16 px, para os pontos ficarem iguais. */
+.icone-texto {
+  display: inline-block;
+  width: 1.4em;
+  height: 1.4em;
+  vertical-align: -0.32em;
+  object-fit: contain;
+}
+.icone-texto-pixel {
+  width: max(16px, round(1.3em, 16px));
+  height: max(16px, round(1.3em, 16px));
+  image-rendering: pixelated;
+}
+/* Campo de busca com a lupa do estilo. */
+.campo-busca {
+  background-image: var(--icone-lupa);
+  background-repeat: no-repeat;
+  background-position: 10px 50%;
+  background-size: 16px 16px;
+  padding-left: 32px;
+}
+
+/* O fundo da tela numa prévia. Fica aqui, e não no estilo do elemento, para o endereço da imagem valer também no site. */
+.fundo-do-hud {
+  background: var(--fundo);
+}
+
 .painel {
   background: var(--painel-fundo);
   backdrop-filter: blur(12px);
@@ -182,7 +209,7 @@ body {
   --borda-barra: 1px;
   --papel-hexagono: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
   --papel-azul: #34526f;
-  --papel-pincel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 60' preserveAspectRatio='none'%3E%3Cpath d='M0 0H34L25 4 38 8 22 12 31 17 24 20 40 25 27 29 35 33 21 37 33 42 26 46 37 51 23 55 30 60H0z'/%3E%3C/svg%3E");
+  --papel-pincel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0L27 0.0L43 2.5L16 4.9L47 4.9L57 6.7L38 8.5L70 8.5L79 11.3L60 14.1L55 14.1L68 17.3L41 20.5L58 20.5L69 23.2L47 25.9L32 25.9L42 27.8L22 29.7L30 29.7L44 33.0L17 36.2L86 36.2L98 39.5L73 42.9L35 42.9L50 47.2L20 51.4L83 51.4L98 53.7L68 55.9L70 55.9L80 58.3L60 60.6L53 60.6L68 63.1L38 65.7L75 65.7L89 68.9L61 72.1L99 72.1L112 75.4L86 78.6L95 78.6L106 82.1L83 85.6L64 85.6L76 88.2L52 90.9L75 90.9L85 94.2L65 97.6L40 97.6L51 98.8L30 100.0L0 100z'/%3E%3C/svg%3E");
   --color-emerald-400: #4fcf95;
   --color-sky-400: #45c8e6;
   font-size-adjust: 0.5;
@@ -335,27 +362,97 @@ body {
 :root[data-moldura='papel'] :is(.ficha-topo span, .nivel-cartao) {
   color: var(--color-forte);
 }
-/* Cartões e números: faixa escura com a ponta direita em pincelada. */
-:root[data-moldura='papel'] .cartao-linha {
+/*
+ * Cartões e números: a faixa escura que some para a direita e termina em pinceladas compridas. A faixa é uma camada atrás do
+ * conteúdo (::after), para o recorte não comer os ícones e os números que ficam em cima dela.
+ */
+:root[data-moldura='papel'] :is(.cartao-linha, .cartao-partida, .estatistica) {
+  position: relative;
+  isolation: isolate;
   border-color: transparent;
-  border-radius: 34px 0 0 34px;
-  padding-right: 22px;
-  background: linear-gradient(90deg, rgba(10, 13, 14, 0.62) 60%, rgba(10, 13, 14, 0.4));
+  background: none;
+  box-shadow: none;
+}
+:root[data-moldura='papel'] :is(.cartao-linha, .cartao-partida) {
+  border-radius: 40px 0 0 40px;
+  padding-right: 18px;
+}
+:root[data-moldura='papel'] :is(.cartao-linha, .cartao-partida, .estatistica)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--faixa, rgba(9, 12, 14, 0.9));
   mask:
-    linear-gradient(#000, #000) 0 0 / calc(100% - 21px) 100% no-repeat,
-    var(--papel-pincel) 100% 0 / 22px 100% no-repeat;
+    linear-gradient(90deg, #000 45%, rgba(0, 0, 0, 0.25)),
+    linear-gradient(#000, #000) 0 0 / calc(100% - 119px) 100% no-repeat,
+    var(--papel-pincel) 100% 0 / 120px 100% no-repeat;
+  mask-composite: intersect, add;
+  pointer-events: none;
 }
 :root[data-moldura='papel'] button.cartao-linha:hover {
-  background: linear-gradient(90deg, var(--papel-azul) 60%, color-mix(in srgb, var(--papel-azul) 65%, transparent));
+  --faixa: var(--papel-azul);
 }
 :root[data-moldura='papel'] .estatistica {
-  border-color: transparent;
   border-radius: 0;
-  padding-right: 34px;
-  background: rgba(18, 22, 24, 0.72);
-  mask:
-    linear-gradient(#000, #000) 0 0 / calc(100% - 27px) 100% no-repeat,
-    var(--papel-pincel) 100% 0 / 28px 100% no-repeat;
+}
+/* Quem está em campo: a cápsula creme com o fio por dentro e as letras em azul-escuro. */
+:root[data-moldura='papel'] .cartao-campo {
+  --faixa: #f7f0dc;
+  --color-forte: #22304a;
+  --color-slate-300: #3b4a63;
+  --color-slate-400: #4c5a70;
+  --color-slate-500: #66728a;
+  --color-emerald-400: #1fa56b;
+  --color-sky-400: #1c9cc4;
+  --color-slate-700: #b9b3a2;
+  border-radius: 40px;
+}
+:root[data-moldura='papel'] .cartao-campo::after {
+  mask: none;
+  box-shadow: inset 0 0 0 3px #f7f0dc, inset 0 0 0 4px rgba(34, 48, 74, 0.35);
+}
+/* Golpes: uma faixa por linha; os títulos da ficha e o topo das tabelas também somem para a direita. */
+:root[data-moldura='papel'] .linha-golpe {
+  margin-bottom: 3px;
+  padding-inline: 4px;
+  background: linear-gradient(90deg, rgba(9, 12, 14, 0.62) 55%, rgba(9, 12, 14, 0.12));
+}
+:root[data-moldura='papel'] .subtitulo-ficha {
+  padding: 3px 8px;
+  border-left: 3px solid var(--color-forte);
+  background: linear-gradient(90deg, rgba(9, 12, 14, 0.6), transparent 85%);
+}
+:root[data-moldura='papel'] main thead tr {
+  border-color: transparent;
+  background: linear-gradient(90deg, rgba(9, 12, 14, 0.85) 40%, rgba(9, 12, 14, 0.2));
+}
+:root[data-moldura='papel'] main tbody tr:hover {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--papel-azul) 85%, transparent) 40%, transparent);
+}
+/* Caixa de seleção: quadrado azul com a marca amarela. */
+:root[data-moldura='papel'] .caixa-selecao {
+  border-radius: 4px;
+  border: 1.5px solid #8399ac;
+  background: rgba(20, 29, 40, 0.8);
+}
+:root[data-moldura='papel'] .caixa-marcada {
+  background: var(--papel-azul);
+  color: var(--hud-destaque);
+}
+:root[data-moldura='papel'] input[type='checkbox'] {
+  accent-color: var(--papel-azul);
+}
+/* Cantos dos painéis recortados para dentro (nos navegadores sem corner-shape ficam só arredondados). */
+@supports (corner-shape: scoop) {
+  :root[data-moldura='papel'] section.painel {
+    border-radius: 9px;
+    corner-shape: scoop;
+  }
+  :root[data-moldura='papel'] section.painel:has(> div > div > table) {
+    overflow: clip;
+  }
 }
 /* Itens em círculos escuros com aro duplo; com o mouse em cima, o disco amarelo. */
 :root[data-moldura='papel'] .circulo-item {
@@ -630,4 +727,64 @@ body {
   .linha-config-foco::before {
     animation: none !important;
   }
+}
+
+/* Etiqueta do tipo no formato da geração de cada estilo (a cor vem de TIPO_COR_ESTILO). */
+.pixelado {
+  image-rendering: pixelated;
+}
+.tipo-tag {
+  height: 18px;
+  overflow: hidden;
+  white-space: nowrap;
+  background: var(--cor-tipo);
+}
+.tipo-tag-nome {
+  flex: 1;
+  padding: 0 7px 0 4px;
+  text-align: center;
+}
+/* Black/White: placa reta com a borda no tom escuro do tipo, o fio claro por dentro e a letra com sombra; só com o nome. */
+.tipo-tag-pixel {
+  height: 16px;
+  border: 1px solid color-mix(in srgb, var(--cor-tipo) 50%, #000);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.4);
+}
+.tipo-tag-pixel .tipo-tag-nome {
+  padding-inline: 5px;
+  text-transform: uppercase;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.65);
+}
+/* Sword/Shield: o símbolo num corte inclinado na cor do tipo e o nome numa placa escura com um pouco dessa cor. */
+.tipo-tag-2d {
+  border-radius: 2px;
+  background: linear-gradient(105deg, var(--cor-tipo) 21px, color-mix(in srgb, var(--cor-tipo) 28%, #3a3a3e) 21.5px);
+}
+.tipo-tag-2d .tipo-tag-nome {
+  padding-left: 6px;
+}
+/* 3D: o botão em relevo e o nome numa pílula com volume, na cor do tipo. */
+.tipo-tag-3d {
+  border-radius: 999px;
+  background: linear-gradient(color-mix(in srgb, var(--cor-tipo) 82%, #fff), color-mix(in srgb, var(--cor-tipo) 88%, #000) 45%, color-mix(in srgb, var(--cor-tipo) 62%, #000));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.tipo-tag-3d .tipo-tag-nome {
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55);
+}
+/* Hisui: o selo de laca na frente de uma tira escura, com o nome em marfim. */
+.tipo-tag-hisui {
+  border-radius: 9px 0 0 9px;
+  background: #2b2f31;
+}
+.tipo-tag-hisui .tipo-tag-nome {
+  align-self: stretch;
+  line-height: 18px;
+  background: linear-gradient(90deg, #2b2f31, #3a3f42);
+  color: #f2ede0;
+}
+/* Pokémon HOME: o símbolo redondo e o nome numa pílula neutra. */
+.tipo-tag-realista {
+  border-radius: 999px;
+  background: #3d4657;
 }

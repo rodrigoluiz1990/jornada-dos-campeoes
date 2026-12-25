@@ -1,75 +1,115 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
-import { migrarSave } from '../game/migracao'
+import type { Resultado } from '../game/acoes'
+import type { Batalha, EstadoJogo } from '../game/modelo'
+import type { AcaoPesada, Pedido, Resposta } from '../game/pesadas'
+import { abrirCofre, cofreLocal, type Cofre } from './cofre'
 import { sincronizarHistorico } from './historico'
+import { carregarSave, criarGravador, textoDoSave } from './salvamento'
 import { useUi } from './ui'
-import type { EstadoJogo } from '../game/modelo'
-
-export const CHAVE_SAVE = 'jornada-dos-campeoes:save'
 
 interface StoreJogo {
   jogo: EstadoJogo | null
+  /** Se o save guardado já foi lido (até lá a tela inicial não aparece). */
+  carregado: boolean
+  /** O save guardado que não pôde ser aberto; continua guardado até começar outro jogo. */
+  comProblema: string | null
   definir: (jogo: EstadoJogo | null) => void
   /**
    * Roda uma ação do jogo sobre uma cópia do estado e grava o resultado.
    * As funções de `game/acoes.ts` mutam o estado recebido; a cópia mantém o React imutável.
    */
   executar: <T>(acao: (s: EstadoJogo) => T) => T
+  /** Uma ação pesada está sendo calculada no fundo; as outras esperam ela terminar. */
+  ocupado: boolean
+  /** Como `executar`, para as ações demoradas: calcula num Web Worker, sem travar a tela. */
+  executarNoFundo: (acao: AcaoPesada) => Promise<Batalha | Resultado>
 }
 
-export const useJogo = create<StoreJogo>()(
-  persist(
-    (set, get) => ({
-      jogo: null,
-      definir: (jogo) => set({ jogo }),
-      executar: (acao) => {
-        const atual = get().jogo
-        if (!atual) throw new Error('Nenhum jogo carregado.')
-        const copia = structuredClone(atual)
-        const retorno = acao(copia)
-        set({ jogo: copia })
-        return retorno
-      },
-    }),
-    {
-      name: CHAVE_SAVE,
-      // Se o navegador recusar a gravação (save grande demais), o jogo continua e avisa, sem travar a ação em andamento.
-      storage: createJSONStorage(() => ({
-        getItem: (k) => localStorage.getItem(k),
-        removeItem: (k) => localStorage.removeItem(k),
-        setItem: (k, v) => {
-          try {
-            localStorage.setItem(k, v)
-          } catch {
-            useUi.getState().avisar('Não foi possível salvar o jogo neste navegador (o save ficou grande demais). Exporte o save nas Configurações.', 'erro')
-          }
-        },
-      })),
-      partialize: (s) => ({ jogo: s.jogo }),
-      // Ao subir, o save guardado passa por migrarSave (10: imagens do Masters; 11: ranking pelos pontos; 12: perfil dos rivais;
-      // 13: equipes dos líderes de ginásio no nível mínimo; 14: titulares selecionados; 15: histórico dos treinadores enxuto;
-      // 16: histórico completo no banco do navegador; 17: sem as batalhas contra selvagens no histórico;
-      // 18: Mr. Briney e Xerosic com o sprite do Showdown; 19: Uschi e Shulin com a silhueta genérica;
-      // 20: personagens do Pokémon Masters que faltavam no ranking; 21: personagens de Hisui na região deles;
-      // 22: formas regionais nos elencos dos personagens; 23: treinadores sem lendários e míticos).
-      version: 23,
-      // Saves de versões antigas do jogo são convertidos ao abrir.
-      migrate: (salvo) => {
-        const { jogo } = (salvo ?? {}) as { jogo?: unknown }
-        try {
-          return { jogo: jogo ? migrarSave(jogo) : null }
-        } catch {
-          return { jogo: null }
-        }
-      },
-    },
-  ),
-)
+let trabalhador: Worker | null = null
+function calcular(pedido: Pedido): Promise<Resposta> {
+  return new Promise((ok, falha) => {
+    trabalhador ??= new Worker(new URL('../game/trabalhador.ts', import.meta.url), { type: 'module' })
+    trabalhador.onmessage = (e: MessageEvent<Resposta>) => ok(e.data)
+    trabalhador.onerror = (e) => {
+      // O worker não carregou: joga fora, para tentar outro na próxima vez.
+      trabalhador?.terminate()
+      trabalhador = null
+      falha(new Error(e.message || 'O cálculo em segundo plano falhou.'))
+    }
+    trabalhador.postMessage(pedido)
+  })
+}
 
-// As batalhas novas dos treinadores vão para o banco do navegador a cada mudança (o save guarda só as recentes).
-useJogo.subscribe((s) => s.jogo && sincronizarHistorico(s.jogo))
-const carregado = useJogo.getState().jogo
-if (carregado) sincronizarHistorico(carregado)
+export const useJogo = create<StoreJogo>()((set, get) => ({
+  jogo: null,
+  carregado: false,
+  comProblema: null,
+  definir: (jogo) => set({ jogo, comProblema: null }),
+  executar: (acao) => {
+    const atual = get().jogo
+    if (!atual) throw new Error('Nenhum jogo carregado.')
+    if (get().ocupado) throw new Error('Ação durante o cálculo da semana.')
+    const copia = structuredClone(atual)
+    const retorno = acao(copia)
+    set({ jogo: copia })
+    return retorno
+  },
+  ocupado: false,
+  executarNoFundo: async (acao) => {
+    const estado = get().jogo
+    if (!estado) throw new Error('Nenhum jogo carregado.')
+    if (get().ocupado) throw new Error('Ação durante o cálculo da semana.')
+    set({ ocupado: true })
+    try {
+      let r: Resposta
+      try {
+        r = await calcular({ acao, estado })
+      } catch (e) {
+        // Sem Web Worker neste navegador: calcula aqui mesmo.
+        console.warn(e)
+        const { ACOES_PESADAS } = await import('../game/pesadas')
+        const copia = structuredClone(estado)
+        r = { ok: true, retorno: ACOES_PESADAS[acao](copia), estado: copia }
+      }
+      if (!r.ok) throw new Error(r.erro)
+      set({ jogo: r.estado })
+      return r.retorno
+    } finally {
+      set({ ocupado: false })
+    }
+  },
+}))
+
+let cofre: Cofre = cofreLocal
+const gravador = criarGravador(
+  (jogo) => (jogo ? cofre.gravar('atual', textoDoSave(jogo)) : cofre.apagar('atual')),
+  // Se o navegador recusar a gravação, o jogo continua e avisa, sem travar a ação em andamento.
+  () => useUi.getState().avisar('Não foi possível salvar o jogo neste navegador. Exporte o save nas Configurações.', 'erro'),
+)
+/** Grava agora o que ainda não foi gravado. */
+export const salvarAgora = () => gravador.descarregar()
+
+async function iniciar() {
+  cofre = await abrirCofre()
+  const lido = await carregarSave(cofre).catch(() => {
+    useUi.getState().avisar('Não foi possível ler o jogo salvo neste navegador. Recarregue a página.', 'erro')
+    return { jogo: null, comProblema: null }
+  })
+  useJogo.setState({ ...lido, carregado: true })
+  if (lido.jogo) sincronizarHistorico(lido.jogo)
+  useJogo.subscribe((s, antes) => {
+    if (s.jogo === antes.jogo) return
+    gravador.agendar(s.jogo)
+    // As batalhas novas dos treinadores vão para o banco do navegador a cada mudança (o save guarda só as recentes).
+    if (s.jogo) sincronizarHistorico(s.jogo)
+  })
+}
+void iniciar()
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => void salvarAgora())
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void salvarAgora())
+}
 
 /** Atalho para telas que só existem com um jogo carregado. */
 export function useEstado(): EstadoJogo {

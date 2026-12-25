@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { tipoIconeUrl, type Tipo } from '../../data/tipos'
+import { useConfig } from '../../store/config'
 
 // Desenho das peças e dos pisos da planta do ginásio, em SVG vista de cima.
 // Cada peça desenha dentro da sua caixa (largura × altura células de T unidades); girar fica com quem chama.
@@ -322,7 +323,7 @@ function Decoracao({ id, tema }: { id: string; tema: Tema }) {
         <g>
           <rect x="3" y="3" width="26" height="26" rx="3" fill="#a8a29e" stroke="#44403c" strokeWidth="2" />
           <rect x="7" y="7" width="18" height="18" rx="9" fill="#d6d3d1" />
-          <image href={tipoIconeUrl(tema.tipo)} x="8" y="8" width="16" height="16" />
+          <image href={tipoIconeUrl(tema.tipo, useConfig.getState().iconesItens)} x="8" y="8" width="16" height="16" />
         </g>
       )
     case 'banco':
