@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { descreverEfeito } from '../data/efeitos'
 import { aprendizado, golpe, NOME_CATEGORIA, type Golpe } from '../data/golpes'
 import { tmDoGolpe } from '../data/itens'
+import { TIPO_COR_ESTILO } from '../data/tipos'
+import { useConfig } from '../store/config'
 import { TipoTag } from './componentes'
 
 /** Uma linha de golpe: tipo, nome, categoria, poder e precisão, com um espaço à direita para status ou botão. */
 export function LinhaGolpe({ g, antes, depois, apagado = false }: { g: Golpe; antes?: ReactNode; depois?: ReactNode; apagado?: boolean }) {
+  const estilo = useConfig((c) => c.iconesItens)
   return (
-    <li className={`linha-golpe flex items-center gap-2 text-xs py-1 ${apagado ? 'opacity-45' : ''}`}>
+    <li className={`linha-golpe flex items-center gap-2 text-xs py-1 ${apagado ? 'opacity-45' : ''}`} style={{ '--cor-tipo': TIPO_COR_ESTILO[estilo][g.tipo] } as CSSProperties}>
       {antes}
       <span className="w-[84px] shrink-0 flex justify-center">
         <TipoTag tipo={g.tipo} larguraFixa />

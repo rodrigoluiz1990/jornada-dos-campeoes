@@ -1,6 +1,7 @@
 import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { ehPixelArt } from '../data/avatares'
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { spriteGo, spriteHdUrl, spriteUrl } from '../data/especies'
 import type { EstiloIcone } from '../data/itens'
 import { TIPO_COR_ESTILO, tipoIconeUrl, type Tipo } from '../data/tipos'
@@ -52,7 +53,7 @@ export function Modal({
     }
   }, [])
 
-  return (
+  return createPortal(
     <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${empilhado ? 'bg-slate-950/40' : 'bg-slate-950/80 backdrop-blur-sm'}`} onClick={aoFechar}>
       <div
         role="dialog"
@@ -72,7 +73,8 @@ export function Modal({
           <DentroDeModal.Provider value={true}>{children}</DentroDeModal.Provider>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -57,7 +57,7 @@ export default function Calendario() {
             ]
             const hoje = data === s.data
             return (
-              <div key={data} className={`min-h-[70px] p-1.5 rounded-lg border ${hoje ? 'bg-emerald-500/15 border-emerald-400' : 'bg-slate-900/80 border-slate-800'}`}>
+              <div key={data} className={`min-h-[70px] p-1.5 rounded-lg border ${hoje ? 'cartao-hoje bg-emerald-500/15 border-emerald-400' : 'cartao-simples bg-slate-900/80 border-slate-800'}`}>
                 <div className={`text-[11px] font-black ${hoje ? 'text-emerald-300' : 'text-slate-400'}`}>{d}</div>
                 {eventos.map((e) => (
                   <div key={e.id} className={`text-[9px] font-bold leading-tight truncate ${COR_EVENTO[e.tipo]}`} title={e.titulo}>

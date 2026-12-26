@@ -222,7 +222,7 @@ export default function ComoJogar() {
   return (
     <div className="space-y-2">
       {SECOES.map((s) => (
-        <div key={s.id} className="rounded-xl border border-slate-800 bg-slate-900/60">
+        <div key={s.id} className="cartao-simples rounded-xl border border-slate-800 bg-slate-900/60">
           <Botao variante="fantasma" className="w-full text-left text-sm py-3" onClick={() => setAberta(aberta === s.id ? '' : s.id)}>
             <span className="flex justify-between">
               {s.titulo}

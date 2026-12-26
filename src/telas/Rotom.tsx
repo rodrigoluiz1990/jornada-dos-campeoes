@@ -24,7 +24,7 @@ export default function Rotom() {
         ) : (
           <div className="space-y-2.5">
             {s.mensagens.map((m) => (
-              <div key={m.id} className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
+              <div key={m.id} className="cartao-simples p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-extrabold text-rose-400 uppercase">{m.de}</span>
                   <span className="text-[10px] text-slate-500">{formatarData(m.data)}</span>

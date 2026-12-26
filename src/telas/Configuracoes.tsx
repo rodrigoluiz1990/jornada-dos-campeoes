@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { alfaDe, comAlfa, copiarHud, FONTES_HUD, HUD_REALISTA, HUDS_PRONTOS, hudPorId, MOLDURAS, SPRITES_HUD, type Hud } from '../data/huds'
+import { alfaDe, comAlfa, copiarHud, FONTES_HUD, HUD_REALISTA, HUDS_PRONTOS, MOLDURAS, SPRITES_HUD, type Hud } from '../data/huds'
 import { IDS_ABAS, IDS_MENU } from '../data/iconesHud'
 import { ESTILOS_ICONE } from '../data/itens'
 import { movimentar, trocarAvatar } from '../game/acoes'
 import { RANK_LICENCA } from '../game/divisao'
 import { ordenarPorPontos } from '../game/rodada'
-import { DECISOES_PARTIDA, ESTILOS_CARTAO, useConfig, VELOCIDADES_PARTIDA, type Tema } from '../store/config'
+import { DECISOES_PARTIDA, ESTILOS_CARTAO, useConfig, useHud, VELOCIDADES_PARTIDA, type Tema } from '../store/config'
 import { exportarSave } from '../store/exportar'
 import { exportarHud, guardarImagemEnviada, imagensDoHud, importarHud } from '../store/hudArquivo'
 import { apagarImagens } from '../store/hudImagens'
@@ -51,7 +51,7 @@ export default function Configuracoes() {
   const linha = (id: Linha) => ({ id, foco: foco === id, aoFocar: () => setFoco(id) })
 
   // ---------- HUD ----------
-  const hud = hudPorId(config.hud, config.hudsProprios)
+  const hud = useHud()
   const editavel = config.hudsProprios.some((h) => h.id === hud.id)
   const todosHuds = [...HUDS_PRONTOS, ...config.hudsProprios]
   /** Muda o HUD do jogador em uso (numa cópia) e salva. */

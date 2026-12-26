@@ -52,7 +52,7 @@ export default function NovoJogo() {
                     key={url}
                     type="button"
                     onClick={() => setAvatar(url)}
-                    className={`aspect-square rounded-xl border-2 ${avatar === url ? 'border-rose-500' : 'border-transparent hover:border-slate-600'}`}
+                    className={`aspect-square rounded-xl border-2 ${avatar === url ? 'escolhido border-rose-500' : 'border-transparent hover:border-slate-600'}`}
                   >
                     <Avatar src={url} tamanho={40} className="mx-auto" />
                   </button>
@@ -105,7 +105,7 @@ export default function NovoJogo() {
                   type="button"
                   onClick={() => setFicha(dex)}
                   className={`p-2 rounded-2xl border flex flex-col items-center transition ${
-                    dex === inicial ? 'bg-rose-500/20 border-rose-500' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'
+                    dex === inicial ? 'escolhido bg-rose-500/20 border-rose-500' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600'
                   }`}
                 >
                   <Sprite dex={dex} tamanho={48} />

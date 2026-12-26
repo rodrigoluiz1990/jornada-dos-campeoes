@@ -30,7 +30,7 @@ export default function FichaJogador({ aoFechar }: { aoFechar: () => void }) {
     <>
       <Modal titulo="Treinador" aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
         <div
-          className="relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white"
+          className="ficha-escura relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white"
           style={{ background: FUNDO_DESTAQUE }}
         >
           <SpriteDestaque avatar={j.avatar} />
@@ -78,7 +78,7 @@ export default function FichaJogador({ aoFechar }: { aoFechar: () => void }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
+        <div className="ficha-escura grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
             <Cabecalho titulo="Últimas partidas oficiais" acao={{ rotulo: 'Ver carreira ›', aoClicar: atalhos.abrirCarreira }} />
             <UltimasPartidas />

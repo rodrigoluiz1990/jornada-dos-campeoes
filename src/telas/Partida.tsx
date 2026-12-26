@@ -287,7 +287,7 @@ function SugestaoPartida({ n, adversarios, emCampo }: { n: number; adversarios: 
         {sugeridos.map(({ p, forteContra, fracoContra }, i) => {
           const naFrente = emCampo.some((x) => x.uid === p.uid)
           return (
-            <div key={p.uid} className="p-2.5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+            <div key={p.uid} className="cartao-simples p-2.5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
               <div className="flex items-center gap-2">
                 <span className="w-4 text-xs font-black text-slate-500 text-center">{i + 1}</span>
                 <Sprite dex={p.dex} shiny={p.shiny} tamanho={40} />
@@ -364,11 +364,11 @@ function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tip
     <div className="fixed right-2 md:right-4 max-md:bottom-3 md:top-20 z-40 flex items-start gap-1 pointer-events-none">
       {aberto && (
         <div className="relative mt-6 w-72 pointer-events-auto rounded-3xl p-[2px] bg-gradient-to-br from-yellow-300 via-amber-300 to-sky-400 shadow-[0_12px_30px_-6px_#000c]">
-          <div className="rounded-[22px] bg-gradient-to-b from-white to-sky-50 px-4 pt-3 pb-3.5 text-slate-800">
+          <div className="rounded-[22px] bg-gradient-to-b from-white to-sky-50 px-4 pt-3 pb-3.5 text-[#1e293b]">
             <div className="flex items-center gap-2">
               <span className="text-[10px] font-black uppercase tracking-wider text-sky-700 truncate">{tipo}</span>
               <span className="ml-auto shrink-0 px-2 py-0.5 rounded-full bg-sky-600 text-white text-[11px] font-black">{n}x{n}</span>
-              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar o balão" className="cursor-pointer shrink-0 w-5 h-5 grid place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 text-xs font-black">
+              <button type="button" onClick={() => setAberto(false)} aria-label="Fechar o balão" className="cursor-pointer shrink-0 w-5 h-5 grid place-items-center rounded-full text-[#94a3b8] hover:bg-black/10 text-xs font-black">
                 ✕
               </button>
             </div>
@@ -385,7 +385,7 @@ function RotomPrePartida({ tipo, n, final, mundial, jogador, adversario }: { tip
               ) : (
                 <>Cada um usa <b>{n === 1 ? '1 Pokémon' : `${n} Pokémon`}</b>.</>
               )}{' '}
-              <span className="text-slate-500">Lutam {n === 1 ? 'o seu primeiro titular' : `os seus ${n} primeiros titulares`} com HP, nesta ordem.</span>
+              <span className="text-[#64748b]">Lutam {n === 1 ? 'o seu primeiro titular' : `os seus ${n} primeiros titulares`} com HP, nesta ordem.</span>
             </p>
           </div>
           {/* A ponta do balão, virada para o Rotom. */}
@@ -434,7 +434,7 @@ function ItensParaPokemon({ p, aoFechar }: { p: Pokemon; aoFechar: () => void })
           {itens.map((i) => {
             const motivo = motivoNaoPodeUsar(i.id, p)
             return (
-              <div key={i.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
+              <div key={i.id} className="cartao-simples p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
                 <ItemIcone item={i} />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-extrabold text-forte">

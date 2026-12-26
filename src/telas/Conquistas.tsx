@@ -42,7 +42,7 @@ export default function Conquistas() {
           {CONQUISTAS.map((c) => {
             const ok = c.obtida(s)
             return (
-              <div key={c.nome} className={`p-3 rounded-xl border flex items-center gap-3 ${ok ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800 opacity-50'}`}>
+              <div key={c.nome} className={`p-3 rounded-xl border flex items-center gap-3 ${ok ? 'bg-amber-500/10 border-amber-500/40' : 'cartao-simples bg-slate-900 border-slate-800 opacity-50'}`}>
                 <span className={`text-3xl ${ok ? '' : 'grayscale'}`}>{c.icone}</span>
                 <div>
                   <div className="font-extrabold text-forte text-sm">{c.nome}</div>

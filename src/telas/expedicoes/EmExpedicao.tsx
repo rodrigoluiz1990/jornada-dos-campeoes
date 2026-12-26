@@ -136,7 +136,7 @@ export function EmExpedicao() {
                     <div
                       key={i}
                       className={`p-3 rounded-xl border flex items-center gap-3 ${
-                        e.status === 'capturado' ? 'bg-emerald-950/30 border-emerald-700/50' : e.status === 'livre' ? 'bg-slate-900 border-slate-800' : 'bg-slate-950/40 border-slate-800 opacity-50'
+                        e.status === 'capturado' ? 'bg-emerald-950/30 border-emerald-700/50' : e.status === 'livre' ? 'cartao-simples bg-slate-900 border-slate-800' : 'bg-slate-950/40 border-slate-800 opacity-50'
                       }`}
                     >
                       <button type="button" onClick={() => setFichaSelvagem(i)} title={`Ver a ficha de ${esp.nome}`} className="cursor-pointer shrink-0 rounded-xl hover:bg-slate-800 transition">

@@ -75,7 +75,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
   return (
     <Modal titulo={p.nome} aoFechar={aoFechar} largura="max-w-6xl" semCabecalho>
       {/* Janela larga: as colunas da arte e das informações com folga dos dois lados do hexágono. */}
-      <div className="relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 lg:gap-x-12 text-white p-4 lg:px-6" style={{ background: FUNDO_DESTAQUE }}>
+      <div className="ficha-escura relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 lg:gap-x-12 text-white p-4 lg:px-6" style={{ background: FUNDO_DESTAQUE }}>
         {/* A arte (ou o adorno) enquadrada pela parte visível; embaixo, o HP, a EXP e a captura (Pokébola e data). */}
         <div className="flex flex-col items-center justify-center gap-3">
           <ImagemRecortada src={imagem} largura={290} altura={290} ocupa={0.96} className={`drop-shadow-[0_14px_22px_#0008] ${p.hpAtual === 0 ? 'grayscale opacity-50' : ''}`} />
@@ -197,7 +197,7 @@ export default function FichaPokemon({ uid, aoFechar }: { uid: string; aoFechar:
       </div>
 
       {/* Embaixo, no mesmo degradê: os golpes em uso e os aprendidos guardados, para trocar sem abrir outra janela. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
+      <div className="ficha-escura grid grid-cols-1 md:grid-cols-2 gap-5 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
         <GolpesEmUso p={p} />
         <GolpesGuardados p={p} />
       </div>

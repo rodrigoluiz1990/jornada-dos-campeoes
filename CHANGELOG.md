@@ -2,6 +2,13 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: HUD do Realista no visual do Pokémon Champions
+
+- O estilo Realista ganhou um HUD completo no visual do Pokémon Champions: painéis roxos translúcidos com cantos desiguais, cartões lilás, o item escolhido em verde-limão com a seta amarela, itens em quadrados claros, faixas que somem nas pontas e letra própria. O Fundo do jogo muda o conjunto: Escuro (estádio azul), Claro (mosaico lilás) ou a cor escolhida.
+- A moldura "Arena" também pode ser usada nos HUDs próprios.
+- A aba Cura da Loja e da Mochila usa a mesma Poção da Loja, também no giro em 360° (Realista).
+- Quem começa a jogar agora já recebe os ícones do Realista, junto com o HUD dele.
+
 ## 25/12/2026: Itens, símbolos, pedras, menu e prédios do Realista em 3D
 
 - Realista: os Pokémon usam as imagens do Pokémon GO, com shinies, formas regionais e megas (os que o GO ainda não tem continuam com a do HOME). A opção também vale para o HUD próprio.

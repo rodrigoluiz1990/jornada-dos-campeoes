@@ -71,7 +71,7 @@ export default function GaleriaAvatares({ atual, aoEscolher, aoFechar }: { atual
                   aoFechar()
                 }}
                 title={rotulo(id)}
-                className={`cursor-pointer rounded-xl border-2 p-1 flex flex-col items-center gap-0.5 transition ${atual === url ? 'border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600 bg-slate-900'}`}
+                className={`cursor-pointer rounded-xl border-2 p-1 flex flex-col items-center gap-0.5 transition ${atual === url ? 'escolhido border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600 bg-slate-900'}`}
               >
                 <img src={url} alt="" loading="lazy" className="w-16 h-16 object-contain [image-rendering:pixelated]" />
                 <span className="text-[9px] font-bold text-slate-400 truncate max-w-full">{rotulo(id)}</span>

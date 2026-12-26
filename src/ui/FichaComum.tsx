@@ -9,9 +9,9 @@ import { Avatar, Sprite, Vazio } from './componentes'
 /** Peças da ficha de treinador (a sua e a dos rivais): destaque em degradê, sprite, hexágono da equipe e cartões. */
 
 /** Fundo da parte de baixo das fichas: as mesmas cores do destaque (vinho, roxo e azul), sem os brilhos. */
-export const FUNDO_PARTE_BAIXA = 'linear-gradient(120deg, #34091f 0%, #261048 50%, #0e2447 100%)'
+export const FUNDO_PARTE_BAIXA = 'var(--ficha-fundo-baixo, linear-gradient(120deg, #34091f 0%, #261048 50%, #0e2447 100%))'
 
-export const FUNDO_DESTAQUE = 'radial-gradient(ellipse at 18% 40%, #e11d4855 0, transparent 55%), radial-gradient(ellipse at 60% 30%, #7c3aed55 0, transparent 60%), linear-gradient(120deg, #3b0a24 0%, #2a1250 50%, #10284f 100%)'
+export const FUNDO_DESTAQUE = 'var(--ficha-fundo, radial-gradient(ellipse at 18% 40%, #e11d4855 0, transparent 55%), radial-gradient(ellipse at 60% 30%, #7c3aed55 0, transparent 60%), linear-gradient(120deg, #3b0a24 0%, #2a1250 50%, #10284f 100%))'
 
 /**
  * Imagem do treinador no destaque: o corpo inteiro do Masters ou o sprite em pixel, do topo à base; um retrato

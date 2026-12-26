@@ -105,7 +105,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
   // no mesmo degradê, os golpes por nível e por TM.
   return (
     <Modal titulo={e.nome} aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
-      <div className="relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 text-white p-4" style={{ background: FUNDO_DESTAQUE }}>
+      <div className="ficha-escura relative overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_270px_1fr] gap-3 text-white p-4" style={{ background: FUNDO_DESTAQUE }}>
         {/* A arte enquadrada pela parte visível (sem a margem transparente), ocupando a coluna da esquerda sem esticar a ficha. */}
         <div className="grid place-items-center">
           <ImagemRecortada src={artworkUrl(dex)} largura={330} altura={330} ocupa={0.96} className="drop-shadow-[0_14px_22px_#0008]" />
@@ -183,7 +183,7 @@ export default function FichaInicial({ dex, nivel = NIVEL_INICIAL, escolhido = f
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
+      <div className="ficha-escura grid grid-cols-1 md:grid-cols-2 gap-5 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
         <section className="min-w-0">
           <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-300 mb-2">Golpes por nível</h4>
           <div className="max-h-64 overflow-y-auto pr-1 rounded-xl bg-black/15 p-2">

@@ -42,7 +42,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
   return (
     <EstadoFichaProvider value={estado}>
       <Modal titulo={rival.nome} aoFechar={aoFechar} largura="max-w-5xl" semCabecalho>
-        <div className="relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white" style={{ background: FUNDO_DESTAQUE }}>
+        <div className="ficha-escura relative overflow-hidden grid grid-cols-1 md:grid-cols-[240px_1fr_340px] text-white" style={{ background: FUNDO_DESTAQUE }}>
           <SpriteDestaque avatar={rival.avatar} id={rival.id} />
 
           <div className="order-2 md:order-none flex flex-col items-center px-4 pt-4 pb-2">
@@ -94,7 +94,7 @@ export default function FichaTreinador({ rival, aoFechar }: { rival: Rival; aoFe
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
+        <div className="ficha-escura grid grid-cols-1 md:grid-cols-[1fr_340px] gap-4 p-5" style={{ background: FUNDO_PARTE_BAIXA }}>
           <section className="min-w-0">
             <Cabecalho titulo="Últimas batalhas" />
             {/* O histórico vai longe (meses de batalhas): rola dentro do bloco. */}

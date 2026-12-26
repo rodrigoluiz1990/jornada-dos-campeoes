@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
-import { HUD_REALISTA, hudPorId } from '../../data/huds'
-import { ehClara, useConfig } from '../../store/config'
+import { useHud } from '../../store/config'
 
 /** As linhas da lista; a que está em foco (mouse por cima ou clicada) é a da prévia, à direita. */
 export type Linha =
@@ -15,10 +14,8 @@ export type Linha =
 export function LinhaConfig({ rotulo, foco, aoFocar, children }: { id: Linha; rotulo: string; foco: boolean; aoFocar: () => void; children: ReactNode }) {
   // A flâmula contrasta com o fundo: creme com letra escura no escuro; escura com letra branca no claro (cores fixas,
   // fora da escala slate, que o tema claro inverte).
-  const { tema, corTema, hud: idHud, hudsProprios } = useConfig()
-  const hud = hudPorId(idHud, hudsProprios)
-  const fundoClaro = hud.id !== HUD_REALISTA ? hud.base === 'claro' : tema === 'claro' || (tema === 'personalizado' && ehClara(corTema))
-  const flamula = fundoClaro ? { background: '#1e293b', color: '#ffffff' } : { background: '#fbf3dc', color: hud.moldura === 'papel' ? 'var(--hud-destaque-texto)' : '#1c1a16' }
+  const hud = useHud()
+  const flamula = hud.moldura === 'arena' ? { background: 'var(--arena-lima)', color: 'var(--hud-destaque-texto)' } : hud.base === 'claro' ? { background: '#1e293b', color: '#ffffff' } : { background: '#fbf3dc', color: hud.moldura === 'papel' ? 'var(--hud-destaque-texto)' : '#1c1a16' }
   return (
     <div
       onMouseEnter={aoFocar}

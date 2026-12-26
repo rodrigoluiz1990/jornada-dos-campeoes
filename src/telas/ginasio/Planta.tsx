@@ -395,7 +395,7 @@ function Editor({ planta, tema, aoSair }: { planta: TPlanta; tema: Tema; aoSair:
                 const fora = foraDoMapa.includes(i)
                 const ref = `inst:${i.id}`
                 return (
-                  <div key={i.id} className="flex items-center gap-2 p-1.5 rounded-lg border border-slate-800 bg-slate-900/60">
+                  <div key={i.id} className="cartao-simples flex items-center gap-2 p-1.5 rounded-lg border border-slate-800 bg-slate-900/60">
                     <MiniPeca refPeca={ref} tema={tema} nivel={Math.max(1, g.instalacoes[i.id])} />
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-forte truncate">{i.nome}</div>

@@ -1,22 +1,9 @@
 // Os 7 ícones das abas da Loja e da Mochila no Realista: objetos atuais, modelados por inteiro (giram 360 graus).
 import { T, materia, malha, grupo, smin, elip, superficie, tubo, folhaDe } from './base.js'
-import { aco, bola, caixa, cil, extrudar, ouro, plastico, poligono, torno } from './menu.js'
+import { aco, bola, caixa, cil, extrudar, ouro, poligono } from './menu.js'
 import { agua, fogo, trovao } from './pedras.js'
-import { tm as cd } from './itens.js'
+import { ITENS, tm as cd } from './itens.js'
 const { sin, cos, PI, max, abs, hypot } = Math
-
-function cura() { // spray de Poção
-  const roxo = plastico('#7d3fc4', { roughness: 0.16, clearcoat: 1 }), claro = plastico('#f3f1f8', { roughness: 0.25 }), cinza = plastico('#c9c3dc', { roughness: 0.3 })
-  const corpo = torno([[0.0001, -1.05], [0.5, -1.05], [0.6, -0.98], [0.63, -0.85], [0.63, -0.1], [0.58, 0.12], [0.42, 0.3], [0.27, 0.4], [0.24, 0.5], [0.0001, 0.5]], roxo); corpo.scale.z = 0.72
-  const faixa = torno([[0.63, -0.86], [0.645, -0.84], [0.645, -0.2], [0.63, -0.18]], claro); faixa.scale.z = 0.72
-  const g = grupo(corpo, faixa, torno([[0.0001, 0.42], [0.3, 0.42], [0.31, 0.46], [0.31, 0.6], [0.28, 0.64], [0.0001, 0.64]], materia({ color: '#f3f1f8', roughness: 0.3, rel: '.012 * smoothstep(-.2, .4, sin(atan(p.z, p.x) * 34.))' })))
-  // cabeça do spray, bico e gatilho (o bico aponta para a esquerda)
-  g.add(extrudar(poligono([[-0.52, 0.86], [-0.5, 1.06], [0.12, 1.14], [0.4, 1.02], [0.46, 0.84], [0.3, 0.72], [0.2, 0.6], [-0.2, 0.6], [-0.24, 0.78]]), 0.36, 0.07, claro), cil(0.085, 0.1, 0.14, roxo, [-0.57, 0.96, 0], [0, 0, PI / 2]), cil(0.03, 0.03, 0.02, plastico('#1b1524'), [-0.645, 0.96, 0], [0, 0, PI / 2]))
-  g.add(extrudar(poligono([[-0.42, 0.84], [-0.27, 0.82], [-0.3, 0.6], [-0.4, 0.4], [-0.56, 0.27], [-0.62, 0.33], [-0.5, 0.5], [-0.45, 0.66]]), 0.17, 0.05, cinza))
-  // a cruz roxa nos dois lados
-  for (const s of [-1, 1]) g.add(caixa(0.4, 0.14, 0.05, 0.02, roxo, [0, -0.52, s * 0.462]), caixa(0.14, 0.4, 0.05, 0.02, roxo, [0, -0.52, s * 0.462]))
-  return g
-}
 
 function pokebolas() { // Poké, Great e Ultra Ball
   const great = 'cor = abs(p.y) < .072 ? vec3(.018) : p.y < 0. ? vec3(.86,.87,.88) : (abs(abs(p.x) - .60) < .15 && p.y > .22) ? vec3(.74,.022,.022) : vec3(.02,.16,.62);'
@@ -74,4 +61,4 @@ function adornos() { // laço de cetim
 }
 
 /** [modelo, giro inicial, inclinação] */
-export const ABAS = { cura: [cura, -28, 8], pokebolas: [pokebolas, -10, 10], batalha: [batalha, -22, 6], bagas: [bagas, -14, 16], tm: [tm, -30, 8], evolucao: [evolucao, -12, 8], adornos: [adornos, -20, 8] }
+export const ABAS = { cura: ITENS.potion, pokebolas: [pokebolas, -10, 10], batalha: [batalha, -22, 6], bagas: [bagas, -14, 16], tm: [tm, -30, 8], evolucao: [evolucao, -12, 8], adornos: [adornos, -20, 8] }

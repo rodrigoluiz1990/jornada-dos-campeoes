@@ -16,7 +16,7 @@ export function EscolherItem({ p, aoEquipar }: { p: Pokemon; aoEquipar: () => vo
   return (
     <div className="space-y-2">
       {itens.map((i) => (
-        <div key={i.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
+        <div key={i.id} className="cartao-simples p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
           <ItemIcone item={i} />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-extrabold text-forte">

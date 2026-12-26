@@ -24,7 +24,7 @@ export default function SeletorTema() {
           key={o.id}
           type="button"
           onClick={() => definirTema(o.id)}
-          className={`p-3 rounded-2xl border-2 text-left transition ${tema === o.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          className={`p-3 rounded-2xl border-2 text-left transition ${tema === o.id ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
           <div className="h-14 rounded-xl border border-slate-700 mb-2" style={{ background: o.amostra }} />
           <div className="text-sm font-extrabold text-forte">
@@ -34,7 +34,7 @@ export default function SeletorTema() {
       ))}
       {/* Personalizado: a amostra é o próprio seletor de cor. */}
       <label
-        className={`cursor-pointer p-3 rounded-2xl border-2 text-left transition ${tema === 'personalizado' ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+        className={`cursor-pointer p-3 rounded-2xl border-2 text-left transition ${tema === 'personalizado' ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         onClick={() => definirTema('personalizado')}
       >
         <div className="relative h-14 rounded-xl border border-slate-700 mb-2 overflow-hidden" style={{ background: corTema }}>
@@ -55,7 +55,7 @@ export function SeletorVelocidade() {
           key={v.rotulo}
           type="button"
           onClick={() => definirVelocidadePartida(i)}
-          className={`py-2 rounded-xl border-2 text-sm font-extrabold text-forte transition ${velocidadePartida === i ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          className={`py-2 rounded-xl border-2 text-sm font-extrabold text-forte transition ${velocidadePartida === i ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
           {v.rotulo}
         </button>
@@ -77,7 +77,7 @@ export function SeletorEstiloTela() {
             type="button"
             onClick={() => definirIconesItens(e.id)}
             title={e.nome}
-            className={`p-1.5 rounded-xl border-2 text-center transition ${iconesItens === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+            className={`p-1.5 rounded-xl border-2 text-center transition ${iconesItens === e.id ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
           >
             <div className="grid grid-cols-2 place-items-center gap-0.5 py-0.5">
               {AMOSTRA_ICONES.map((i) => (
@@ -102,7 +102,7 @@ export function SeletorCartaoPokemon() {
           key={e.id}
           type="button"
           onClick={() => definirCartaoPokemon(e.id)}
-          className={`p-2 rounded-xl border-2 text-left transition ${cartaoPokemon === e.id ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          className={`p-2 rounded-xl border-2 text-left transition ${cartaoPokemon === e.id ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
           <div className="cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 pointer-events-none">
             <CartaoPokemon p={amostra} estilo={e.id} />
@@ -133,7 +133,7 @@ export function SeletorEstiloPartida() {
               setPrevia(e.id)
             }}
             title={e.descricao}
-            className={`cursor-pointer px-3 py-2.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${estiloPartida === e.id ? 'border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600'}`}
+            className={`cursor-pointer px-3 py-2.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${estiloPartida === e.id ? 'escolhido border-rose-500 bg-rose-500/10' : 'border-slate-800 hover:border-slate-600'}`}
           >
             {e.nome}
           </button>
@@ -170,14 +170,14 @@ export function SeletorFundoPartida() {
           key={f.rotulo}
           type="button"
           onClick={() => definirFundoPartida(f.cor)}
-          className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${fundoPartida === f.cor ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+          className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${fundoPartida === f.cor ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
         >
           <span className="w-5 h-5 rounded-md border border-slate-600" style={{ background: f.cor || '#33353b' }} />
           {f.rotulo}
         </button>
       ))}
       <label
-        className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${livre ? 'border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
+        className={`cursor-pointer flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-xl border-2 text-xs font-extrabold text-forte transition ${livre ? 'escolhido border-rose-500' : 'border-slate-800 hover:border-slate-600'}`}
       >
         <input type="color" value={fundoPartida || '#3b3550'} onChange={(e) => definirFundoPartida(e.target.value)} className="w-5 h-5 rounded-md cursor-pointer bg-transparent" />
         Outra cor

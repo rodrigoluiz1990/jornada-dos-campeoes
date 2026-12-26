@@ -41,11 +41,11 @@ export default function Instalacoes() {
             >
               <p className="text-xs text-slate-400 mb-3">{info.descricao}</p>
               <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="cartao-simples p-2 rounded-lg bg-slate-900 border border-slate-800">
                   <div className="text-[10px] uppercase font-bold text-slate-500">Agora (nível {nivel})</div>
                   <div className="font-bold text-forte">{info.niveis[nivel].efeito}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-slate-900 border border-slate-800">
+                <div className="cartao-simples p-2 rounded-lg bg-slate-900 border border-slate-800">
                   <div className="text-[10px] uppercase font-bold text-slate-500">Próximo nível</div>
                   <div className="font-bold text-emerald-300">{prox ? prox.efeito : '—'}</div>
                 </div>

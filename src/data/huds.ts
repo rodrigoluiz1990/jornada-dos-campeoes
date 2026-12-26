@@ -40,11 +40,12 @@ export interface Hud {
   iconesProprios?: Record<string, string>
 }
 
-export type Moldura = 'simples' | 'gba' | 'ds' | 'vidro' | 'papel'
+export type Moldura = 'simples' | 'arena' | 'gba' | 'ds' | 'vidro' | 'papel'
 export type EstiloSprite = 'home' | 'go' | 'g5' | 'g3'
 
 export const MOLDURAS: { id: Moldura; nome: string }[] = [
   { id: 'simples', nome: 'Simples' },
+  { id: 'arena', nome: 'Arena' },
   { id: 'gba', nome: 'Janela GBA' },
   { id: 'ds', nome: 'Botão do DS' },
   { id: 'vidro', nome: 'Vidro' },
@@ -61,6 +62,7 @@ export const SPRITES_HUD: { id: EstiloSprite; nome: string }[] = [
 /** Fontes do Google com acentos; `css` é o trecho do endereço do Google Fonts. */
 export const FONTES_HUD: { nome: string; css: string }[] = [
   { nome: 'Inter', css: 'Inter:wght@400;500;600;700;800;900' },
+  { nome: 'Asap Condensed', css: 'Asap+Condensed:wght@500;600;700;800;900' },
   { nome: 'Pixelify Sans', css: 'Pixelify+Sans:wght@400;500;600;700' },
   { nome: 'M PLUS Rounded 1c', css: 'M+PLUS+Rounded+1c:wght@500;700;800;900' },
   { nome: 'Zen Kaku Gothic New', css: 'Zen+Kaku+Gothic+New:wght@500;700;900' },
@@ -72,14 +74,21 @@ export const FONTES_HUD: { nome: string; css: string }[] = [
   { nome: 'Barlow Condensed', css: 'Barlow+Condensed:wght@600;700;800' },
 ]
 
-/** O Realista é o visual de sempre: segue o Fundo do jogo (escuro, claro ou personalizado) e não troca nada. */
+/** O Realista segue o Fundo do jogo (escuro, claro ou personalizado): quem desenha a tela usa `hudEmUso`. */
 export const HUD_REALISTA = 'realista'
+
+/** Fundos do Realista: o estádio azul do Champions no escuro e o mosaico lilás dos menus no claro. */
+const ARENA_ESCURA = 'var(--cenario-arena) center / cover no-repeat, radial-gradient(900px 420px at 50% -6%, rgba(84,176,255,0.75), transparent 70%), radial-gradient(1100px 460px at 50% 108%, rgba(35,120,235,0.75), transparent 70%), linear-gradient(180deg, #24539c, #1d3f73 45%, #1c2c6b)'
+const ARENA_CLARA = 'var(--cenario-arena) center / cover no-repeat, radial-gradient(1000px 700px at 100% 100%, rgba(120,140,235,0.6), transparent 70%), linear-gradient(120deg, #e9eaf8, #c9d0f4 55%, #b3bdf0)'
 
 export const HUDS_PRONTOS: Hud[] = [
   {
     id: HUD_REALISTA, nome: 'Realista', base: 'escuro',
-    cores: { painel: 'rgba(15,23,42,0.86)', borda: 'rgba(51,65,85,0.75)', linha: 'transparent', texto: '#ffffff', destaque: '#f43f5e', destaqueTexto: '#ffffff' },
-    fundo: { tipo: 'degrade', cor: '#0f172a', cor2: '#020617' }, moldura: 'simples', fonte: 'Inter', sprites: 'go', icones: 'realista',
+    // Pokémon Champions: painéis roxos translúcidos com cantos desiguais, cartões lilás com letra azul-marinho e o
+    // escolhido em verde-limão com contorno branco.
+    cores: { painel: 'rgba(48,40,124,0.84)', borda: 'rgba(176,160,255,0.55)', linha: 'rgba(196,182,255,0.09)', texto: '#ffffff', destaque: '#a8ee12', destaqueTexto: '#1d2f6b' },
+    fundo: { tipo: 'degrade', cor: '#24539c', cor2: '#1c2c6b' }, fundoCss: ARENA_ESCURA,
+    moldura: 'arena', fonte: 'Asap Condensed', sprites: 'go', icones: 'realista',
   },
   {
     // Gen I a III: janelas brancas do FireRed/LeafGreen sobre o verde-azulado da tela de equipe do Emerald.
@@ -121,6 +130,37 @@ export function hudPorId(id: string, proprios: Hud[]): Hud {
   return [...HUDS_PRONTOS, ...proprios].find((h) => h.id === id) ?? HUDS_PRONTOS[0]
 }
 
+/** Mistura duas cores hex: `parte` (0 a 1) da segunda. */
+function misturar(a: string, b: string, parte: number): string {
+  const [x, y] = [canais(a), canais(b)]
+  return paraHex(`rgb(${[0, 1, 2].map((i) => Math.round(x[i] * (1 - parte) + y[i] * parte)).join(',')})`)
+}
+
+/** O HUD Realista no Fundo do jogo escolhido: escuro, claro ou uma cor (`corClara`: ela pede letra escura). */
+export function hudRealista(tema: 'escuro' | 'claro' | 'personalizado', cor: string, corClara: boolean): Hud {
+  const h = HUDS_PRONTOS[0]
+  if (tema === 'escuro') return h
+  if (tema === 'claro')
+    return {
+      ...h, base: 'claro',
+      cores: { ...h.cores, painel: 'rgba(241,239,251,0.88)', borda: '#a08ff0', linha: 'rgba(120,104,206,0.08)', texto: '#22336f' },
+      fundo: { tipo: 'degrade', cor: '#e9eaf8', cor2: '#b3bdf0' }, fundoCss: ARENA_CLARA,
+    }
+  const [claro, escuro] = [misturar(cor, '#ffffff', 0.25), misturar(cor, '#000000', 0.35)]
+  return {
+    ...h, base: corClara ? 'claro' : 'escuro',
+    cores: {
+      ...h.cores,
+      painel: comAlfa(corClara ? misturar(cor, '#ffffff', 0.72) : misturar(cor, '#0b0a20', 0.45), 0.86),
+      borda: corClara ? misturar(cor, '#000000', 0.2) : misturar(cor, '#ffffff', 0.45),
+      linha: comAlfa(corClara ? escuro : misturar(cor, '#ffffff', 0.6), 0.09),
+      texto: corClara ? misturar(cor, '#0c1230', 0.86) : '#ffffff',
+    },
+    fundo: { tipo: 'degrade', cor: claro, cor2: escuro },
+    fundoCss: `var(--cenario-arena) center / cover no-repeat, linear-gradient(170deg, ${claro}, ${cor} 45%, ${escuro})`,
+  }
+}
+
 /** Cor sólida a partir de qualquer cor CSS (as de painel podem ter transparência): o canal alfa sai. */
 export function solida(cor: string): string {
   const m = /^rgba?\(([^)]+)\)$/.exec(cor.trim())
@@ -135,7 +175,8 @@ export function solida(cor: string): string {
  */
 export function escalaDoHud(h: Hud): Record<string, string> {
   const fundo = solida(h.cores.painel)
-  const pesos: [number, number][] = [[950, 0], [900, 6], [800, 14], [700, 26], [600, 40], [500, 52], [400, 64], [300, 76], [200, 86], [100, 93], [50, 97]]
+  // Na Arena os textos secundários são mais fortes: o painel roxo contrasta menos com o texto que os quase pretos.
+  const pesos: [number, number][] = [[950, 0], [900, 6], [800, 14], [700, 26], [600, 40], ...((h.moldura === 'arena' ? [[500, 64], [400, 74], [300, 84]] : [[500, 52], [400, 64], [300, 76]]) as [number, number][]), [200, 88], [100, 93], [50, 97]]
   const vars: Record<string, string> = {}
   for (const [tom, peso] of pesos) vars[`--color-slate-${tom}`] = `color-mix(in oklab, ${h.cores.texto} ${peso}%, ${fundo})`
   return vars
@@ -203,7 +244,7 @@ export function hudSeguro(dados: unknown, iconesValidos: readonly string[]): Hud
   const fontes = FONTES_HUD.map((f) => f.nome)
   const c = (d.cores ?? {}) as Partial<Hud['cores']>
   const f = (d.fundo ?? {}) as Partial<Hud['fundo']>
-  const pronto = HUDS_PRONTOS.find((h) => h.fundoCss && h.fundoCss === d.fundoCss)
+  const fundoCss = [ARENA_CLARA, ...HUDS_PRONTOS.map((h) => h.fundoCss)].find((f) => f && f === d.fundoCss)
   return {
     id: '',
     nome: typeof d.nome === 'string' && d.nome.trim() ? d.nome.trim().slice(0, 40) : 'HUD importado',
@@ -218,7 +259,7 @@ export function hudSeguro(dados: unknown, iconesValidos: readonly string[]): Hud
     },
     fundo: { tipo: de(f.tipo, ['cor', 'degrade', 'imagem'] as const, 'degrade'), cor: cor(f.cor, base.fundo.cor), cor2: cor(f.cor2, base.fundo.cor2) },
     // O fundo desenhado só vale se for o de um estilo pronto.
-    ...(pronto ? { fundoCss: pronto.fundoCss } : {}),
+    ...(fundoCss ? { fundoCss } : {}),
     moldura: de(d.moldura, MOLDURAS.map((m) => m.id), 'simples'),
     fonte: de(d.fonte, fontes, 'Inter'),
     ...(d.fonteTitulo && fontes.includes(d.fonteTitulo) ? { fonteTitulo: d.fonteTitulo } : {}),

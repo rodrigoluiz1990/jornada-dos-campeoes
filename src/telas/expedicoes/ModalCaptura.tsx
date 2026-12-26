@@ -56,7 +56,7 @@ export function ModalCaptura({ indice, aoFechar }: { indice: number; aoFechar: (
       </div>
       <div className="space-y-2">
         {POKEBOLAS.map((b) => (
-          <div key={b.id} className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
+          <div key={b.id} className="cartao-simples p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3">
             <ItemIcone item={b} tamanho={32} />
             <div className="flex-1 min-w-0">
               <div className="text-sm font-extrabold text-forte">

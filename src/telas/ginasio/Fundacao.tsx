@@ -85,7 +85,7 @@ export default function Fundacao() {
                   key={c.nome}
                   type="button"
                   onClick={() => setCidade(c)}
-                  className={`p-3 rounded-xl border text-left transition ${sel ? 'bg-rose-500/15 border-rose-500' : 'bg-slate-900 border-slate-800 hover:border-slate-600'}`}
+                  className={`p-3 rounded-xl border text-left transition ${sel ? 'escolhido bg-rose-500/15 border-rose-500' : 'bg-slate-900 border-slate-800 hover:border-slate-600'}`}
                 >
                   <div className="font-extrabold text-forte text-sm">{c.nome}</div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
@@ -136,7 +136,7 @@ export default function Fundacao() {
                   key={c.id}
                   type="button"
                   onClick={() => setCampoId(c.id)}
-                  className={`p-3 rounded-xl border text-left transition ${campoId === c.id ? 'bg-rose-500/15 border-rose-500' : 'bg-slate-900 border-slate-800 hover:border-slate-600'}`}
+                  className={`p-3 rounded-xl border text-left transition ${campoId === c.id ? 'escolhido bg-rose-500/15 border-rose-500' : 'bg-slate-900 border-slate-800 hover:border-slate-600'}`}
                 >
                   <div className="font-extrabold text-forte text-sm">
                     {c.icone} {c.nome} {recomendado && '⭐'}
@@ -166,7 +166,7 @@ export default function Fundacao() {
                 <GaleriaInsignias tipo={tipo} escolhida={insignia} aoEscolher={setInsignia} />
               </div>
             </div>
-            <div className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-900 border border-slate-800 self-start">
+            <div className="cartao-simples flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-slate-900 border border-slate-800 self-start">
               <Insignia id={insignia} tamanho={88} />
               <div className="text-sm font-extrabold text-forte text-center">{insigniaNome || 'Insígnia'}</div>
               {insignia && <div className="text-[10px] text-slate-500 text-center">Inspirada na {insigniaOficial(insignia)?.nome}</div>}
@@ -186,7 +186,7 @@ export default function Fundacao() {
               <Linha rotulo="Campo" valor={`${campo(campoId).icone} ${campo(campoId).nome}`} />
               <Linha rotulo="Insígnia" valor={<span className="flex items-center gap-2"><Insignia id={insignia} tamanho={22} /> {insigniaNome}</span>} />
             </dl>
-            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+            <div className="cartao-simples p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
               <Linha rotulo="Custo da obra" valor={<span className="text-rose-300 font-black">{formatarDinheiro(custoFundacao(cidade))}</span>} />
               <Linha rotulo="Duração" valor={`${PORTE_INFO[cidade.porte].semanas} semanas`} />
               <Linha rotulo="Saldo após a obra" valor={formatarDinheiro(s.jogador.dinheiro - custoFundacao(cidade))} />
@@ -230,7 +230,7 @@ function GaleriaInsignias({ tipo, escolhida, aoEscolher }: { tipo: Tipo | null; 
       type="button"
       onClick={() => aoEscolher(id)}
       title={`${nome} — ${lider}`}
-      className={`p-1 rounded-lg border-2 cursor-pointer ${escolhida === id ? 'border-rose-500 bg-rose-500/15' : 'border-transparent hover:bg-slate-800'}`}
+      className={`p-1 rounded-lg border-2 cursor-pointer ${escolhida === id ? 'escolhido border-rose-500 bg-rose-500/15' : 'border-transparent hover:bg-slate-800'}`}
     >
       <Insignia id={id} tamanho={36} />
     </button>

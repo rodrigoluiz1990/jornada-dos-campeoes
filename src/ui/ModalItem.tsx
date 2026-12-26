@@ -16,7 +16,7 @@ export default function ModalItem({ item, aoFechar, extra, children }: { item: I
   const cor = useCorDoIcone(itemIcone(item, estilo).url)
   return (
     <Modal titulo={item.nome} aoFechar={aoFechar} largura="max-w-2xl" semCabecalho>
-      <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-5 p-5 text-white transition-[background] duration-300" style={{ background: cor ? fundoDaCor(cor) : FUNDO_DESTAQUE }}>
+      <div className="ficha-escura grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-5 p-5 text-white transition-[background] duration-300" style={{ background: cor ? fundoDaCor(cor) : FUNDO_DESTAQUE }}>
         <div className="grid place-items-center">
           <span className="w-44 h-44 rounded-full grid place-items-center bg-black/25 border border-white/10 shadow-[inset_0_0_30px_#0006]">
             <Modelo3D tipo={modeloDoItem(item)} id={item.sprite} tamanho={140}>

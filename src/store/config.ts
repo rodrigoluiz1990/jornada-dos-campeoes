@@ -1,6 +1,7 @@
+import { useMemo } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { HUD_REALISTA, hudPorId, type Hud } from '../data/huds'
+import { HUD_REALISTA, hudPorId, hudRealista, type Hud } from '../data/huds'
 import type { EstiloIcone } from '../data/itens'
 
 export type Tema = 'escuro' | 'claro' | 'personalizado'
@@ -91,7 +92,7 @@ export const useConfig = create<StoreConfig>()(
       definirEstiloPartida: (estiloPartida) => set({ estiloPartida }),
       fundoPartida: '',
       definirFundoPartida: (fundoPartida) => set({ fundoPartida }),
-      iconesItens: '3d',
+      iconesItens: 'realista',
       definirIconesItens: (iconesItens) => set({ iconesItens }),
       cartaoPokemon: 'completo',
       definirCartaoPokemon: (cartaoPokemon) => set({ cartaoPokemon }),
@@ -120,3 +121,15 @@ export const useConfig = create<StoreConfig>()(
     },
   ),
 )
+
+/** O HUD em uso, com o Realista já no Fundo do jogo escolhido. */
+export function useHud(): Hud {
+  const id = useConfig((c) => c.hud)
+  const proprios = useConfig((c) => c.hudsProprios)
+  const tema = useConfig((c) => c.tema)
+  const cor = useConfig((c) => c.corTema)
+  return useMemo(() => {
+    const h = hudPorId(id, proprios)
+    return h.id === HUD_REALISTA ? hudRealista(tema, cor, ehClara(cor)) : h
+  }, [id, proprios, tema, cor])
+}
