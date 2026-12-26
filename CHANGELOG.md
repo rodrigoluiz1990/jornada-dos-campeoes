@@ -2,6 +2,11 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 26/12/2026: Pokémon animados no Realista
+
+- No Realista, os Pokémon da Equipe titular e da pré-partida (os seus e os do adversário) se mexem, com as animações do Pokémon HOME (1.083, com as formas regionais). Os shiny, os que usam adorno e os nocauteados ficam parados.
+- Configurações: Pokémon animados, ligado ou desligado.
+
 ## 26/12/2026: Correção da Mega na partida e das fotos dos treinadores
 
 - Correção: a partida parava com "Espécie desconhecida" quando um Pokémon de um save antigo megaevoluía.

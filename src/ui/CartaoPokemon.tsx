@@ -3,7 +3,7 @@ import { itemInfo } from '../data/itens'
 import type { Pokemon, PokemonResumo } from '../game/modelo'
 import { criarPokemon, xpParaProximoNivel } from '../game/pokemon'
 import { adornoInfo, imagemAdorno } from '../data/adornos'
-import { spriteHdUrl } from '../data/especies'
+import { animadoUrl, spriteHdUrl } from '../data/especies'
 import { ImagemPreenchida } from './caixaVisivel'
 import { TipoIcone, TipoTag } from './componentes'
 import { useState, type MouseEvent, type ReactNode } from 'react'
@@ -12,6 +12,8 @@ import type { EstiloCartao } from '../store/config'
 import IconeTexto from './IconeTexto'
 import { MarcaCansaco, MarcaCondicao } from './MarcaEstado'
 import { ItemIcone } from './itens'
+import { useAnimados } from './useAnimados'
+import { useCaixaVisivel } from './useCaixaVisivel'
 import { useEstiloCartao } from './useGradeCartoes'
 
 /**
@@ -20,9 +22,9 @@ import { useEstiloCartao } from './useGradeCartoes'
  * `semExp`: Pokémon do adversário já montado para a batalha (tem HP e item, mas a EXP não conta).
  * O estilo (completo ou compacto) vem das Configurações; `estilo` força um deles (prévia). `acoes`: botão pequeno no
  * canto de cima, à direita, da foto (ex.: usar item na pré-partida); as barras vão até o fim do cartão. `equipavel`: sem
- * item segurado, mostra o espaço vazio do item para clicar e equipar um.
+ * item segurado, mostra o espaço vazio do item para clicar e equipar um. `animado`: no Realista, o Pokémon se mexe.
  */
-export default function CartaoPokemon({ p: original, semExp = false, estilo, acoes, equipavel = false }: { p: Pokemon | PokemonResumo; semExp?: boolean; estilo?: EstiloCartao; acoes?: ReactNode; equipavel?: boolean }) {
+export default function CartaoPokemon({ p: original, semExp = false, estilo, acoes, equipavel = false, animado = false }: { p: Pokemon | PokemonResumo; semExp?: boolean; estilo?: EstiloCartao; acoes?: ReactNode; equipavel?: boolean; animado?: boolean }) {
   const escolhido = useEstiloCartao()
   const [equipando, setEquipando] = useState(false)
   // Pokémon do adversário (só espécie e nível): HP cheio, sem EXP, sem item e sem gênero conhecido.
@@ -62,7 +64,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
               {meu && pctXp > 0 && <circle cx="30" cy="30" r={raio} fill="none" className="stroke-sky-400" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${volta * pctXp} ${volta}`} />}
             </svg>
             <span className="absolute inset-[5px] rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 overflow-hidden" title={meu ? `EXP ${p.xp}/${xpProx}` : undefined}>
-              <FotoPreenchida p={p} />
+              <FotoPreenchida p={p} animado={animado} />
             </span>
             <MarcaCondicao p={p} className="absolute -left-1.5 -top-0.5" />
             {/* No canto de cima, à direita, a ação do cartão (ex.: usar item), na mesma coluna do item segurado. */}
@@ -120,7 +122,7 @@ export default function CartaoPokemon({ p: original, semExp = false, estilo, aco
       {modalEquipar}
       <span className="relative shrink-0">
         <span className="relative w-14 h-14 rounded-full grid place-items-center bg-gradient-to-b from-slate-700 to-slate-900 border-2 border-slate-600 overflow-hidden">
-          <FotoPreenchida p={p} />
+          <FotoPreenchida p={p} animado={animado} />
         </span>
         {acoes && <span className="absolute -right-1.5 -top-1">{acoes}</span>}
         <MarcaCondicao p={p} className="absolute left-1/2 -translate-x-1/2 -bottom-1" />
@@ -177,8 +179,12 @@ export function SimboloSexo({ genero, className = '' }: { genero: 'M' | 'F'; cla
  * Foto do Pokémon dentro do círculo, enquadrada pela parte visível do sprite (como no placar): os do HOME têm margens
  * diferentes, e um Kingler ficava pequeno ao lado de um Venusaur.
  */
-function FotoPreenchida({ p }: { p: Pokemon }) {
+function FotoPreenchida({ p, animado }: { p: Pokemon; animado: boolean }) {
   const adorno = p.adorno ? adornoInfo(p.adorno) : undefined
-  const src = adorno ? imagemAdorno(adorno, p.shiny) : spriteHdUrl(p.dex, p.shiny)
+  // Parado: o shiny e o Pokémon com adorno (não há animação deles) e o nocauteado. A imagem parada fica até a animação chegar.
+  const mexe = useAnimados() && animado && !adorno && !p.shiny && p.hpAtual > 0
+  const animacao = animadoUrl(p.dex)
+  const chegou = useCaixaVisivel(animacao, mexe) !== null
+  const src = adorno ? imagemAdorno(adorno, p.shiny) : mexe && chegou ? animacao : spriteHdUrl(p.dex, p.shiny)
   return <ImagemPreenchida src={src} ocupa={1.15} className={p.hpAtual === 0 ? 'grayscale opacity-50' : ''} />
 }

@@ -3,7 +3,7 @@ import { useHud } from '../../store/config'
 
 /** As linhas da lista; a que está em foco (mouse por cima ou clicada) é a da prévia, à direita. */
 export type Linha =
-  | 'treinador' | 'tema' | 'velocidade' | 'decisoes' | 'estiloTela' | 'hudProprio' | 'cartao' | 'giro' | 'placar' | 'jogo' | 'dev'
+  | 'treinador' | 'tema' | 'velocidade' | 'decisoes' | 'estiloTela' | 'hudProprio' | 'cartao' | 'giro' | 'animados' | 'placar' | 'jogo' | 'dev'
   // Linhas do editor, quando o HUD em uso é do jogador.
   | 'hudNome' | 'hudCores' | 'hudBase' | 'hudMoldura' | 'hudFonte' | 'hudFundo' | 'hudSprites' | 'hudIcones' | 'hudIconesMenu'
 

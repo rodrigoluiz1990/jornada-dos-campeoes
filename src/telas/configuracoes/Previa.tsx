@@ -51,10 +51,10 @@ export function Previa({ foco, aoTrocarAvatar, hud, aoEnviarIcone, aoTirarIcone 
     )
   if (foco === 'hudIcones') return <TodosOsIcones />
   if (foco.startsWith('hud')) return <AmostraHud amostra={amostra} />
-  if (foco === 'cartao')
+  if (foco === 'cartao' || foco === 'animados')
     return (
       <div className="cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800">
-        <CartaoPokemon p={amostra} />
+        <CartaoPokemon p={foco === 'animados' ? { ...amostra, hpAtual: amostra.hpAtual || amostra.stats.hp, shiny: false, adorno: undefined } : amostra} animado={foco === 'animados'} />
       </div>
     )
   if (foco === 'giro')

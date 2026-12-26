@@ -172,7 +172,7 @@ export default function PainelResumo() {
           <div className={grade}>
             {equipe.map((p) => (
               <button key={p.uid} type="button" onClick={() => setPokemonAberto(p.uid)} title="Ver a ficha do Pokémon" className="cursor-pointer block w-full text-left cartao-linha p-1.5 pr-2 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-600 transition">
-                <CartaoPokemon p={p} equipavel />
+                <CartaoPokemon p={p} equipavel animado />
               </button>
             ))}
           </div>

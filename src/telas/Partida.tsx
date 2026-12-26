@@ -203,6 +203,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario, escol
                   <CartaoPokemon
                     p={p}
                     equipavel
+                    animado
                     acoes={
                       <span className="flex items-center shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
@@ -234,7 +235,7 @@ function PreConfronto({ tipo, data, n, final = false, mundial, adversario, escol
               >
                 <span className="w-4 text-xs font-black text-slate-500 text-center">{i + 1}</span>
                 <span className="flex-1 min-w-0">
-                  <CartaoPokemon p={r} />
+                  <CartaoPokemon p={r} animado />
                 </span>
               </button>
             ))}

@@ -154,6 +154,11 @@ export function spriteHdUrl(dex: number, shiny = false): string {
   return `${SPRITES}/other/home/${s}${dex}.png`
 }
 
+/** Animação do Pokémon (as do Pokémon HOME, em public/animados): todas as espécies e formas regionais, sem as shiny. */
+export function animadoUrl(dex: number): string {
+  return `${import.meta.env?.BASE_URL ?? '/'}animados/${dex}.webp`
+}
+
 export function artworkUrl(dex: number, shiny = false): string {
   return `${SPRITES}/other/official-artwork/${shiny ? 'shiny/' : ''}${dex}.png`
 }

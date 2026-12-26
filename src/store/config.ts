@@ -37,6 +37,9 @@ interface StoreConfig {
   /** No Realista, insígnias, mega pedras e tipos abertos em destaque viram modelos 3D que giram. */
   giro360: boolean
   definirGiro360: (g: boolean) => void
+  /** No Realista, os Pokémon da Equipe titular e da pré-partida se mexem. */
+  animados: boolean
+  definirAnimados: (a: boolean) => void
   estiloPartida: EstiloPartida
   definirEstiloPartida: (e: EstiloPartida) => void
   /** Cor de fundo do placar da partida (hex); vazio segue o tema. */
@@ -88,6 +91,8 @@ export const useConfig = create<StoreConfig>()(
       definirDecisoesPartida: (decisoesPartida) => set({ decisoesPartida }),
       giro360: true,
       definirGiro360: (giro360) => set({ giro360 }),
+      animados: true,
+      definirAnimados: (animados) => set({ animados }),
       estiloPartida: 'johto',
       definirEstiloPartida: (estiloPartida) => set({ estiloPartida }),
       fundoPartida: '',

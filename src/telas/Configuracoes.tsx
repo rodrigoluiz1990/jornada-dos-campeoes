@@ -27,7 +27,8 @@ const TEMAS: { id: Tema; nome: string }[] = [
   { id: 'personalizado', nome: 'Personalizado' },
 ]
 
-const GIRO = [
+/** Ligar e desligar o giro em 360° e os Pokémon animados. */
+const LIGAR = [
   { id: 1, nome: 'Ligado' },
   { id: 0, nome: 'Desligado' },
 ]
@@ -133,7 +134,13 @@ export default function Configuracoes() {
 
           {config.iconesItens === 'realista' && (
             <LinhaConfig {...linha('giro')} rotulo="Giro em 360°">
-              <Opcoes foco={foco === 'giro'} opcoes={GIRO} atual={config.giro360 ? 1 : 0} aoMudar={(v) => config.definirGiro360(v === 1)} />
+              <Opcoes foco={foco === 'giro'} opcoes={LIGAR} atual={config.giro360 ? 1 : 0} aoMudar={(v) => config.definirGiro360(v === 1)} />
+            </LinhaConfig>
+          )}
+
+          {hud.sprites === 'go' && (
+            <LinhaConfig {...linha('animados')} rotulo="Pokémon animados">
+              <Opcoes foco={foco === 'animados'} opcoes={LIGAR} atual={config.animados ? 1 : 0} aoMudar={(v) => config.definirAnimados(v === 1)} />
             </LinhaConfig>
           )}
 

@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { definirEstiloSprite, spriteGo, spriteHdUrl } from '../src/data/especies'
+import { animadoUrl, definirEstiloSprite, ESPECIES, spriteGo, spriteHdUrl } from '../src/data/especies'
 
 afterEach(() => definirEstiloSprite('home'))
+
+it('toda espécie e forma regional tem animação', () => {
+  const arquivos = import.meta.glob('../public/animados/*.webp')
+  expect(ESPECIES.filter((e) => !(`../public${animadoUrl(e.dex)}` in arquivos)).map((e) => e.nome)).toEqual([])
+})
 
 describe('sprites do Pokémon GO', () => {
   it('só valem no estilo GO', () => {
