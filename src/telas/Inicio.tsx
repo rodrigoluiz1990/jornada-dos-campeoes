@@ -3,6 +3,7 @@ import type { PartidaRival } from '../game/modelo'
 import { importarHistorico } from '../store/historico'
 import { baixarSaveComProblema } from '../store/exportar'
 import { useJogo } from '../store/jogo'
+import { fotosDaqui } from '../store/salvamento'
 import { useUi } from '../store/ui'
 import { Botao, Modal } from '../ui/componentes'
 
@@ -21,7 +22,7 @@ export default function Inicio() {
     f.text()
       .then(async (txt) => {
         // O histórico das batalhas dos treinadores vem junto no arquivo e volta para o banco do navegador.
-        const { historico, ...dados } = JSON.parse(txt) as { historico?: Record<string, PartidaRival[]> }
+        const { historico, ...dados } = JSON.parse(fotosDaqui(txt)) as { historico?: Record<string, PartidaRival[]> }
         const { migrarSave } = await import('../game/migracao')
         const jogo = migrarSave(dados)
         if (historico) await importarHistorico(jogo.idJogo!, historico)

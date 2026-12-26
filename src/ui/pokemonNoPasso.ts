@@ -1,4 +1,5 @@
 import { especie } from '../data/especies'
+import { generoDe } from '../data/generos'
 import type { EstadoLado, Pokemon } from '../game/modelo'
 
 /**
@@ -21,6 +22,8 @@ export function pokemonNoPasso(p: Pokemon, lado: EstadoLado, i: number, passo: n
   return {
     ...p,
     ...formaNoPasso(p, passo),
+    // Os de saves antigos não têm o gênero guardado: ele sai da espécie, e a forma Mega não é uma.
+    genero: generoDe(p),
     nivel: lado.nivel?.[i] ?? p.nivel,
     xp: lado.xp?.[i] ?? p.xp,
     hpAtual: lado.hp[i] ?? 0,

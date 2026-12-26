@@ -2,6 +2,11 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 26/12/2026: Correção da Mega na partida e das fotos dos treinadores
+
+- Correção: a partida parava com "Espécie desconhecida" quando um Pokémon de um save antigo megaevoluía.
+- Correção: num save levado do computador para o site (ou o contrário), as fotos dos treinadores apareciam quebradas, inclusive no placar da partida.
+
 ## 25/12/2026: HUD do Realista no visual do Pokémon Champions
 
 - O estilo Realista ganhou um HUD completo no visual do Pokémon Champions: painéis roxos translúcidos com cantos desiguais, cartões lilás, o item escolhido em verde-limão com a seta amarela, itens em quadrados claros, faixas que somem nas pontas e letra própria. O Fundo do jogo muda o conjunto: Escuro (estádio azul), Claro (mosaico lilás) ou a cor escolhida.

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { EstadoJogo } from '../src/game/modelo'
 import { migrarSave } from '../src/game/migracao'
-import { carregarSave, criarGravador, textoDoSave, VERSAO_SAVE } from '../src/store/salvamento'
+import { carregarSave, criarGravador, fotosDaqui, textoDoSave, VERSAO_SAVE } from '../src/store/salvamento'
 import { cofreDeTeste, jogoNovo } from './ajuda'
 
 const guardado = (jogo: unknown, version = VERSAO_SAVE) => JSON.stringify({ state: { jogo }, version })
@@ -14,6 +14,12 @@ describe('abrir o save', () => {
     const r = await carregarSave(cofreDeTeste({ atual: textoDoSave(jogo) }))
     expect(r.comProblema).toBeNull()
     expect(r.jogo).toEqual(JSON.parse(JSON.stringify(jogo)))
+  })
+
+  it('as fotos dos treinadores valem no lugar onde o jogo está aberto', () => {
+    const texto = '{"a":"/masters/red-icone.webp","b":"./treinadores/t_an_x.webp","c":"https://x.com/masters/y.webp"}'
+    expect(JSON.parse(fotosDaqui(texto, './'))).toEqual({ a: './masters/red-icone.webp', b: './treinadores/t_an_x.webp', c: 'https://x.com/masters/y.webp' })
+    expect(JSON.parse(fotosDaqui(texto, '/'))).toMatchObject({ a: '/masters/red-icone.webp', b: '/treinadores/t_an_x.webp' })
   })
 
   it('sem save, começa vazio', async () => {

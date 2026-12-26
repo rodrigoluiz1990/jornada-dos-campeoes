@@ -13,6 +13,13 @@ export const VERSAO_SAVE = 23
 
 export const textoDoSave = (jogo: EstadoJogo | null): string => JSON.stringify({ state: { jogo }, version: VERSAO_SAVE })
 
+/**
+ * O save guarda o endereço das fotos dos treinadores como era onde ele foi feito ("/masters/…" no computador, "./masters/…"
+ * no site): passa para o do lugar onde o jogo está aberto. Um save levado de um para o outro ficava com as fotos quebradas.
+ */
+export const fotosDaqui = (texto: string, base = import.meta.env?.BASE_URL ?? '/'): string =>
+  texto.replace(/"(?:\.?\/)(masters|treinadores)\/(?=[\w-]+\.webp")/g, (_, pasta: string) => `"${base}${pasta}/`)
+
 export interface SaveCarregado {
   jogo: EstadoJogo | null
   /** O save que não pôde ser aberto, como está guardado (o jogo avisa e deixa baixar). */
@@ -27,7 +34,7 @@ export async function carregarSave(cofre: Cofre): Promise<SaveCarregado> {
   const texto = await cofre.ler('atual')
   if (texto === null) return { jogo: null, comProblema: null }
   try {
-    const { state, version } = JSON.parse(texto) as { state?: { jogo?: unknown }; version?: number }
+    const { state, version } = JSON.parse(fotosDaqui(texto)) as { state?: { jogo?: unknown }; version?: number }
     const jogo = state?.jogo ?? null
     if (jogo === null) return { jogo: null, comProblema: null }
     if (version === VERSAO_SAVE) return { jogo: jogo as EstadoJogo, comProblema: null }
