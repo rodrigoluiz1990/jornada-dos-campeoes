@@ -1,7 +1,7 @@
 import { adornoInfo, imagemAdorno } from '../data/adornos'
 import { ehPixelArt } from '../data/avatares'
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react'
-import { spriteHdUrl, spriteUrl } from '../data/especies'
+import { spriteGo, spriteHdUrl, spriteUrl } from '../data/especies'
 import type { EstiloIcone } from '../data/itens'
 import { TIPO_COR_ESTILO, tipoIconeUrl, type Tipo } from '../data/tipos'
 import { divisaoDoRank } from '../game/divisao'
@@ -213,6 +213,17 @@ export function Sprite({ dex, tamanho = 40, className = '', shiny = false, adorn
   // Guarda qual dex falhou: o mesmo componente pode passar a mostrar outro Pokémon (ex.: na batalha).
   const [falhou, setFalhou] = useState<number | null>(null)
   const reserva = falhou === dex
+  const go = a || reserva ? undefined : spriteGo(dex, shiny)
+  // No GO, a classe (sombra, espelho, animação) fica na caixa, para não disputar o transform que aproxima o desenho.
+  if (go) {
+    return (
+      <span className="inline-flex shrink-0 items-center justify-center" style={{ width: tamanho, height: tamanho }}>
+        <span className={`block ${className}`} style={{ width: tamanho, height: tamanho }}>
+          <img src={go.url} alt="" width={tamanho} height={tamanho} loading="lazy" decoding="async" className="max-w-none object-contain" style={{ transform: go.transform }} onError={() => setFalhou(dex)} />
+        </span>
+      </span>
+    )
+  }
   return (
     <span className="inline-flex shrink-0 items-center justify-center" style={{ width: tamanho, height: tamanho }}>
       <img

@@ -2,6 +2,18 @@
 
 As mudanças do jogo, da mais recente para a mais antiga. Cada versão corresponde a uma publicação no GitHub Pages.
 
+## 25/12/2026: Itens, símbolos, pedras, menu e prédios do Realista em 3D
+
+- Realista: os Pokémon usam as imagens do Pokémon GO, com shinies, formas regionais e megas (os que o GO ainda não tem continuam com a do HOME). A opção também vale para o HUD próprio.
+- Realista: os 13 ícones do menu viraram objetos atuais em 3D (casa moderna, estádio, loja de vidro, mochila de trilha, Rotom Phone e outros).
+- Realista: os 7 ícones das abas da Loja e da Mochila também viraram objetos em 3D (spray de Poção, trio de Poké Bolas, escudo e espadas, bagas, discos de TM, pedras da Água, do Fogo e do Trovão e laço).
+- Realista: as 10 pedras de evolução foram refeitas: cristais lapidados com a chama, a água com bolhas, o relâmpago, a fumaça, a luz, a estrela ou o floco dentro do vidro, e as da Folha, da Lua e do Sol em pedra polida. Abrir uma delas na Loja ou na Mochila mostra o modelo em 360°.
+- Realista: os outros itens da Loja também viraram objetos em 3D nas formas oficiais: frascos de spray, os dois Reviver, as quatro Pokébolas (a Master Ball ganhou a versão dela), os 8 itens de batalha, as 24 bagas e os 18 TMs, em CDs espelhados com o reflexo na cor do tipo. Abrir qualquer item mostra o modelo em 360°.
+- Realista: os 66 símbolos dos textos e botões foram refeitos com objetos atuais (foguete, TV fina, tênis, mala de viagem, globo e outros).
+- Realista: o Centro Pokémon e o Poké Mart viraram prédios em 3D nas formas oficiais e também giram na prévia.
+- Giro em 360°: abrir um modelo logo depois de outro não trava mais a tela.
+- Configurações: na prévia, todos os ícones têm o mesmo tamanho (os prédios continuam maiores) e, com o giro ligado, clicar em qualquer ícone abre o modelo em 360°.
+
 ## 25/12/2026: Giro em 360°, insígnias e tipos do Realista em 3D
 
 - Realista: as 94 insígnias foram refeitas em metal, esmalte, pedra e gema, e os 18 tipos viraram objetos de verdade (o Sombrio é a lua, o Água uma gota, o Dragão a cabeça de um dragão).

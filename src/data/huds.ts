@@ -41,7 +41,7 @@ export interface Hud {
 }
 
 export type Moldura = 'simples' | 'gba' | 'ds' | 'vidro' | 'papel'
-export type EstiloSprite = 'home' | 'g5' | 'g3'
+export type EstiloSprite = 'home' | 'go' | 'g5' | 'g3'
 
 export const MOLDURAS: { id: Moldura; nome: string }[] = [
   { id: 'simples', nome: 'Simples' },
@@ -53,6 +53,7 @@ export const MOLDURAS: { id: Moldura; nome: string }[] = [
 
 export const SPRITES_HUD: { id: EstiloSprite; nome: string }[] = [
   { id: 'home', nome: '3D (HOME)' },
+  { id: 'go', nome: '3D (GO)' },
   { id: 'g5', nome: 'Gen V' },
   { id: 'g3', nome: 'Gen III' },
 ]
@@ -78,7 +79,7 @@ export const HUDS_PRONTOS: Hud[] = [
   {
     id: HUD_REALISTA, nome: 'Realista', base: 'escuro',
     cores: { painel: 'rgba(15,23,42,0.86)', borda: 'rgba(51,65,85,0.75)', linha: 'transparent', texto: '#ffffff', destaque: '#f43f5e', destaqueTexto: '#ffffff' },
-    fundo: { tipo: 'degrade', cor: '#0f172a', cor2: '#020617' }, moldura: 'simples', fonte: 'Inter', sprites: 'home', icones: 'realista',
+    fundo: { tipo: 'degrade', cor: '#0f172a', cor2: '#020617' }, moldura: 'simples', fonte: 'Inter', sprites: 'go', icones: 'realista',
   },
   {
     // Gen I a III: janelas brancas do FireRed/LeafGreen sobre o verde-azulado da tela de equipe do Emerald.

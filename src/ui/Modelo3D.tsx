@@ -4,7 +4,7 @@ import { TIPO_EN, type Tipo } from '../data/tipos'
 import { Modal, TipoIcone, TipoTag } from './componentes'
 import { useGiro360 } from './useGiro360'
 
-type TipoModelo = 'tipo' | 'mega' | 'insignia'
+export type TipoModelo = 'tipo' | 'menu' | 'aba' | 'pedra' | 'item' | 'simbolo' | 'predio' | 'mega' | 'insignia'
 
 /** Modelo que gira em 360° (sozinho e com o arraste). `children` é a imagem parada: aparece enquanto ele carrega, com o giro desligado ou sem placa de vídeo. */
 export function Modelo3D({ tipo, id, tamanho, children }: { tipo: TipoModelo; id: string; tamanho: number; children: ReactNode }) {
@@ -17,26 +17,21 @@ function Visor({ tipo, id, tamanho, children }: { tipo: TipoModelo; id: string; 
   const caixa = useRef<HTMLSpanElement>(null)
   const [pronto, setPronto] = useState(false)
   useEffect(() => {
-    // Um canvas novo por montagem: o contexto 3D não volta depois de liberado.
-    const canvas = document.createElement('canvas')
-    canvas.className = 'absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing touch-none'
-    canvas.style.opacity = '0'
-    caixa.current?.append(canvas)
+    const lugar = caixa.current
+    if (!lugar) return
     let vivo = true
     let desmontar: (() => void) | null = null
     import('../modelos/visor.js')
-      .then((m) => m.criarVisor(canvas, tipo, id, () => !vivo))
+      .then((m) => m.criarVisor(lugar, tipo, id, () => !vivo))
       .then((d) => {
         if (!vivo) return d()
         desmontar = d
-        canvas.style.opacity = '1'
         setPronto(true)
       })
-      .catch(() => canvas.remove())
+      .catch(() => undefined)
     return () => {
       vivo = false
       desmontar?.()
-      canvas.remove()
     }
   }, [tipo, id])
   return (

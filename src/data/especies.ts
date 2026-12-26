@@ -1,6 +1,7 @@
 import { FORMAS_DADOS } from './formas-dados'
 import { DEX_HISUI } from './hisui'
 import { POKEDEX, type LinhaPokedex } from './pokedex'
+import { SPRITES_GO } from './spritesGo.gerado'
 import type { Tipo } from './tipos'
 
 export interface StatsBase {
@@ -114,20 +115,42 @@ export function spriteUrl(dex: number, shiny = false): string {
   return `${SPRITES}/${shiny ? 'shiny/' : ''}${dex}.png`
 }
 
-/** Sprites do HUD em uso (data/huds): 3D do HOME, Gen V (Black/White) ou Gen III (Emerald). */
-let estiloSprite: 'home' | 'g5' | 'g3' = 'home'
+/** Sprites do HUD em uso (data/huds): 3D do HOME, 3D do GO, Gen V (Black/White) ou Gen III (Emerald). */
+let estiloSprite: 'home' | 'go' | 'g5' | 'g3' = 'home'
 export function definirEstiloSprite(e: typeof estiloSprite): void {
   estiloSprite = e
 }
 
+/** Imagens do Pokémon GO (256×256), com a área que o desenho ocupa: cada espécie tem uma margem diferente. */
+export const GO_BASE = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/'
+const GO = new Map(
+  SPRITES_GO.split('\n').map((linha) => {
+    const [id, x, y, lado, dex, forma, semShiny] = linha.split(',')
+    return [+id, { x: +x / 256, y: +y / 256, lado: +lado / 256, arquivo: `pm${dex || id}${forma ? `.f${forma}` : ''}`, semShiny: semShiny === '-' }]
+  }),
+)
+
+/** Imagem do GO e o CSS que aproxima o desenho (as margens somem); undefined fora do estilo GO ou se o GO não tem o Pokémon. */
+export function spriteGo(dex: number, shiny = false): { url: string; transform: string } | undefined {
+  const g = estiloSprite === 'go' ? GO.get(dex) : undefined
+  if (!g || (shiny && g.semShiny)) return undefined
+  const zoom = 1 / g.lado
+  return {
+    url: `${GO_BASE}${g.arquivo}${shiny ? '.s' : ''}.icon.png`,
+    transform: `translate(${((0.5 - g.x) * zoom * 100).toFixed(1)}%, ${((0.5 - g.y) * zoom * 100).toFixed(1)}%) scale(${zoom.toFixed(3)})`,
+  }
+}
+
 /**
  * Imagem principal do Pokémon, no estilo do HUD: na Gen III, o sprite do Emerald (até o #386; depois, o do Black/White);
- * na Gen V, o do Black/White (até o #649). O que não existe na geração (os de depois e as formas regionais) usa o HOME.
+ * na Gen V, o do Black/White (até o #649); no GO, a do Pokémon GO. O que não existe na geração (os de depois e as formas regionais) usa o HOME.
  */
 export function spriteHdUrl(dex: number, shiny = false): string {
   const s = shiny ? 'shiny/' : ''
+  const go = spriteGo(dex, shiny)
+  if (go) return go.url
   if (estiloSprite === 'g3' && dex <= 386) return `${SPRITES}/versions/generation-iii/emerald/${s}${dex}.png`
-  if (estiloSprite !== 'home' && dex <= 649) return `${SPRITES}/versions/generation-v/black-white/${s}${dex}.png`
+  if ((estiloSprite === 'g3' || estiloSprite === 'g5') && dex <= 649) return `${SPRITES}/versions/generation-v/black-white/${s}${dex}.png`
   return `${SPRITES}/other/home/${s}${dex}.png`
 }
 

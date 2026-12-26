@@ -236,7 +236,7 @@ export const ESTILOS_ICONE: { id: EstiloIcone; nome: string; descricao: string }
   { id: '2d', nome: '2D', descricao: 'Ilustrações com contorno (Pokémon Global Link)' },
   { id: '3d', nome: '3D', descricao: 'Ícones de Legends: Z-A e Scarlet/Violet' },
   { id: 'hisui', nome: 'Hisui', descricao: 'Ícones de Legends: Arceus' },
-  { id: 'realista', nome: 'Realista', descricao: 'Pintura detalhada, com frascos, couro e metal de época' },
+  { id: 'realista', nome: 'Realista', descricao: 'Objetos atuais em 3D, com vidro, metal e esmalte' },
 ]
 
 /** Ordem de busca quando o estilo escolhido ainda não tem o ícone do item; o pixel art tem todos. */
@@ -268,6 +268,12 @@ export function mochilaVazia(): Record<ItemId, number> {
 }
 
 /** Efeito do item que o Pokémon segura, se houver. */
+/** Em qual grupo de modelos em 360° o item está. */
+export function modeloDoItem(item: ItemInfo): 'mega' | 'pedra' | 'item' {
+  if (megapedraSegurada(item.id)) return 'mega'
+  return item.efeito.tipo === 'evolucao' ? 'pedra' : 'item'
+}
+
 /** Megapedra que o Pokémon segura (espécie e forma X/Y), ou null. */
 export function megapedraSegurada(id: ItemId | null): { dex: number; forma: string } | null {
   if (!id) return null

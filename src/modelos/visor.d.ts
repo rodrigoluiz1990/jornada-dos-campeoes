@@ -1,1 +1,1 @@
-export function criarVisor(canvas: HTMLCanvasElement, tipo: 'tipo' | 'mega' | 'insignia', id: string, cancelado: () => boolean): Promise<() => void>
+export function criarVisor(caixa: HTMLElement, tipo: 'tipo' | 'menu' | 'aba' | 'pedra' | 'item' | 'simbolo' | 'predio' | 'mega' | 'insignia', id: string, cancelado: () => boolean): Promise<() => void>

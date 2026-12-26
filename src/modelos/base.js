@@ -16,28 +16,30 @@ vec3 est(vec3 d,float s){ float l=.10+.42*smoothstep(-.7,1.,d.y);
   return vec3(l)+vec3(1.,.985,.96)*j*3.2+vec3(.86,.93,1.)*f*1.9+vec3(.9,.95,1.)*b*.7; }
 `
 
-/** Material físico. rel: altura (vec3 p, vec2 u); cor: muda `cor`; emis: soma em `luz` (tem p, n, N, V, nv, u, t). */
-export function materia({ rel = '0.', forca = 1, cor = '', emis = '', rug = '', ...fis }) {
+/** Material físico. rel: altura (vec3 p, vec2 u); cor: muda `cor`; emis: soma em `luz` (tem p, n, N, V, nv, u, t); glob: funções GLSL usadas neles; unif: os uniforms delas; norm: a normal por ponto, no lugar da normal da malha. */
+export function materia({ rel = '0.', forca = 1, cor = '', emis = '', rug = '', glob = '', norm = '', unif = {}, ...fis }) {
   const m = new T.MeshPhysicalMaterial({ envMapIntensity: .72, ...fis })
-  const usaRel = rel !== '0.'
+  const usaRel = rel !== '0.' || norm, normal = norm ? 'normalLocal' : 'normalize(vNo)'
   m.onBeforeCompile = (s) => {
-    s.uniforms.tempo = tempo
+    s.uniforms.tempo = tempo; Object.assign(s.uniforms, unif)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP; varying vec3 vNo; varying vec2 vU;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vNo = normal; vU = uv;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vP; varying vec3 vNo; varying vec2 vU; uniform float tempo; uniform mat3 normalMatrix; ${GLSL}
+      varying vec3 vP; varying vec3 vNo; varying vec2 vU; uniform float tempo; uniform mat3 normalMatrix; vec3 normalLocal; ${GLSL}
+      ${glob}
       float rel(vec3 p, vec2 u){ return ${rel}; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 p = vP; vec2 u = vU; float t = tempo; vec3 cor = diffuseColor.rgb; float alt = rel(p, u); ${cor} diffuseColor.rgb = max(cor, 0.); }`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness; { vec3 p = vP; vec2 u = vU; float r = roughnessFactor; ${rug} roughnessFactor = clamp(r, .03, 1.); }`)
-      .replace('#include <normal_fragment_maps>', usaRel ? `{ vec3 p = vP; vec2 u = vU; vec3 no = normalize(vNo); float a0 = rel(p, u);
+      .replace('#include <normal_fragment_maps>', usaRel ? `{ vec3 p = vP; vec2 u = vU; ${norm ? `normalLocal = ${norm};` : ''} vec3 no = ${normal}; float a0 = rel(p, u);
         vec3 dx = dFdx(p), dy = dFdy(p); float ax = rel(p + dx, u + dFdx(u)) - a0, ay = rel(p + dy, u + dFdy(u)) - a0;
         vec3 r1 = cross(dy, no), r2 = cross(no, dx); float det = dot(dx, r1); vec3 g = (abs(det) > 1e-12) ? sign(det) * (ax * r1 + ay * r2) / max(abs(det), 1e-9) : vec3(0.);
         g *= min(1., 2.5 / max(length(g) * ${forca.toFixed(3)}, 1e-5)); vec3 q = normalize(no - ${forca.toFixed(3)} * g);
         normal = normalize(normalMatrix * q) * faceDirection; }` : '')
-      .replace('#include <emissivemap_fragment>', `{ vec3 p = vP; vec2 u = vU; float t = tempo; vec3 n = normalize(vNo); vec3 N = normal; vec3 V = normalize(vViewPosition); float nv = clamp(dot(N, V), 0., 1.); vec3 cor = diffuseColor.rgb; vec3 luz = vec3(0.); ${emis} totalEmissiveRadiance += luz; }`)
+      .replace('#include <clearcoat_normal_fragment_begin>', norm ? 'vec3 clearcoatNormal = normal;' : '#include <clearcoat_normal_fragment_begin>')
+      .replace('#include <emissivemap_fragment>', `{ vec3 p = vP; vec2 u = vU; float t = tempo; vec3 n = ${normal}; vec3 N = normal; vec3 V = normalize(vViewPosition); float nv = clamp(dot(N, V), 0., 1.); vec3 cor = diffuseColor.rgb; vec3 luz = vec3(0.); ${emis} totalEmissiveRadiance += luz; }`)
   }
-  m.customProgramCacheKey = () => rel + forca + cor + emis + rug
+  m.customProgramCacheKey = () => rel + forca + cor + emis + rug + glob + norm
   return m
 }
 

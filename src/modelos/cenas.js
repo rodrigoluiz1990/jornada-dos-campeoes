@@ -1,10 +1,16 @@
 // Cenas dos modelos do Realista num renderizador: objetos (tipos e insígnias), a mega pedra e a chama do Fogo.
 import { T, tempo, estudio, GLSL } from './base.js'
 import { TIPOS } from './tipos.js'
+import { MENU } from './menu.js'
+import { ABAS } from './abas.js'
+import { PEDRAS } from './pedras.js'
+import { ITENS } from './itens.js'
+import { SIMBOLOS } from './simbolos.js'
+import { PREDIOS } from './predios.js'
 import { insignia } from './insignia.js'
 import CORES from './cores_megas.json'
 const rad = (a) => (a * Math.PI) / 180
-export { tempo, TIPOS, CORES }
+export { tempo, TIPOS, MENU, ABAS, PEDRAS, ITENS, SIMBOLOS, PREDIOS, CORES }
 
 export function criarCenas(r) {
   r.setPixelRatio(1); r.setClearColor(0, 0); r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = .86
@@ -12,10 +18,10 @@ export function criarCenas(r) {
   function cenaObjeto(f, giro, inc) {
     const c = new T.Scene(), o = f(), pivo = new T.Group(); c.environment = env
     o.updateMatrixWorld(true); const cx = new T.Box3().setFromObject(o), m = cx.getCenter(new T.Vector3()); let R = 0; const v = new T.Vector3()
-    o.traverse((k) => { if (!k.isMesh) return; const p = k.geometry.attributes.position; for (let i = 0; i < p.count; i += 3) R = Math.max(R, v.fromBufferAttribute(p, i).applyMatrix4(k.matrixWorld).distanceTo(m)) })
+    o.traverse((k) => { if (!k.isMesh) return; const p = k.geometry.attributes.position; for (let i = 0, k1 = p.count < 3000 ? 1 : 3; i < p.count; i += k1) R = Math.max(R, v.fromBufferAttribute(p, i).applyMatrix4(k.matrixWorld).distanceTo(m)) })
     o.position.sub(m); pivo.add(o); c.add(pivo); const cam = new T.PerspectiveCamera(20, 1, 0.1, 100); cam.position.z = (R * 1.02) / Math.sin(rad(10))
     const k = new T.DirectionalLight('#fff4e4', 1.9), b = new T.DirectionalLight('#9fc4ff', 1.1); k.position.set(-3, 4, 4); b.position.set(4, -1, -3); c.add(k, b, new T.HemisphereLight('#dfeaff', '#4a4038', 0.35))
-    return { giro, inc, soltar: () => o.traverse((k) => { k.geometry?.dispose(); for (const v of Object.values(k.material ?? {})) if (v?.isTexture) v.dispose(); k.material?.userData.texturas?.forEach((x) => x.dispose()); k.material?.dispose() }), pintar: (gy, gx) => { pivo.rotation.set(rad(gx), rad(gy), 0); r.render(c, cam) } }
+    return { giro, inc, preparar: () => r.compileAsync(c, cam), soltar: () => o.traverse((k) => { k.geometry?.dispose(); for (const v of Object.values(k.material ?? {})) if (v?.isTexture) v.dispose(); k.material?.userData.texturas?.forEach((x) => x.dispose()); k.material?.dispose() }), pintar: (gy, gx) => { pivo.rotation.set(rad(gx), rad(gy), 0); r.render(c, cam) } }
   }
 
   // ---- mega pedra: esfera de vidro calculada por ponto, com a fita 3D dentro
@@ -83,6 +89,12 @@ void main(){
   const nada = () => undefined
   return (tipo, id, dados) => {
     if (tipo === 'mega') return { soltar: nada, ...cenaMega(id) }
+    if (tipo === 'menu') return cenaObjeto(...MENU[id])
+    if (tipo === 'pedra') return cenaObjeto(...PEDRAS[id])
+    if (tipo === 'predio') return cenaObjeto(...PREDIOS[id])
+    if (tipo === 'simbolo') return cenaObjeto(...SIMBOLOS[id])
+    if (tipo === 'item') return cenaObjeto(...ITENS[id])
+    if (tipo === 'aba') return cenaObjeto(...ABAS[id])
     if (tipo === 'insignia') return cenaObjeto(() => insignia(dados), -24, 8)
     return id === 'fire' ? { soltar: nada, ...cenaFogo() } : cenaObjeto(...TIPOS[id])
   }

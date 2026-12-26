@@ -1,4 +1,5 @@
 import { ADORNOS_GO, ADORNOS_UNITE } from './adornos-dados'
+import { GO_BASE } from './especies'
 
 /**
  * Adorno: só muda o visual do Pokémon (sem efeito na batalha). Cada um é de uma espécie: as fantasias do Pokémon GO e
@@ -15,8 +16,6 @@ export interface Adorno {
 }
 
 export const PRECO_ADORNO = { go: 3000, unite: 6000 } as const
-
-const GO_BASE = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/'
 
 export const ADORNOS: Adorno[] = [
   ...ADORNOS_GO.map(([dex, ref, nome]): Adorno => ({ id: `go-${dex}-${ref}`, dex, nome, origem: 'go', preco: PRECO_ADORNO.go, ref })),
